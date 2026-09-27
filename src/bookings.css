@@ -1,0 +1,732 @@
+/* =====================================================================
+   BOOKINGS SCREEN  (mobile-first; desktop 2-column at the bottom)
+   ===================================================================== */
+.book {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 12px;
+}
+
+/* ---- header ----------------------------------------------------------- */
+.book-head {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.book-head-text h1 {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.1;
+}
+.book-head-text p {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+.book-head-tools {
+  display: flex;
+  gap: 10px;
+}
+.book-search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 14px;
+  height: 44px;
+  background: #fff;
+  border-radius: 13px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  color: var(--text-muted);
+}
+.book-search input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text);
+}
+.book-search input::placeholder { color: var(--text-muted); }
+.book-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  padding: 0 16px;
+  height: 44px;
+  border: 1.5px solid rgba(104, 33, 247, 0.35);
+  border-radius: 13px;
+  background: #fff;
+  color: var(--brand);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+/* ---- filter tabs ------------------------------------------------------ */
+.book-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.book-tabs::-webkit-scrollbar { display: none; }
+.book-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  padding: 9px 14px;
+  border: 1.5px solid #eceaf3;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.book-tab svg { width: 16px; height: 16px; }
+.book-tab.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand);
+}
+.book-tab-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: #f1eefb;
+  color: var(--brand);
+  font-size: 11.5px;
+  font-weight: 800;
+  text-align: center;
+}
+.book-tab.active .book-tab-count {
+  background: rgba(255, 255, 255, 0.24);
+  color: var(--on-brand);
+}
+
+/* ---- columns wrapper -------------------------------------------------- */
+.book-cols {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+.book-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---- booking card ----------------------------------------------------- */
+.book-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    "thumb main end"
+    "thumb when end";
+  align-items: center;
+  column-gap: 13px;
+  row-gap: 8px;
+  width: 100%;
+  padding: 14px;
+  border: 1.5px solid #efedf5;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease;
+}
+.book-card:hover {
+  border-color: rgba(104, 33, 247, 0.3);
+  box-shadow: 0 6px 18px rgba(104, 33, 247, 0.1);
+}
+.book-card:active { transform: scale(0.995); }
+
+.book-thumb {
+  grid-area: thumb;
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tint);
+  flex: none;
+}
+.book-thumb img {
+  width: 62%;
+  height: 62%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.15));
+}
+/* per-service tint tiles */
+.tint-electrician { background: #fff3d6; }
+.tint-ac { background: #e2f0ff; }
+.tint-plumber { background: #d9f5f2; }
+.tint-cleaning { background: #e2f7e6; }
+.tint-carpenter { background: #fbe8d8; }
+.tint-pest { background: #fde5e5; }
+.tint-painter { background: #efe5ff; }
+.tint-appliance { background: #e6ecff; }
+.tint-gardening { background: #e4f6dd; }
+.tint-salon { background: #ffe6f0; }
+.tint-carwash { background: #e0f2ff; }
+.tint-more { background: var(--tint); }
+
+.book-card-main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.book-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+.book-card-provider {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.book-card-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+  margin-top: 1px;
+}
+.book-card-rating svg { color: #f5a623; }
+.book-card-rating em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.book-card-when {
+  grid-area: when;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.book-card-when span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.book-card-when svg { width: 14px; height: 14px; color: var(--brand); }
+.book-card-end {
+  grid-area: end;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  align-self: stretch;
+}
+.book-card-price {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
+}
+.book-card-chev { display: none; }
+
+/* ---- status badge ----------------------------------------------------- */
+.book-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.book-status.s-pending { background: #fff2e0; color: #d98416; }
+.book-status.s-confirmed { background: #e7f7ec; color: #1c9c53; }
+.book-status.s-inprogress { background: #e6f0ff; color: #2f6bff; }
+.book-status.s-completed { background: #e7f7ec; color: #1c9c53; }
+.book-status.s-cancelled { background: #fdeaea; color: #d93a3f; }
+
+/* ---- empty state ------------------------------------------------------ */
+.book-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 48px 20px;
+  border: 1.5px dashed #e2dff0;
+  border-radius: 20px;
+  background: #fff;
+}
+.book-empty-ic {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: var(--tint);
+  color: var(--brand);
+  margin-bottom: 4px;
+}
+.book-empty-ic svg { width: 26px; height: 26px; }
+.book-empty h3 { font-size: 16px; font-weight: 700; color: var(--text); }
+.book-empty p { font-size: 13px; color: var(--text-muted); }
+
+/* ---- detail panel ----------------------------------------------------- */
+.book-detail {
+  display: none;
+  background: #fff;
+  border: 1.5px solid #efedf5;
+  border-radius: 20px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+}
+.book-detail-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 18px;
+}
+.book-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.book-detail-head h3 {
+  flex: 1;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text);
+}
+.book-back {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: none;
+  border-radius: 11px;
+  background: var(--tint);
+  color: var(--brand);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.book-detail-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #f3eeff, #eee6ff);
+}
+.book-thumb-lg {
+  width: 60px;
+  height: 60px;
+  border-radius: 17px;
+  background: #fff;
+}
+.book-detail-hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.book-detail-service {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text);
+}
+.book-detail-tagline {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.book-detail-provider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.book-detail-av {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  flex: none;
+}
+.book-detail-av img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.book-online {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #22a45d;
+  border: 2px solid #fff;
+}
+.book-detail-prov-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.book-detail-prov-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.book-detail-prov-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.book-detail-prov-rating svg { color: #f5a623; }
+.book-viewprofile {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 8px 13px;
+  border: 1.5px solid rgba(104, 33, 247, 0.35);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--brand);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.book-viewprofile svg { width: 15px; height: 15px; }
+
+.book-detail-info {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: 14px;
+  background: #faf9fd;
+}
+.book-detail-info li {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 10px;
+}
+.book-detail-info li + li {
+  border-top: 1px solid #efedf5;
+}
+.book-info-ic {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 9px;
+  background: var(--tint);
+  color: var(--brand);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.book-info-ic svg { width: 16px; height: 16px; }
+.book-info-lbl {
+  flex: 1;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.book-info-val {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  text-align: right;
+}
+
+.book-detail-block {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.book-detail-block h4 {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text);
+}
+.book-detail-desc {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+.book-detail-photos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 9px;
+}
+.book-photo {
+  aspect-ratio: 1 / 1;
+  border-radius: 13px;
+  overflow: hidden;
+  background: var(--tint);
+}
+.book-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.book-photo-add {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1.5px dashed rgba(104, 33, 247, 0.4);
+  border-radius: 13px;
+  background: #faf8ff;
+  color: var(--brand);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.book-photo-add svg { width: 18px; height: 18px; }
+
+.book-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.book-act-cancel,
+.book-act-resched,
+.book-act-contact {
+  flex: 1;
+  min-width: 130px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 13px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.book-act-cancel {
+  border: 1.5px solid #f3d0d0;
+  background: #fff;
+  color: #d93a3f;
+}
+.book-act-resched {
+  border: none;
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.book-act-resched svg { width: 16px; height: 16px; }
+.book-act-contact {
+  flex-basis: 100%;
+  border: 1.5px solid #eceaf3;
+  background: #faf9fd;
+  color: var(--text);
+}
+.book-act-contact svg { width: 16px; height: 16px; }
+
+/* ---- mobile single-panel toggle --------------------------------------- */
+.book.book-detail-open .book-head,
+.book.book-detail-open .book-tabs,
+.book.book-detail-open .book-list {
+  display: none;
+}
+.book.book-detail-open .book-detail {
+  display: block;
+}
+
+/* ---- Urdu font -------------------------------------------------------- */
+html[lang='ur'] .book-head-text h1,
+html[lang='ur'] .book-head-text p,
+html[lang='ur'] .book-search input,
+html[lang='ur'] .book-filter,
+html[lang='ur'] .book-tab,
+html[lang='ur'] .book-card-title,
+html[lang='ur'] .book-card-provider,
+html[lang='ur'] .book-card-when span,
+html[lang='ur'] .book-status,
+html[lang='ur'] .book-empty h3,
+html[lang='ur'] .book-empty p,
+html[lang='ur'] .book-detail-head h3,
+html[lang='ur'] .book-detail-service,
+html[lang='ur'] .book-detail-tagline,
+html[lang='ur'] .book-detail-prov-name,
+html[lang='ur'] .book-detail-prov-rating,
+html[lang='ur'] .book-viewprofile,
+html[lang='ur'] .book-info-lbl,
+html[lang='ur'] .book-info-val,
+html[lang='ur'] .book-detail-block h4,
+html[lang='ur'] .book-detail-desc,
+html[lang='ur'] .book-photo-add,
+html[lang='ur'] .book-act-cancel,
+html[lang='ur'] .book-act-resched,
+html[lang='ur'] .book-act-contact {
+  font-family: 'Noto Nastaliq Urdu', 'Inter', serif;
+  line-height: 2;
+}
+/* ===================================================================== */
+/*  MOBILE  (< 860px)  — fixed shell: header + tabs static, list scrolls   */
+/* ===================================================================== */
+@media (max-width: 859px) {
+  .app-main--bookings {
+    height: 100dvh;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+  .app-main--bookings .app-main-inner {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .app-main--bookings .book {
+    height: 100%;
+    min-height: 0;
+    gap: 14px;
+    padding: calc(8px + env(safe-area-inset-top)) 16px 0;
+  }
+  /* header + tabs stay pinned */
+  .app-main--bookings .book-head,
+  .app-main--bookings .book-tabs { flex: none; }
+  /* only this region scrolls (holds the list, or the detail when open) */
+  .app-main--bookings .book-cols {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  .app-main--bookings .book-cols::-webkit-scrollbar { display: none; }
+}
+
+/* ===================================================================== */
+/*  DESKTOP  (>= 860px)  — persistent 2-column: list | detail             */
+/* ===================================================================== */
+@media (min-width: 860px) {
+  .book { gap: 20px; }
+
+  .book-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .book-head-text h1 { font-size: 30px; }
+  .book-head-tools {
+    flex: none;
+    width: 380px;
+    max-width: 46%;
+  }
+
+  /* detail-open state has no effect on desktop — both panels stay visible */
+  .book.book-detail-open .book-head,
+  .book.book-detail-open .book-tabs,
+  .book.book-detail-open .book-list {
+    display: flex;
+  }
+
+  /* fixed-height shell: page never scrolls, only the two columns do */
+  .app-main--bookings {
+    height: 100dvh;
+    overflow: hidden;
+    padding-bottom: 22px;
+  }
+  .app-main--bookings .app-main-inner {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .app-main--bookings .book {
+    flex: 1;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+
+  .book-cols {
+    flex: 1;
+    min-height: 0;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 20px;
+  }
+  .book-list {
+    flex: none;
+    width: 420px;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+    scrollbar-width: thin;
+  }
+  .book-detail {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .book-list::-webkit-scrollbar,
+  .book-detail::-webkit-scrollbar { width: 7px; }
+  .book-list::-webkit-scrollbar-thumb,
+  .book-detail::-webkit-scrollbar-thumb {
+    background: #dcd7ea;
+    border-radius: 8px;
+  }
+  .book-back { display: none; }
+
+
+  .book-card {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      "thumb main end"
+      "thumb when end";
+  }
+  .book-card-chev { display: none; }
+
+  .book-detail-photos {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+
+
+
+
+
+
+
+
+
+

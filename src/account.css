@@ -1,0 +1,614 @@
+/* =====================================================================
+   ACCOUNT SCREEN  (mobile-first; desktop overrides at the bottom)
+   ===================================================================== */
+.acct {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 12px;
+}
+
+/* ---- header ----------------------------------------------------------- */
+.acct-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.acct-head-text h1 {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.1;
+}
+.acct-head-text p {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+.acct-head-actions {
+  display: flex;
+  gap: 10px;
+  flex: none;
+}
+.acct-icon-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.acct-dot {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff4d4f;
+  border: 1.5px solid #fff;
+}
+.acct-edit-btn {
+  display: none;
+}
+/* ---- profile banner --------------------------------------------------- */
+.acct-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.acct-profile-main {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: linear-gradient(135deg, #efeaff, #e7dfff);
+  border-radius: 18px;
+  padding: 16px;
+}
+.acct-avatar {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: hsl(262 60% 88%);
+  color: hsl(262 45% 42%);
+  font-weight: 800;
+  font-size: 20px;
+}
+.acct-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.acct-avatar-cam {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+}
+.acct-profile-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.acct-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text);
+}
+.acct-name-badge {
+  color: var(--brand);
+  display: inline-flex;
+}
+.acct-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.acct-line svg {
+  color: var(--brand);
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.acct-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  margin-top: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(104, 33, 247, 0.12);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+}
+.acct-profile-chev {
+  flex: none;
+  color: var(--text-muted);
+}
+/* ---- stat tiles ------------------------------------------------------- */
+.acct-stats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.acct-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 13px 6px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  text-align: center;
+}
+.acct-stat-ic {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.acct-stat-ic svg {
+  width: 18px;
+  height: 18px;
+}
+.acct-stat-val {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text);
+}
+.acct-stat-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+.acct-stat-bookings .acct-stat-ic { background: var(--tint); color: var(--brand); }
+.acct-stat-completed .acct-stat-ic { background: #e7f7ec; color: #22a45d; }
+.acct-stat-ongoing .acct-stat-ic { background: #fff2e0; color: #f5a623; }
+.acct-stat-rating .acct-stat-ic { background: #ffe9f0; color: #ff4d8d; }
+
+/* ---- cards + columns -------------------------------------------------- */
+.acct-cols {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.acct-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.acct-card {
+  background: #fff;
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+}
+.acct-card-head h3 {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+.acct-card-head p {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.acct-card-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.acct-link {
+  border: none;
+  background: none;
+  color: var(--brand);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: inherit;
+  flex: none;
+}
+/* ---- settings menu list ----------------------------------------------- */
+.acct-menu {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.acct-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 4px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: start;
+  border-bottom: 1px solid #f0eff5;
+}
+.acct-menu li:last-child .acct-menu-item {
+  border-bottom: none;
+}
+.acct-menu-ic {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.acct-menu-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.acct-menu-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.acct-menu-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.acct-menu-chev {
+  flex: none;
+  color: #c9c7d2;
+}
+.acct-logout {
+  width: 100%;
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px;
+  border: none;
+  border-radius: 14px;
+  background: #fdeaea;
+  color: #e5484d;
+  font-weight: 700;
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* ---- personal information -------------------------------------------- */
+.acct-info {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.acct-info li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.acct-info-ic {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--tint);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.acct-info-label {
+  flex: none;
+  width: 108px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.acct-info-val {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+/* ---- payment + add buttons ------------------------------------------- */
+.acct-pay {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #f0eff5;
+  border-radius: 14px;
+}
+.acct-pay-brand {
+  flex: none;
+  display: inline-flex;
+}
+.acct-pay-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.acct-pay-num {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 1px;
+}
+.acct-pay-exp {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.acct-pay-more,
+.acct-addr-more {
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex: none;
+  display: inline-flex;
+}
+.acct-add {
+  width: 100%;
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1.5px dashed rgba(104, 33, 247, 0.4);
+  border-radius: 14px;
+  background: rgba(104, 33, 247, 0.04);
+  color: var(--brand);
+  font-weight: 700;
+  font-size: 13.5px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.acct-add-ic {
+  display: inline-flex;
+}
+
+/* ---- saved addresses -------------------------------------------------- */
+.acct-addr {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.acct-addr li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.acct-addr-ic {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--tint);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.acct-addr-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.acct-addr-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.acct-addr-detail {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ---- Urdu font -------------------------------------------------------- */
+html[lang='ur'] .acct-head-text h1,
+html[lang='ur'] .acct-head-text p,
+html[lang='ur'] .acct-name,
+html[lang='ur'] .acct-line,
+html[lang='ur'] .acct-verified,
+html[lang='ur'] .acct-edit-btn,
+html[lang='ur'] .acct-stat-label,
+html[lang='ur'] .acct-card-head h3,
+html[lang='ur'] .acct-card-head p,
+html[lang='ur'] .acct-link,
+html[lang='ur'] .acct-menu-name,
+html[lang='ur'] .acct-menu-sub,
+html[lang='ur'] .acct-logout,
+html[lang='ur'] .acct-info-label,
+html[lang='ur'] .acct-info-val,
+html[lang='ur'] .acct-pay-exp,
+html[lang='ur'] .acct-add,
+html[lang='ur'] .acct-addr-name,
+html[lang='ur'] .acct-addr-detail {
+  font-family: 'Noto Nastaliq Urdu', 'Inter', serif;
+}
+/* =====================================================================
+   MOBILE  (< 860px) — fixed shell: title + profile + stats static,
+   Account Settings and cards below scroll
+   ===================================================================== */
+@media (max-width: 859px) {
+  .app-main--acct {
+    height: 100dvh;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+  .app-main--acct .app-main-inner {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .app-main--acct .acct {
+    height: 100%;
+    min-height: 0;
+    gap: 14px;
+    padding: calc(8px + env(safe-area-inset-top)) 16px 0;
+  }
+  /* title + profile card (with stats) stay pinned */
+  .app-main--acct .acct-head,
+  .app-main--acct .acct-profile { flex: none; }
+  /* everything from Account Settings down scrolls */
+  .app-main--acct .acct-cols {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  .app-main--acct .acct-cols::-webkit-scrollbar { display: none; }
+}
+
+/* =====================================================================
+   DESKTOP — wide profile banner + two-column body (matches mockup 28)
+   ===================================================================== */
+@media (min-width: 860px) {
+  .acct {
+    gap: 20px;
+  }
+  .acct-head {
+    align-items: center;
+  }
+  .acct-head-text h1 {
+    font-size: 30px;
+  }
+  .acct-head-actions {
+    display: none;
+  }
+  .acct-edit-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    padding: 10px 18px;
+    border: 1.5px solid rgba(104, 33, 247, 0.4);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--brand);
+    font-weight: 700;
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  /* profile becomes a full-width lavender banner */
+  .acct-profile {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    background: linear-gradient(120deg, #efeaff, #e7dfff 60%, #ded2ff);
+    border-radius: 22px;
+    padding: 24px 28px;
+  }
+  .acct-profile-main {
+    flex: 1;
+    background: none;
+    padding: 0;
+  }
+  .acct-profile-chev {
+    display: none;
+  }
+  .acct-avatar {
+    width: 86px;
+    height: 86px;
+    font-size: 26px;
+  }
+  .acct-name {
+    font-size: 21px;
+  }
+  .acct-line {
+    font-size: 13.5px;
+  }
+  .acct-stats {
+    flex: none;
+    grid-template-columns: repeat(4, 108px);
+    gap: 12px;
+  }
+  .acct-stat {
+    padding: 15px 8px;
+  }
+
+  /* two-column body */
+  .acct-cols {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  .acct-settings {
+    flex: 1.35;
+  }
+  .acct-side {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .acct-card {
+    padding: 20px;
+  }
+}

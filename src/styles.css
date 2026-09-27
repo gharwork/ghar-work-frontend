@@ -1,0 +1,1707 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--page-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* =====================================================================
+   SCROLLBARS — hide the native bar; if a container must scroll (desktop
+   card, pickers) show a slim, rounded, translucent-violet bar instead.
+   ===================================================================== */
+/* Firefox */
+* {
+  scrollbar-width: none;
+  scrollbar-color: transparent transparent;
+}
+
+/* WebKit/Blink: collapse the bar by default */
+*::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  background: transparent;
+}
+
+/* The only elements allowed to show a bar — and only a fancy slim one */
+.auth-inner,
+.ob-inner,
+.picker-list,
+.picker {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(104, 33, 247, 0.35) transparent;
+}
+
+.auth-inner::-webkit-scrollbar,
+.ob-inner::-webkit-scrollbar,
+.picker-list::-webkit-scrollbar,
+.picker::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+  background: transparent;
+}
+
+.auth-inner::-webkit-scrollbar-thumb,
+.ob-inner::-webkit-scrollbar-thumb,
+.picker-list::-webkit-scrollbar-thumb,
+.picker::-webkit-scrollbar-thumb {
+  background: linear-gradient(
+    180deg,
+    rgba(104, 33, 247, 0.28),
+    rgba(104, 33, 247, 0.5)
+  );
+  border-radius: 999px;
+}
+
+.auth-inner::-webkit-scrollbar-thumb:hover,
+.ob-inner::-webkit-scrollbar-thumb:hover,
+.picker-list::-webkit-scrollbar-thumb:hover,
+.picker::-webkit-scrollbar-thumb:hover {
+  background: rgba(104, 33, 247, 0.7);
+}
+
+.auth-inner::-webkit-scrollbar-track,
+.ob-inner::-webkit-scrollbar-track,
+.picker-list::-webkit-scrollbar-track,
+.picker::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* =====================================================================
+   ONBOARDING SCREEN
+   ===================================================================== */
+.onboarding {
+  min-height: 100dvh;
+  background: var(--page-bg);
+  display: flex;
+  justify-content: center;
+  animation: screenIn 0.45s ease both;
+}
+
+/* Phone-width column, centered — mobile look */
+.ob-inner {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  min-height: 100dvh;
+  padding: 22px 24px calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.ob-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+}
+
+.ob-top-logo {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.ob-top-name {
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--text);
+  letter-spacing: -0.2px;
+}
+
+.ob-hero {
+  position: relative;
+  width: clamp(190px, 60vw, 240px);
+  aspect-ratio: 200 / 220;
+  margin: clamp(28px, 7vh, 56px) 0 clamp(24px, 5vh, 44px);
+}
+
+.ob-shield {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ob-hero-img {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 52%;
+  height: auto;
+  object-fit: contain;
+}
+
+/* Body groups the copy + actions */
+.ob-body {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ob-title {
+  font-size: clamp(22px, 6vw, 26px);
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.4px;
+}
+
+.ob-sub {
+  margin-top: 10px;
+  font-size: clamp(14px, 4vw, 15px);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* Push actions to the bottom on mobile */
+.ob-actions {
+  width: 100%;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.btn {
+  width: 100%;
+  height: 54px;
+  border: none;
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.btn-dark {
+  background: var(--btn-dark-bg);
+  color: var(--btn-dark-text);
+}
+
+.btn-light {
+  background: var(--btn-light-bg);
+  color: var(--btn-light-text);
+}
+
+.g-icon {
+  background: #fff;
+  border-radius: 50%;
+  padding: 2px;
+}
+
+.ob-footer {
+  margin-top: 16px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.ob-footer a {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+/* Desktop: keep the full-screen mobile column (no floating card). */
+
+/* =====================================================================
+   SPLASH SCREEN (kept — render it from main.jsx if needed)
+   ===================================================================== */
+.page {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.phone {
+  width: 100%;
+  min-height: 100dvh;
+}
+
+.screen {
+  position: relative;
+  width: 100%;
+  min-height: 100dvh;
+  background: var(--brand);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tagline {
+  display: flex;
+  flex-direction: column;
+  color: var(--on-brand);
+  transform: rotate(-4deg);
+}
+
+.line {
+  font-family: 'Caveat', cursive;
+  font-weight: 700;
+  line-height: 0.82;
+  font-size: clamp(64px, 16vw, 150px);
+  letter-spacing: 1px;
+}
+
+.line-1 {
+  margin-left: 6%;
+}
+
+.line-2 {
+  margin-left: -4%;
+}
+
+/* --- Splash entrance + exit animation --- */
+.splash {
+  transition: opacity 0.45s ease;
+}
+
+.splash.is-leaving {
+  opacity: 0;
+}
+
+.splash .line {
+  opacity: 0;
+  animation: lineIn 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.splash .line-1 {
+  animation-delay: 0.15s;
+}
+
+.splash .line-2 {
+  animation-delay: 0.35s;
+}
+
+.splash .brand {
+  opacity: 0;
+  animation: fadeUp 0.6s ease both;
+  animation-delay: 0.85s;
+}
+
+.splash .home-indicator {
+  opacity: 0;
+  animation: fadeUp 0.5s ease both;
+  animation-delay: 1s;
+}
+
+@keyframes lineIn {
+  from {
+    opacity: 0;
+    transform: translateY(46px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes screenIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash .line,
+  .splash .brand,
+  .splash .home-indicator,
+  .onboarding {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+.brand {
+  position: absolute;
+  bottom: calc(48px + env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.brand-logo {
+  width: clamp(30px, 4vw, 44px);
+  height: clamp(30px, 4vw, 44px);
+  object-fit: contain;
+}
+
+.brand-name {
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: clamp(20px, 2.6vw, 30px);
+  color: var(--on-brand);
+  letter-spacing: -0.2px;
+}
+
+.home-indicator {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 120px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--on-brand);
+}
+
+/* =====================================================================
+   LANGUAGE TOGGLE + URDU (RTL) SUPPORT
+   ===================================================================== */
+.lang-toggle {
+  position: absolute;
+  top: 18px;
+  inset-inline-end: 20px;
+  z-index: 5;
+  background: var(--btn-light-bg);
+  color: var(--btn-light-text);
+  border: none;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Right-panel header row: back button (left) + language pill (right) */
+.ps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: clamp(14px, 3vh, 22px);
+}
+.ps-head-spacer {
+  width: 40px;
+}
+
+.lang-pill-wrap {
+  position: relative;
+}
+.lang-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--btn-light-bg);
+  color: var(--text);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lang-pill:hover {
+  background: #e6e6ec;
+}
+.lang-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 20;
+  min-width: 150px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(17, 17, 20, 0.16);
+  padding: 6px;
+  overflow: hidden;
+}
+.lang-menu button {
+  width: 100%;
+  text-align: start;
+  background: none;
+  border: none;
+  border-radius: 9px;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+.lang-menu button:hover {
+  background: var(--tint);
+}
+.lang-menu button.active {
+  background: var(--tint);
+  color: var(--brand);
+  font-weight: 800;
+}
+
+/* Two-step progress bar */
+.ps-progress {
+  margin-bottom: clamp(16px, 3vh, 24px);
+}
+.ps-progress-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+.ps-progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--btn-light-bg);
+  overflow: hidden;
+}
+.ps-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7b34ff, var(--brand));
+  transition: width 0.4s ease;
+}
+
+/* Violet accent word inside a heading */
+.ps-accent {
+  color: var(--brand);
+}
+
+/* Urdu uses a Nastaliq face (Caveat/Inter can't render the script).
+   Keyed on lang (not dir) so the script renders while layout stays LTR. */
+html[lang='ur'] .ob-title,
+html[lang='ur'] .ob-sub,
+html[lang='ur'] .ob-footer,
+html[lang='ur'] .ob-top-name,
+html[lang='ur'] .brand-name,
+html[lang='ur'] .btn,
+html[lang='ur'] .lang-toggle {
+  font-family: 'Noto Nastaliq Urdu', 'Inter', serif;
+}
+
+html[lang='ur'] .ob-title {
+  line-height: 1.9;
+}
+
+html[lang='ur'] .ob-sub,
+html[lang='ur'] .ob-footer {
+  line-height: 2.2;
+}
+
+/* Splash tagline in Urdu */
+html[lang='ur'] .tagline {
+  transform: rotate(0deg);
+}
+
+html[lang='ur'] .splash .line {
+  font-family: 'Noto Nastaliq Urdu', serif;
+  font-size: clamp(40px, 12vw, 92px);
+  line-height: 1.7;
+}
+
+/* =====================================================================
+   PHONE NUMBER SCREEN
+   ===================================================================== */
+.btn-primary {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.phone-screen {
+  min-height: 100dvh;
+  background: var(--page-bg);
+  display: flex;
+  justify-content: center;
+  animation: screenIn 0.35s ease both;
+}
+
+.ps-inner {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  min-height: 100dvh;
+  padding: 16px 22px calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+}
+
+.ps-back {
+  background: none;
+  border: none;
+  color: var(--text);
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.ps-back:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.ps-title {
+  font-size: clamp(24px, 6vw, 30px);
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: -0.6px;
+  line-height: 1.18;
+}
+
+.ps-title-center {
+  text-align: center;
+}
+
+.ps-sub {
+  margin-top: 8px;
+  font-size: 15px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.ps-sub-strong {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.ps-hint {
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* Field label above an input */
+.field-label {
+  display: block;
+  margin: clamp(18px, 3vh, 24px) 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* Safety footer note with an icon */
+.ps-foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: clamp(18px, 3vh, 24px);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.ps-foot-ic {
+  flex-shrink: 0;
+  color: var(--brand);
+  line-height: 0;
+  margin-top: 1px;
+}
+.ps-foot a {
+  color: var(--brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+.ps-foot a:hover {
+  text-decoration: underline;
+}
+
+/* Trailing arrow inside a button */
+.btn-arrow {
+  font-weight: 700;
+}
+
+.phone-field {
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 58px;
+  padding: 0 14px;
+  background: var(--btn-light-bg);
+  border: 2px solid transparent;
+  border-radius: 14px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.phone-field.focused {
+  background: var(--page-bg);
+  border-color: var(--text);
+}
+
+.country-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 0;
+  background: none;
+  border: none;
+  color: var(--text);
+  cursor: pointer;
+  border-inline-end: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.flag {
+  width: 26px;
+  height: 19px;
+  object-fit: cover;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1);
+  display: block;
+}
+
+.dial {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.num-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  outline: none;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ps-next {
+  margin-top: auto;
+  width: 100%;
+}
+
+/* Country picker (bottom sheet on mobile) */
+.picker-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 50;
+  animation: screenIn 0.2s ease both;
+}
+
+.picker {
+  width: 100%;
+  max-width: 440px;
+  max-height: 82dvh;
+  background: var(--page-bg);
+  border-radius: 20px 20px 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.picker-head {
+  display: flex;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.picker-search {
+  flex: 1;
+  height: 44px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 10px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 15px;
+  outline: none;
+}
+
+.picker-search:focus {
+  border-color: var(--brand);
+}
+
+.picker-close {
+  width: 44px;
+  border: none;
+  background: var(--btn-light-bg);
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.picker-list {
+  list-style: none;
+  overflow-y: auto;
+  padding: 6px 0;
+}
+
+.picker-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: start;
+}
+
+.picker-item:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.pi-name {
+  flex: 1;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.pi-dial {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* Urdu font tweaks for the phone screen (layout stays LTR) */
+html[lang='ur'] .ps-title,
+html[lang='ur'] .ps-sub {
+  font-family: 'Noto Nastaliq Urdu', 'Inter', serif;
+}
+
+html[lang='ur'] .ps-title {
+  line-height: 1.9;
+}
+
+/* Center the picker on desktop */
+@media (min-width: 860px) {
+  .picker-overlay {
+    align-items: center;
+  }
+  .picker {
+    border-radius: 20px;
+    max-height: 72dvh;
+  }
+}
+
+/* =====================================================================
+   SHARED AUTH LAYOUT (responsive: 1 column mobile, split on desktop)
+   ===================================================================== */
+.auth {
+  min-height: 100dvh;
+  background: var(--page-bg);
+  display: flex;
+  justify-content: center;
+  animation: screenIn 0.35s ease both;
+}
+
+/* Desktop-only violet brand panel (hidden on mobile) */
+.auth-side {
+  display: none;
+}
+
+.auth-panel {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.auth-inner {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  min-height: 100dvh;
+  padding: 16px 22px calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+}
+
+/* On desktop: professional split — a per-screen violet marketing panel on
+   the left (brand + headline + 3D hero + feature cards/rows + tagline) and
+   the form on the right. Layout stays LTR in both languages. */
+@media (min-width: 860px) {
+  .auth {
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .auth-side {
+    position: relative;
+    display: flex;
+    flex: 1 1 50%;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: clamp(18px, 2.4vh, 28px);
+    padding: clamp(34px, 3.6vw, 58px);
+    background: linear-gradient(150deg, #5417d6 0%, var(--brand) 46%, #7d40ff 100%);
+    color: var(--on-brand);
+    overflow: hidden;
+    isolation: isolate;
+  }
+  /* violet scrim over the full-bleed image so the copy stays readable */
+  .auth-side::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      rgba(30, 6, 88, 0.9) 0%,
+      rgba(52, 16, 132, 0.62) 42%,
+      rgba(60, 20, 145, 0.22) 78%,
+      rgba(60, 20, 145, 0.05) 100%
+    );
+    z-index: 1;
+    pointer-events: none;
+  }
+  /* keep brand, copy and feature rows above the image + scrim */
+  .auth-side-top,
+  .auth-side-copy,
+  .auth-side-items {
+    position: relative;
+    z-index: 2;
+  }
+  .auth-side-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .auth-side-logo {
+    width: 46px;
+    height: 46px;
+    object-fit: contain;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.14);
+    padding: 5px;
+  }
+  .auth-side-brand {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+  }
+  .auth-side-name {
+    font-weight: 800;
+    font-size: 23px;
+    letter-spacing: -0.3px;
+  }
+  .auth-side-brandsub {
+    font-size: 13px;
+    opacity: 0.82;
+    margin-top: 2px;
+  }
+  .auth-side-copy {
+    max-width: 56%;
+  }
+  .auth-side-title {
+    font-size: clamp(30px, 3.1vw, 48px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -1px;
+  }
+  .auth-side-title .auth-side-accent {
+    display: block;
+    color: #c9b0ff;
+  }
+  .auth-side-sub {
+    margin-top: 14px;
+    font-size: clamp(15px, 1.05vw, 17px);
+    line-height: 1.55;
+    opacity: 0.9;
+    max-width: 440px;
+  }
+  /* hero image fills the entire left panel as a full-bleed background */
+  .auth-side-hero {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .auth-side-hero img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 70% center;
+  }
+  .auth-side-items {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(12px, 1.8vh, 18px);
+    max-width: 58%;
+  }
+  .auth-side-item {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+  }
+  .auth-side-item-ic {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: var(--on-brand);
+  }
+  .auth-side-item-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .auth-side-item-title {
+    font-weight: 700;
+    font-size: 14.5px;
+    line-height: 1.25;
+  }
+  .auth-side-item-sub {
+    font-size: 12.5px;
+    line-height: 1.35;
+    opacity: 0.82;
+  }
+  .auth-side-tag {
+    display: none;
+  }
+  .auth-panel {
+    flex: 0 0 48%;
+    align-items: center;
+  }
+  .auth-inner {
+    min-height: auto;
+    max-width: 460px;
+    padding: clamp(24px, 3.4vh, 40px) clamp(28px, 3.4vw, 52px);
+  }
+  /* Centre the illustration + headings in the form panel (mockup style) */
+  .ps-hero {
+    justify-content: center;
+  }
+  .auth-inner .ps-title,
+  .auth-inner .ps-sub,
+  .auth-inner .ps-hint {
+    text-align: center;
+  }
+  /* Buttons flow naturally rather than pinning to the column bottom */
+  .ps-next,
+  .pk-actions,
+  .loc-actions,
+  .ob-actions {
+    margin-top: clamp(18px, 2.6vh, 26px);
+  }
+}
+
+/* =====================================================================
+   PASSKEY SCREEN
+   ===================================================================== */
+.pk-hero {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 clamp(18px, 4vh, 34px);
+}
+
+.pk-art {
+  width: clamp(180px, 55vw, 230px);
+  height: auto;
+}
+
+.pk-title {
+  font-size: clamp(24px, 6.5vw, 30px);
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+}
+
+.pk-sub {
+  margin-top: 10px;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.pk-points {
+  list-style: none;
+  margin: clamp(18px, 3.5vh, 26px) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pk-points li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  text-align: start;
+}
+
+.pk-ic {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--brand);
+}
+
+.pk-point-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pk-point-title {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.pk-point-sub {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.pk-actions {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Disabled country rows in the picker */
+.picker-item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.picker-item:disabled:hover {
+  background: none;
+}
+
+.pi-soon {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--btn-light-bg);
+  padding: 2px 7px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+/* Urdu (RTL) for passkey + brand panel */
+html[lang='ur'] .pk-title,
+html[lang='ur'] .pk-sub,
+html[lang='ur'] .pk-points li,
+html[lang='ur'] .auth-brand-name {
+  font-family: 'Noto Nastaliq Urdu', 'Inter', serif;
+}
+
+html[lang='ur'] .pk-title {
+  line-height: 1.7;
+}
+
+html[lang='ur'] .pk-points li {
+  line-height: 2;
+}
+
+/* ---------- OTP verification ---------- */
+.otp-boxes {
+  margin-top: 28px;
+  display: flex;
+  gap: 12px;
+}
+
+.otp-box {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 64px;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--btn-light-bg);
+  border: 2px solid transparent;
+  border-radius: 14px;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.otp-box:focus {
+  border-color: var(--brand);
+  background: #fff;
+}
+
+.otp-box.filled {
+  border-color: var(--brand);
+}
+
+.otp-num {
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.otp-resend {
+  margin-top: 22px;
+  min-height: 24px;
+  font-size: 15px;
+}
+
+.otp-timer {
+  color: var(--text-muted);
+}
+
+.otp-resend-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--brand);
+  cursor: pointer;
+}
+
+.otp-resend-btn:hover {
+  text-decoration: underline;
+}
+
+/* Urdu (RTL) for OTP: keep the number boxes LTR, translate the labels */
+html[lang='ur'] .otp-timer,
+html[lang='ur'] .otp-resend-btn {
+  font-family: 'Noto Nastaliq Urdu', 'Inter', serif;
+}
+
+/* =====================================================================
+   LOCATION PERMISSION SCREEN
+   ===================================================================== */
+.loc-hero {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 clamp(14px, 3vh, 26px);
+}
+
+.loc-art {
+  width: clamp(200px, 62vw, 250px);
+  height: auto;
+}
+
+.loc-processing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.loc-spinner {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 3px solid rgba(0, 0, 0, 0.12);
+  border-top-color: var(--brand);
+  animation: loc-spin 0.8s linear infinite;
+}
+
+@keyframes loc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.loc-sub {
+  line-height: 1.5;
+}
+
+.loc-actions {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loc-spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+/* Urdu (RTL) for the location screen */
+html[lang='ur'] .loc-processing,
+html[lang='ur'] .loc-sub {
+  font-family: 'Noto Nastaliq Urdu', 'Inter', serif;
+}
+
+html[lang='ur'] .loc-sub {
+  line-height: 1.9;
+}
+
+/* =====================================================================
+   CITY / SETTLEMENT SCREEN + picker
+   ===================================================================== */
+.city-hero {
+  display: flex;
+  justify-content: center;
+  margin: clamp(10px, 3vh, 30px) 0 clamp(18px, 4vh, 34px);
+}
+
+.city-art {
+  width: clamp(200px, 62vw, 250px);
+  height: auto;
+}
+
+.picker-title {
+  text-align: center;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--text);
+  padding: 16px 16px 4px;
+}
+
+.picker-empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.city-item {
+  justify-content: space-between;
+}
+
+.city-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: start;
+}
+
+.ci-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ci-region {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* =====================================================================
+   MODE SCREEN (customer / worker)
+   ===================================================================== */
+.mode-title {
+  text-align: center;
+}
+
+.mode-sub {
+  text-align: center;
+}
+
+.mode-hero {
+  display: flex;
+  justify-content: center;
+  margin: clamp(16px, 5vh, 46px) 0;
+}
+
+.mode-art {
+  width: clamp(200px, 60vw, 240px);
+  height: auto;
+}
+
+/* =====================================================================
+   NAME SCREEN (introduce yourself)
+   ===================================================================== */
+.name-field {
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 58px;
+  padding: 0 8px 0 16px;
+  background: var(--btn-light-bg);
+  border: 2px solid transparent;
+  border-radius: 14px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.name-field:focus-within {
+  border-color: var(--brand);
+  background: #fff;
+}
+
+.name-lead-ic {
+  flex: none;
+  color: var(--text-muted);
+  line-height: 0;
+}
+
+.name-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: none;
+  outline: none;
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.name-clear {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.name-next {
+  margin-top: 20px;
+}
+
+.btn-spinner {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  animation: loc-spin 0.8s linear infinite;
+  vertical-align: middle;
+}
+
+/* Urdu (RTL) for the new screens */
+html[lang='ur'] .ci-name,
+html[lang='ur'] .ci-region,
+html[lang='ur'] .picker-title,
+html[lang='ur'] .picker-empty,
+html[lang='ur'] .mode-title,
+html[lang='ur'] .mode-sub,
+html[lang='ur'] .name-input {
+  font-family: 'Noto Nastaliq Urdu', 'Inter', serif;
+}
+
+html[lang='ur'] .mode-title {
+  line-height: 1.9;
+}
+
+[dir='rtl'] .name-field {
+  padding: 0 16px 0 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+/* =====================================================================
+   ILLUSTRATIONS (real artwork on a soft violet card) — shared by the
+   passkey / location / city / mode screens
+   ===================================================================== */
+.illus {
+  width: 100%;
+  max-width: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  padding: 0;
+}
+
+.illus-img {
+  width: 100%;
+  max-width: 230px;
+  height: auto;
+  display: block;
+}
+
+/* Compact card for the form screens (phone / OTP) */
+.illus.illus-sm {
+  max-width: 210px;
+  padding: 0;
+}
+
+.illus.illus-sm .illus-img {
+  max-width: 150px;
+}
+
+/* Illustration heroes are LEFT-aligned (start-aligned, so RTL flips it). */
+.ps-hero,
+.pk-hero,
+.loc-hero,
+.city-hero,
+.mode-hero {
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.ps-hero {
+  margin: 6px 0 clamp(14px, 3vh, 22px);
+}
+
+/* =====================================================================
+   ONBOARDING — DESKTOP SPLIT (full-bleed hero image + curved white panel)
+   Mobile keeps the phone column (.ob-mobile); this split is desktop-only.
+   ===================================================================== */
+.ob2 {
+  display: none;
+}
+
+@media (min-width: 860px) {
+  .onboarding {
+    align-items: stretch;
+    padding: 0;
+    background: var(--brand);
+  }
+  .ob-mobile {
+    display: none;
+  }
+  .ob2 {
+    display: flex;
+    width: 100%;
+    min-height: 100dvh;
+    background: var(--brand);
+  }
+}
+
+/* Left: the image fills the whole half, edge to edge */
+.ob2-media {
+  position: relative;
+  flex: 1 1 58%;
+  overflow: hidden;
+}
+
+.ob2-media-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* Right: white panel, curved edge overlapping the image */
+.ob2-panel {
+  flex: 0 0 47%;
+  background: var(--page-bg);
+  margin-inline-start: -4%;
+  border-radius: 64px 0 0 64px;
+  box-shadow: -30px 0 60px rgba(17, 17, 20, 0.18);
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+}
+
+.ob2-panel-inner {
+  width: 100%;
+  max-width: 470px;
+  padding: clamp(24px, 4vw, 52px);
+}
+
+.ob2-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: clamp(22px, 5vh, 52px);
+}
+
+.ob2-top .lang-toggle {
+  position: static;
+  top: auto;
+  inset-inline-end: auto;
+}
+
+.ob2-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ob2-brand-logo {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  border-radius: 11px;
+}
+
+.ob2-brand-name {
+  font-weight: 700;
+  font-size: 22px;
+  color: var(--text);
+  letter-spacing: -0.3px;
+}
+
+.ob2-title {
+  font-size: clamp(30px, 3.2vw, 44px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -1px;
+  color: var(--text);
+}
+
+.ob-accent {
+  color: var(--brand);
+}
+
+.ob2-sub {
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.ob2-actions {
+  margin-top: clamp(20px, 4vh, 30px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ob2-btn {
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 0 20px;
+}
+
+.ob2-btn > span {
+  font-weight: 600;
+}
+
+.ob2-btn .btn-chev {
+  margin-inline-start: auto;
+}
+
+.ob2-or {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: clamp(16px, 3vh, 24px) 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.ob2-or::before,
+.ob2-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.ob2-chips {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ob2-chip {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.ob2-chip-ic {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--tint);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ob2-chip-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.ob2-footer {
+  margin-top: clamp(20px, 4vh, 32px);
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.ob2-footer a {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+/* Urdu (RTL) — mirror the panel curve + Nastaliq faces */
+[dir='rtl'] .ob2-panel {
+  border-radius: 0 64px 64px 0;
+  box-shadow: 30px 0 60px rgba(17, 17, 20, 0.18);
+}
+
+html[lang='ur'] .ob2-title,
+html[lang='ur'] .ob2-sub,
+html[lang='ur'] .ob2-brand-name,
+html[lang='ur'] .ob2-btn,
+html[lang='ur'] .ob2-chip-label,
+html[lang='ur'] .ob2-footer {
+  font-family: 'Noto Nastaliq Urdu', 'Inter', serif;
+}
