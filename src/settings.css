@@ -1,0 +1,468 @@
+/* =====================================================================
+   SETTINGS SCREEN  (master–detail: only the selected category opens)
+   mobile-first — category list first, tap opens one panel; desktop shows
+   both columns side by side.
+   ===================================================================== */
+.set {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 12px;
+}
+.set-head h1 {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.1;
+}
+.set-head p {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+.set-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+
+/* ---- category nav (left) --------------------------------------------- */
+.set-nav {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 18px;
+  padding: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+}
+.set-nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 10px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: start;
+}
+.set-nav-item.active {
+  background: var(--tint);
+}
+.set-nav-ic {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.set-nav-item.active .set-nav-ic {
+  background: var(--brand);
+  color: #fff;
+}
+.set-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.set-nav-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.set-nav-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.set-nav-chev {
+  flex: none;
+  color: #c9c7d2;
+}
+.set-nav-item.active .set-nav-chev {
+  color: var(--brand);
+}
+.set-logout {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px;
+  border: none;
+  border-radius: 12px;
+  background: #fdeaea;
+  color: #e5484d;
+  font-weight: 700;
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+}
+/* ---- detail panel (right) -------------------------------------------- */
+.set-detail {
+  background: #fff;
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+  min-width: 0;
+}
+.set-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.set-back {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 11px;
+  background: var(--tint);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.set-detail-title h2 {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text);
+}
+.set-detail-title p {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.set-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.set-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 2px;
+  border-bottom: 1px solid #f0eff5;
+}
+.set-list li:last-child .set-row,
+.set-list li:last-child .set-link {
+  border-bottom: none;
+}
+.set-row-ic {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--tint);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.set-row-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.set-row-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.set-row--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.set-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 2px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: start;
+  border-bottom: 1px solid #f0eff5;
+}
+.set-link-chev {
+  flex: none;
+  color: #c9c7d2;
+}
+.set-link.danger .set-row-ic {
+  background: #fdeaea;
+  color: #e5484d;
+}
+.set-link.danger .set-row-name {
+  color: #e5484d;
+}
+/* ---- toggle switch --------------------------------------------------- */
+.set-toggle {
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border: none;
+  border-radius: 999px;
+  background: #d8d6e0;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+.set-toggle.on {
+  background: var(--brand);
+}
+.set-toggle-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.18s ease;
+}
+.set-toggle.on .set-toggle-knob {
+  transform: translateX(18px);
+}
+/* ---- segmented control (distance unit) ------------------------------- */
+.set-seg {
+  display: flex;
+  gap: 6px;
+  background: #f2f1f7;
+  border-radius: 12px;
+  padding: 4px;
+}
+.set-seg button {
+  flex: 1;
+  padding: 9px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.set-seg button.active {
+  background: #fff;
+  color: var(--brand);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+/* ---- language radio -------------------------------------------------- */
+.set-link.selected .set-row-ic {
+  background: var(--brand);
+  color: #fff;
+}
+.set-radio {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #d8d6e0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+.set-radio.on {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+/* ---- addresses + payment --------------------------------------------- */
+.set-addr {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.set-addr li,
+.set-pay {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.set-pay {
+  padding: 12px;
+  border: 1px solid #f0eff5;
+  border-radius: 14px;
+  margin-top: 4px;
+}
+.set-addr-ic {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--tint);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.set-pay-brand {
+  flex: none;
+  display: inline-flex;
+}
+.set-pay-num {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 1px;
+}
+.set-icon-more {
+  flex: none;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+}
+.set-add {
+  width: 100%;
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1.5px dashed rgba(104, 33, 247, 0.4);
+  border-radius: 14px;
+  background: rgba(104, 33, 247, 0.04);
+  color: var(--brand);
+  font-weight: 700;
+  font-size: 13.5px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.set-add-ic {
+  display: inline-flex;
+}
+.set-note {
+  margin-top: 14px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+/* ---- about ----------------------------------------------------------- */
+.set-about {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 0 10px;
+}
+.set-about-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+}
+.set-about-name {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text);
+}
+.set-about-ver {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* ---- Urdu font ------------------------------------------------------- */
+html[lang='ur'] .set-head h1,
+html[lang='ur'] .set-head p,
+html[lang='ur'] .set-nav-name,
+html[lang='ur'] .set-nav-sub,
+html[lang='ur'] .set-logout,
+html[lang='ur'] .set-detail-title h2,
+html[lang='ur'] .set-detail-title p,
+html[lang='ur'] .set-row-name,
+html[lang='ur'] .set-row-sub,
+html[lang='ur'] .set-seg button,
+html[lang='ur'] .set-add,
+html[lang='ur'] .set-note,
+html[lang='ur'] .set-about-name,
+html[lang='ur'] .set-about-ver {
+  font-family: 'Noto Nastaliq Urdu', 'Inter', serif;
+}
+
+/* =====================================================================
+   MOBILE (< 860px) — master/detail: show the category list OR one panel
+   ===================================================================== */
+@media (max-width: 859px) {
+  .app-main--settings {
+    height: 100dvh;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+  .app-main--settings .app-main-inner {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .app-main--settings .set {
+    height: 100%;
+    min-height: 0;
+    gap: 14px;
+    padding: calc(8px + env(safe-area-inset-top)) 16px 0;
+  }
+  .app-main--settings .set-head { flex: none; }
+  .app-main--settings .set-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  .app-main--settings .set-body::-webkit-scrollbar { display: none; }
+  /* list first; hide the detail until a category is opened */
+  .set-detail { display: none; }
+  .set-back { display: flex; }
+  .set--detail .set-nav { display: none; }
+  .set--detail .set-detail { display: block; }
+}
+/* =====================================================================
+   DESKTOP (>= 860px) — two columns side by side, both always visible
+   ===================================================================== */
+@media (min-width: 860px) {
+  .set {
+    gap: 20px;
+  }
+  .set-head h1 {
+    font-size: 30px;
+  }
+  .set-body {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  .set-nav {
+    flex: none;
+    width: 320px;
+    padding: 10px;
+  }
+  .set-detail {
+    flex: 1;
+    padding: 22px;
+  }
+  .set-detail-head {
+    margin-bottom: 14px;
+  }
+  .set-back {
+    display: none;
+  }
+}

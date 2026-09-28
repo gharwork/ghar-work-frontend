@@ -25,3 +25,43 @@
   --dot: #d3d3da;
   --dot-active: #111114;
 }
+
+/* =====================================================================
+   DARK THEME — token overrides only (applied when <html data-theme="dark">).
+   Light mode above is left completely untouched; per-component surface,
+   border, shadow and gradient overrides live in dark.css.
+   ===================================================================== */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Brand — slightly lifted violet reads better on a dark surface */
+  --brand: #8b5cff;
+  --on-brand: #ffffff;
+
+  /* Surfaces */
+  --page-bg: #0f0f16;
+  --tint: #211a33;
+
+  /* Text */
+  --text: #f3f2f7;
+  --text-muted: #a2a1ae;
+  --link: #cbb6ff;
+
+  /* Buttons (the "dark" button inverts to light on a dark page) */
+  --btn-dark-bg: #f3f2f7;
+  --btn-dark-text: #14141a;
+  --btn-light-bg: #1d1d27;
+  --btn-light-text: #f3f2f7;
+
+  /* Carousel dots */
+  --dot: #3a3a46;
+  --dot-active: #f3f2f7;
+
+  /* Dark-only helper surfaces (used by dark.css overrides) */
+  --d-surface: #191922;      /* cards, nav, top/tab bars */
+  --d-surface-2: #20202b;    /* raised / secondary chips */
+  --d-sunken: #121219;       /* threads, sunken panels */
+  --d-border: #2b2b37;
+  --d-hover: #23232f;
+}
+

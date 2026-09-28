@@ -1,0 +1,305 @@
+/* =====================================================================
+   DARK MODE OVERRIDES
+   Every rule here is scoped under [data-theme='dark'], so it only takes
+   effect when the theme switch is on — light mode is byte-for-byte
+   unchanged. This file is imported LAST so it wins over the hardcoded
+   light surfaces/borders/shadows/gradients in the per-screen sheets.
+   Tokens flip automatically via theme.css; the rules below cover the
+   colors that were hardcoded instead of tokenised.
+   ===================================================================== */
+
+/* ---- onboarding / auth / pickers (styles.css) ------------------------ */
+[data-theme='dark'] .lang-pill { border-color: var(--d-border); }
+[data-theme='dark'] .lang-pill:hover { background: var(--d-hover); }
+[data-theme='dark'] .lang-menu {
+  background: var(--d-surface);
+  border-color: var(--d-border);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+[data-theme='dark'] .otp-box:focus { background: var(--d-surface); }
+[data-theme='dark'] .name-field:focus-within { background: var(--d-surface); }
+[data-theme='dark'] .name-clear { background: rgba(255, 255, 255, 0.2); }
+[data-theme='dark'] .ps-back:hover { background: rgba(255, 255, 255, 0.08); }
+[data-theme='dark'] .country-btn { border-inline-end-color: rgba(255, 255, 255, 0.14); }
+[data-theme='dark'] .picker-head { border-bottom-color: var(--d-border); }
+[data-theme='dark'] .picker-search {
+  background: var(--d-surface);
+  border-color: var(--d-border);
+  color: var(--text);
+}
+[data-theme='dark'] .picker-item:hover { background: rgba(255, 255, 255, 0.05); }
+[data-theme='dark'] .ob2-or::before,
+[data-theme='dark'] .ob2-or::after { background: rgba(255, 255, 255, 0.12); }
+[data-theme='dark'] .ob2-panel { box-shadow: -30px 0 60px rgba(0, 0, 0, 0.5); }
+
+/* ---- app shell / bottom bar (dashboard.css) -------------------------- */
+[data-theme='dark'] .app-shell { background: #0b0b12; }
+[data-theme='dark'] .app-tabbar {
+  background: var(--d-surface);
+  border-top-color: var(--d-border);
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.5);
+}
+[data-theme='dark'] .app-topbar-bell {
+  background: var(--d-surface);
+  border-color: var(--d-border);
+}
+[data-theme='dark'] .dash-dot,
+[data-theme='dark'] .acct-dot,
+[data-theme='dark'] .app-topbar-dot { border-color: var(--d-surface); }
+
+/* ---- dashboard home (dashboard.css) ---------------------------------- */
+[data-theme='dark'] .dash-bell {
+  background: var(--d-surface);
+  border-color: var(--d-border);
+}
+[data-theme='dark'] .dash-search {
+  background: var(--d-surface);
+  border-color: var(--d-border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+[data-theme='dark'] .dash-saved {
+  background: var(--d-surface);
+  border-color: var(--d-border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+[data-theme='dark'] .dash-place:hover { background: var(--d-hover); }
+[data-theme='dark'] .dash-worker {
+  background: var(--d-surface);
+  border-color: var(--d-border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+[data-theme='dark'] .dash-pop {
+  background: var(--d-surface);
+  border-color: var(--d-border);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+[data-theme='dark'] .dash-pop-img { background: linear-gradient(135deg, #241b3a, #1b1530); }
+/* feature tiles — swap the light pastels for muted dark tints */
+[data-theme='dark'] .dash-feat-cleaning .dash-feat-btn { background: #241b3a; }
+[data-theme='dark'] .dash-feat-ac .dash-feat-btn { background: #152436; }
+[data-theme='dark'] .dash-feat-electrician .dash-feat-btn { background: #33260f; }
+[data-theme='dark'] .dash-feat-plumber .dash-feat-btn { background: #331320; }
+[data-theme='dark'] .dash-feat-ic { background: rgba(255, 255, 255, 0.1); }
+[data-theme='dark'] .dash-feat-chev { background: rgba(255, 255, 255, 0.12); }
+
+/* ---- account (account.css) ------------------------------------------- */
+[data-theme='dark'] .acct-icon-btn {
+  background: var(--d-surface);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+[data-theme='dark'] .acct-edit-btn { background: var(--d-surface); }
+[data-theme='dark'] .acct-profile-main { background: linear-gradient(135deg, #241b3a, #1b1530); }
+[data-theme='dark'] .acct-avatar { background: #2b2145; color: #c9b3ff; }
+[data-theme='dark'] .acct-avatar-cam { border-color: var(--d-surface); }
+[data-theme='dark'] .acct-stat {
+  background: var(--d-surface);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+[data-theme='dark'] .acct-stat-completed .acct-stat-ic { background: rgba(34, 164, 93, 0.16); }
+[data-theme='dark'] .acct-stat-ongoing .acct-stat-ic { background: rgba(245, 166, 35, 0.16); }
+[data-theme='dark'] .acct-stat-rating .acct-stat-ic { background: rgba(255, 77, 141, 0.16); }
+[data-theme='dark'] .acct-card {
+  background: var(--d-surface);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+[data-theme='dark'] .acct-menu-item { border-bottom-color: var(--d-border); }
+[data-theme='dark'] .acct-menu-chev { color: #6a6a78; }
+[data-theme='dark'] .acct-pay { border-color: var(--d-border); }
+[data-theme='dark'] .acct-logout { background: rgba(229, 72, 77, 0.14); color: #ff6b6f; }
+
+/* ---- settings (settings.css) ----------------------------------------- */
+[data-theme='dark'] .set-nav {
+  background: var(--d-surface);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+[data-theme='dark'] .set-detail {
+  background: var(--d-surface);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+[data-theme='dark'] .set-logout { background: rgba(229, 72, 77, 0.14); color: #ff6b6f; }
+[data-theme='dark'] .set-nav-chev { color: #6a6a78; }
+[data-theme='dark'] .set-row { border-bottom-color: var(--d-border); }
+[data-theme='dark'] .set-link { border-bottom-color: var(--d-border); }
+[data-theme='dark'] .set-toggle { background: #3a3a46; }
+[data-theme='dark'] .set-toggle-knob { background: #f3f2f7; }
+[data-theme='dark'] .set-seg { background: var(--d-sunken); }
+[data-theme='dark'] .set-seg button.active {
+  background: var(--d-surface-2);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+[data-theme='dark'] .set-radio { border-color: #3a3a46; }
+[data-theme='dark'] .set-pay { border-color: var(--d-border); }
+[data-theme='dark'] .set-link.danger .set-row-ic { background: rgba(229, 72, 77, 0.16); }
+
+/* ---- chat (chat.css) ------------------------------------------------- */
+[data-theme='dark'] .chat,
+[data-theme='dark'] .chat-list { background: var(--d-surface); }
+[data-theme='dark'] .chat-search input {
+  background: var(--d-sunken);
+  border-color: var(--d-border);
+}
+[data-theme='dark'] .chat-search input:focus { background: var(--d-surface); }
+[data-theme='dark'] .chat-filter {
+  background: var(--d-surface);
+  border-color: var(--d-border);
+}
+[data-theme='dark'] .chat-convo:hover { background: var(--d-hover); }
+[data-theme='dark'] .chat-online,
+[data-theme='dark'] .chat-convo-online { border-color: var(--d-surface); }
+[data-theme='dark'] .chat-thread,
+[data-theme='dark'] .chat-prof { background: var(--d-sunken); }
+[data-theme='dark'] .chat-thread-head,
+[data-theme='dark'] .chat-composer {
+  background: var(--d-surface);
+  border-color: var(--d-border);
+}
+[data-theme='dark'] .chat-day span { background: var(--d-surface-2); }
+[data-theme='dark'] .chat-msg.them .chat-bubble {
+  background: var(--d-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+[data-theme='dark'] .chat-booking {
+  background: var(--d-surface);
+  border-color: var(--d-border);
+}
+[data-theme='dark'] .chat-booking-ghost {
+  background: var(--d-surface);
+  border-color: var(--d-border);
+}
+[data-theme='dark'] .chat-composer-field {
+  background: var(--d-sunken);
+  border-color: var(--d-border);
+}
+[data-theme='dark'] .chat-prof-top,
+[data-theme='dark'] .chat-prof-card {
+  background: var(--d-surface);
+  border-color: var(--d-border);
+}
+[data-theme='dark'] .chat-prof-metric { background: var(--d-surface-2); }
+[data-theme='dark'] .chat-info-booking-tag { background: rgba(245, 166, 35, 0.16); }
+
+/* ---- bookings (bookings.css) ----------------------------------------- */
+[data-theme='dark'] .book-search {
+  background: var(--d-surface);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+[data-theme='dark'] .book-filter { background: var(--d-surface); }
+[data-theme='dark'] .book-tab {
+  background: var(--d-surface);
+  border-color: var(--d-border);
+}
+[data-theme='dark'] .book-tab-count { background: var(--d-surface-2); }
+[data-theme='dark'] .book-card {
+  background: var(--d-surface);
+  border-color: var(--d-border);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+[data-theme='dark'] .book-empty {
+  background: var(--d-surface);
+  border-color: var(--d-border);
+}
+[data-theme='dark'] .book-detail {
+  background: var(--d-surface);
+  border-color: var(--d-border);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+[data-theme='dark'] .book-detail-hero { background: linear-gradient(120deg, #241b3a, #1b1530); }
+[data-theme='dark'] .book-thumb-lg { background: var(--d-surface); }
+[data-theme='dark'] .book-detail-info { background: var(--d-sunken); }
+[data-theme='dark'] .book-detail-info li + li { border-top-color: var(--d-border); }
+[data-theme='dark'] .book-online { border-color: var(--d-surface); }
+[data-theme='dark'] .book-act-cancel {
+  background: var(--d-surface);
+  border-color: rgba(217, 58, 63, 0.45);
+  color: #ff6b6f;
+}
+[data-theme='dark'] .book-act-contact {
+  background: var(--d-sunken);
+  border-color: var(--d-border);
+}
+/* status badges — translucent tints on dark */
+[data-theme='dark'] .s-pending { background: rgba(217, 132, 22, 0.18); color: #f0a94e; }
+[data-theme='dark'] .s-confirmed,
+[data-theme='dark'] .s-completed { background: rgba(28, 156, 83, 0.18); color: #4ecb83; }
+[data-theme='dark'] .s-inprogress { background: rgba(47, 107, 255, 0.18); color: #6a97ff; }
+[data-theme='dark'] .s-cancelled { background: rgba(217, 58, 63, 0.18); color: #ff6b6f; }
+/* per-service tint tiles */
+[data-theme='dark'] .tint-electrician { background: #33280f; }
+[data-theme='dark'] .tint-ac { background: #132738; }
+[data-theme='dark'] .tint-plumber { background: #0f2f2c; }
+[data-theme='dark'] .tint-cleaning { background: #123322; }
+[data-theme='dark'] .tint-carpenter { background: #33220f; }
+[data-theme='dark'] .tint-pest { background: #331313; }
+[data-theme='dark'] .tint-painter { background: #241b3a; }
+[data-theme='dark'] .tint-appliance { background: #171f38; }
+[data-theme='dark'] .tint-gardening { background: #173312; }
+[data-theme='dark'] .tint-salon { background: #33132a; }
+[data-theme='dark'] .tint-carwash { background: #0f2838; }
+[data-theme='dark'] .book-viewprofile { background: var(--d-surface); border-color: var(--d-border); }
+[data-theme='dark'] .book-photo-add { background: var(--d-surface); }
+[data-theme='dark'] .chat-thread-peer:hover { background: var(--d-hover); }
+[data-theme='dark'] .chat-booking-rows { border-color: var(--d-border); }
+
+/* =====================================================================
+   DESKTOP (>= 860px) — surfaces that only exist / change at this width:
+   sidebar, hero banner, profile banner, chat 3-pane cards, scrollbars.
+   ===================================================================== */
+@media (min-width: 860px) {
+  /* sidebar */
+  [data-theme='dark'] .app-side {
+    background: var(--d-surface);
+    border-right-color: var(--d-border);
+  }
+  [data-theme='dark'] .app-nav-item:hover { background: var(--d-hover); }
+  [data-theme='dark'] .app-side-verified {
+    background: var(--d-surface-2);
+    border-color: var(--d-border);
+  }
+  [data-theme='dark'] .app-side-promo { background: linear-gradient(135deg, #241b3a, #1b1530); }
+
+  /* dashboard hero banner */
+  [data-theme='dark'] .dash-banner {
+    background: linear-gradient(120deg, #241b3a, #1b1530 45%, #150f28);
+  }
+  [data-theme='dark'] .dash-banner::after {
+    background: linear-gradient(
+      100deg,
+      rgba(15, 15, 22, 0.98) 0%,
+      rgba(20, 15, 40, 0.9) 38%,
+      rgba(20, 15, 40, 0.25) 70%,
+      rgba(20, 15, 40, 0) 100%
+    );
+  }
+  [data-theme='dark'] .dash-banner-search {
+    background: var(--d-surface);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  }
+  [data-theme='dark'] .dash-banner-pros { background: rgba(25, 25, 34, 0.94); }
+  [data-theme='dark'] .dash-banner-pros-avs i { border-color: var(--d-surface); }
+  [data-theme='dark'] .dash-feat-chev {
+    background: var(--d-surface);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  }
+
+  /* account profile banner */
+  [data-theme='dark'] .acct-profile {
+    background: linear-gradient(120deg, #241b3a, #1b1530 60%, #150f28);
+  }
+  [data-theme='dark'] .acct-profile-main { background: none; }
+
+  /* chat: 3-pane cards */
+  [data-theme='dark'] .chat-list,
+  [data-theme='dark'] .chat-thread,
+  [data-theme='dark'] .chat-prof {
+    background: var(--d-surface);
+    border-color: var(--d-border);
+  }
+  [data-theme='dark'] .chat-msgs { background: var(--d-sunken); }
+
+  /* bookings: scrollbar thumbs */
+  [data-theme='dark'] .book-list::-webkit-scrollbar-thumb,
+  [data-theme='dark'] .book-detail::-webkit-scrollbar-thumb { background: #3a3a46; }
+}
+
+
+

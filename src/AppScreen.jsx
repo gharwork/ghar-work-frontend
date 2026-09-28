@@ -5,6 +5,7 @@ import DashboardHome from './DashboardScreen.jsx'
 import AccountScreen from './AccountScreen.jsx'
 import ChatScreen from './ChatScreen.jsx'
 import BookingsScreen from './BookingsScreen.jsx'
+import SettingsScreen from './SettingsScreen.jsx'
 
 /* ---- nav icons --------------------------------------------------------- */
 function HomeIc() {
@@ -77,6 +78,14 @@ function Chevron() {
     </svg>
   )
 }
+function GearIc() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3.2" />
+      <path d="M12 3v2.5M12 18.5V21M4.2 7l2.2 1.3M17.6 15.7l2.2 1.3M4.2 17l2.2-1.3M17.6 8.3L19.8 7" />
+    </svg>
+  )
+}
 function ComingSoon({ title, sub }) {
   return (
     <div className="dash-soon">
@@ -129,6 +138,13 @@ export default function AppScreen({ city, userName }) {
               {badge ? <span className="app-nav-badge">{badge}</span> : null}
             </button>
           ))}
+          <button
+            className={`app-nav-item${tab === 'settings' ? ' active' : ''}`}
+            onClick={() => setTab('settings')}
+          >
+            <GearIc />
+            <span>{t.settings.title}</span>
+          </button>
         </nav>
 
         <div className="app-side-foot">
@@ -150,7 +166,7 @@ export default function AppScreen({ city, userName }) {
         </div>
       </aside>
 
-      <main className={`app-main${tab === 'chat' ? ' app-main--full' : ''}${tab === 'bookings' ? ' app-main--bookings' : ''}${tab === 'account' ? ' app-main--acct' : ''}`}>
+      <main className={`app-main${tab === 'chat' ? ' app-main--full' : ''}${tab === 'bookings' ? ' app-main--bookings' : ''}${tab === 'account' ? ' app-main--acct' : ''}${tab === 'settings' ? ' app-main--settings' : ''}`}>
         <header className="app-topbar">
           <button className="app-topbar-loc">
             <span className="app-topbar-loc-ic"><PinIc /></span>
@@ -176,11 +192,13 @@ export default function AppScreen({ city, userName }) {
           {tab === 'home' ? (
             <DashboardHome city={city} />
           ) : tab === 'account' ? (
-            <AccountScreen userName={userName} />
+            <AccountScreen userName={userName} onOpenSettings={() => setTab('settings')} />
           ) : tab === 'chat' ? (
             <ChatScreen />
           ) : tab === 'bookings' ? (
             <BookingsScreen />
+          ) : tab === 'settings' ? (
+            <SettingsScreen />
           ) : (
             <ComingSoon title={soonTitle} sub={d.soonSub} />
           )}

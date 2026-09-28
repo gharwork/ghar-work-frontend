@@ -218,7 +218,7 @@ function initials(name) {
 function hideImg(e) {
   e.currentTarget.style.display = 'none'
 }
-export default function AccountScreen({ userName }) {
+export default function AccountScreen({ userName, onOpenSettings }) {
   const { t } = useLang()
   const a = t.acct
   const d = t.dash
@@ -237,7 +237,7 @@ export default function AccountScreen({ userName }) {
             <BellIc />
             <span className="acct-dot" />
           </button>
-          <button className="acct-icon-btn" aria-label="Settings"><GearIc /></button>
+          <button className="acct-icon-btn" aria-label="Settings" onClick={onOpenSettings}><GearIc /></button>
         </div>
         <button className="acct-edit-btn"><EditIc /> {a.editProfile}</button>
       </header>
