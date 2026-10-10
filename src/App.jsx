@@ -47,6 +47,9 @@ export default function App() {
   const [selectedCity, setSelectedCity] = useState(null)
   const [userName, setUserName] = useState('')
   const [restoredUser, setRestoredUser] = useState(null)
+  const [selectedRole, setSelectedRole] = useState(null)
+  // Tokens hon to session check hone tak login screen par mat jao (no flash).
+  const [authChecked, setAuthChecked] = useState(() => !api.hasTokens())
 
   // Restore an existing session on load (tokens kept in localStorage).
   useEffect(() => {
@@ -61,6 +64,9 @@ export default function App() {
         setRestoredUser(u)
       })
       .catch(() => api.clearTokens())
+      .finally(() => {
+        if (active) setAuthChecked(true)
+      })
     return () => {
       active = false
     }
@@ -69,7 +75,7 @@ export default function App() {
   // If the session restores while we're on the login screen, jump straight in.
   useEffect(() => {
     if (restoredUser && screen === 'login') {
-      setScreen(restoredUser.role_key ? 'app' : 'mode')
+      setScreen(restoredUser.role_key ? 'app' : 'name')
     }
   }, [restoredUser, screen])
 
@@ -82,7 +88,9 @@ export default function App() {
       const full = fullNameOf(u)
       if (full) setUserName(full)
       setRestoredUser(u)
-      setScreen(u.role_key ? 'app' : 'mode')
+      // Returning user with a role → straight into the app. Otherwise run the
+      // onboarding flow (name → role → location), name pre-filled from Google.
+      setScreen(u.role_key ? 'app' : 'name')
     } catch (e) {
       console.error('Google sign-in failed:', e)
       window.alert(e.message || 'Google sign-in failed. Please try again.')
@@ -98,7 +106,32 @@ export default function App() {
     setUserName('')
     setRestoredUser(null)
     setSelectedCity(null)
+    setSelectedRole(null)
     setScreen('login')
+  }, [])
+
+  // Save the onboarding details to the backend profile. The (possibly edited)
+  // name is persisted here — if the user left it unchanged, the Google name is
+  // sent as-is. Worker profiles need CNIC + categories (no screen yet), so we
+  // only complete the customer profile for now.
+  const persistProfile = useCallback(async (role, name, city) => {
+    if (!api.hasTokens() || role === 'worker') return
+    const parts = (name || '').trim().split(/\s+/)
+    const first_name = parts.shift() || ''
+    const last_name = parts.join(' ')
+    try {
+      await api.createCustomerProfile({
+        first_name,
+        last_name,
+        address_line: city?.name || '',
+        city: city?.name || '',
+        formatted_address: city
+          ? [city.name, city.region, city.country].filter(Boolean).join(', ')
+          : undefined,
+      })
+    } catch (e) {
+      console.error('Profile save failed:', e)
+    }
   }, [])
 
   useEffect(() => {
@@ -109,12 +142,14 @@ export default function App() {
 
   useEffect(() => {
     if (screen !== 'leaving') return
+    // Session check pending? Ruko — login flash se bachne ke liye.
+    if (!authChecked) return
     const t = setTimeout(() => {
-      if (restoredUser) setScreen(restoredUser.role_key ? 'app' : 'mode')
+      if (restoredUser) setScreen(restoredUser.role_key ? 'app' : 'name')
       else setScreen('login')
     }, 450) // fade-out length
     return () => clearTimeout(t)
-  }, [screen, restoredUser])
+  }, [screen, authChecked, restoredUser])
 
   if (screen === 'phone')
     return (
@@ -157,9 +192,9 @@ export default function App() {
   if (screen === 'name')
     return (
       <NameScreen
+        initialName={userName}
         onBack={() => setScreen('passkey')}
         onNext={(name) => {
-          console.log('Name:', name)
           setUserName(name)
           setScreen('mode')
         }}
@@ -170,8 +205,10 @@ export default function App() {
       <ModeScreen
         onBack={() => setScreen('name')}
         onSelect={async (mode) => {
+          setSelectedRole(mode)
           const roleKey = mode === 'worker' ? 'WORKER' : 'CUSTOMER'
-          // Logged in via Google → set the role on the backend, then enter the app.
+          // Google session → set the role on the backend. (Mock phone path has
+          // no tokens, so it just continues the flow.)
           if (api.hasTokens()) {
             try {
               const u = await api.setRole(roleKey)
@@ -180,11 +217,8 @@ export default function App() {
               // 400 "Role is already set" is fine — just continue.
               console.error('Set role failed:', e)
             }
-            setScreen('app')
-          } else {
-            // No backend session (mock phone path) → keep the original flow.
-            setScreen('location')
           }
+          setScreen('location')
         }}
       />
     )
@@ -206,9 +240,11 @@ export default function App() {
     return (
       <CityScreen
         onBack={() => setScreen('location')}
-        onSelect={(c) => {
-          console.log('City selected:', c.name)
+        onSelect={async (c) => {
           setSelectedCity(c)
+          const role =
+            selectedRole || (restoredUser?.role_key === 'WORKER' ? 'worker' : 'customer')
+          await persistProfile(role, userName, c)
           setScreen('app')
         }}
       />

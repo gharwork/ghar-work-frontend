@@ -132,3 +132,15 @@ export async function logout() {
     clearTokens()
   }
 }
+
+/* ---- Profiles ---- */
+
+// Create/complete the customer profile (create-or-update on the backend).
+export async function createCustomerProfile(profile) {
+  const json = await request('/api/v1/profiles/customer/', {
+    method: 'POST',
+    auth: true,
+    body: profile,
+  })
+  return json?.data
+}

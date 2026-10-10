@@ -21,9 +21,9 @@ function FootShield() {
   )
 }
 
-export default function NameScreen({ onBack, onNext }) {
+export default function NameScreen({ onBack, onNext, initialName }) {
   const { t } = useLang()
-  const [name, setName] = useState('')
+  const [name, setName] = useState(initialName || '')
   const [submitting, setSubmitting] = useState(false)
 
   const valid = name.trim().length >= 2
