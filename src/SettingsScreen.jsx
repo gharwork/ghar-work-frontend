@@ -188,6 +188,74 @@ const NAV_ICONS = {
   general: SlidersIc, notifications: BellIc, privacy: ShieldIc, addresses: PinIc,
   payment: CardIc, language: GlobeIc, help: HeadsetIc, about: InfoIc,
 }
+/* ---- notification-preference row icons -------------------------------- */
+function CalendarIc() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="4" y="5" width="16" height="16" rx="2.5" /><path d="M8 3v4M16 3v4M4 10h16" />
+    </svg>
+  )
+}
+function ChatBubbleIc() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 5h16v11H8l-4 4V5z" />
+    </svg>
+  )
+}
+function TagIc() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 4h7l9 9-7 7-9-9V4z" /><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+function BulbIc() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.5.4.5 1 .5 1.6h6c0-.6 0-1.2.5-1.6A6 6 0 0 0 12 3z" />
+    </svg>
+  )
+}
+function MailIc() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M4 7l8 6 8-6" />
+    </svg>
+  )
+}
+function PhoneIc() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="7" y="3" width="10" height="18" rx="2.5" /><path d="M10 18h4" />
+    </svg>
+  )
+}
+function MoonIc() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20 14.5A8 8 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5z" />
+    </svg>
+  )
+}
+function SpeakerIc() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8 8 0 0 1 0 12" />
+    </svg>
+  )
+}
+function DeviceIc() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="4" width="13" height="10" rx="2" /><path d="M3 18h13" /><rect x="17" y="9" width="4" height="11" rx="1.5" />
+    </svg>
+  )
+}
+const NOTIF_ICONS = {
+  booking: CalendarIc, chat: ChatBubbleIc, offers: TagIc,
+  service: BulbIc, email: MailIc, push: PhoneIc,
+}
 const HELP_ICONS = { faq: InfoIc, contact: HeadsetIc, report: FileIc, terms: FileIc, privacy: ShieldIc }
 const ABOUT_ICONS = { rate: StarIc, share: ShareIc, licenses: FileIc }
 
@@ -246,13 +314,52 @@ function GeneralPanel({ s, toggles, flip, distance, setDistance, isDark, toggleT
     </ul>
   )
 }
-function NotificationsPanel({ s, toggles, flip }) {
+function NotificationsPanel({ s, toggles, flip, quietStart, setQuietStart, quietEnd, setQuietEnd }) {
+  const nt = s.notifications
+  const TIME_OPTS = ['6:00 AM', '7:00 AM', '8:00 AM', '9:00 AM', '9:00 PM', '10:00 PM', '11:00 PM', '12:00 AM']
   return (
-    <ul className="set-list">
-      {s.notifications.items.map((it) => (
-        <ToggleRow key={it.key} item={it} on={!!toggles[it.key]} onChange={() => flip(it.key)} />
-      ))}
-    </ul>
+    <>
+      <ul className="set-list">
+        {nt.items.map((it) => (
+          <ToggleRow key={it.key} Icon={NOTIF_ICONS[it.icon] || BellIc} item={it} on={!!toggles[it.key]} onChange={() => flip(it.key)} />
+        ))}
+      </ul>
+
+      <ul className="set-list">
+        <ToggleRow Icon={MoonIc} item={nt.quietHours} on={!!toggles.quiet} onChange={() => flip('quiet')} />
+        {toggles.quiet ? (
+          <li className="set-row set-row--stack">
+            <div className="set-quiet-times">
+              <label className="set-quiet-field">
+                <span>{nt.quietHours.start}</span>
+                <select value={quietStart} onChange={(e) => setQuietStart(e.target.value)}>
+                  {TIME_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                </select>
+              </label>
+              <label className="set-quiet-field">
+                <span>{nt.quietHours.end}</span>
+                <select value={quietEnd} onChange={(e) => setQuietEnd(e.target.value)}>
+                  {TIME_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                </select>
+              </label>
+            </div>
+          </li>
+        ) : null}
+      </ul>
+
+      <ul className="set-list">
+        <LinkRow Icon={SpeakerIc} name={nt.sound.name} sub={nt.sound.sub} />
+        <LinkRow Icon={DeviceIc} name={nt.devices.name} sub={nt.devices.sub} />
+      </ul>
+
+      <button type="button" className="set-clear">
+        <span className="set-row-ic"><TrashIc /></span>
+        <span className="set-row-text">
+          <span className="set-row-name">{nt.clearAll.name}</span>
+          <span className="set-row-sub">{nt.clearAll.sub}</span>
+        </span>
+      </button>
+    </>
   )
 }
 function PrivacyPanel({ s, toggles, flip }) {
@@ -356,10 +463,13 @@ export default function SettingsScreen() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [toggles, setToggles] = useState({
     darkMode: false, autoLocation: true, sound: true,
-    push: true, booking: true, chat: true, promo: false, email: false,
+    push: true, booking: true, chat: true, offers: true, service: false,
+    promo: false, email: true, quiet: true,
     twoFactor: false, biometric: true,
   })
   const [distance, setDistance] = useState('km')
+  const [quietStart, setQuietStart] = useState('10:00 PM')
+  const [quietEnd, setQuietEnd] = useState('7:00 AM')
   const savedPlaces = d.savedPlaces || []
   const flip = (k) => setToggles((prev) => ({ ...prev, [k]: !prev[k] }))
   const open = (key) => { setSection(key); setMobileOpen(true) }
@@ -406,7 +516,7 @@ export default function SettingsScreen() {
             {section === 'general' ? (
               <GeneralPanel s={s} toggles={toggles} flip={flip} distance={distance} setDistance={setDistance} isDark={isDark} toggleTheme={toggleTheme} />
             ) : section === 'notifications' ? (
-              <NotificationsPanel s={s} toggles={toggles} flip={flip} />
+              <NotificationsPanel s={s} toggles={toggles} flip={flip} quietStart={quietStart} setQuietStart={setQuietStart} quietEnd={quietEnd} setQuietEnd={setQuietEnd} />
             ) : section === 'privacy' ? (
               <PrivacyPanel s={s} toggles={toggles} flip={flip} />
             ) : section === 'addresses' ? (

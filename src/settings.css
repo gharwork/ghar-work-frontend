@@ -358,6 +358,60 @@
   color: var(--text-muted);
   line-height: 1.5;
 }
+/* ---- notifications: quiet hours + clear all -------------------------- */
+.set-list + .set-list {
+  margin-top: 14px;
+  padding-top: 4px;
+  border-top: 1px solid #f0eff5;
+}
+.set-quiet-times {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+.set-quiet-field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.set-quiet-field span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.set-quiet-field select {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #e6e5ee;
+  border-radius: 11px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+.set-clear {
+  width: 100%;
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid rgba(229, 72, 77, 0.35);
+  border-radius: 14px;
+  background: rgba(229, 72, 77, 0.05);
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.set-clear .set-row-ic {
+  background: rgba(229, 72, 77, 0.12);
+  color: #d93a3f;
+}
+.set-clear .set-row-name { color: #d93a3f; }
 /* ---- about ----------------------------------------------------------- */
 .set-about {
   display: flex;

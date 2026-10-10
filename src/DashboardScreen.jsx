@@ -80,7 +80,7 @@ function initials(name) {
 function hideImg(e) {
   e.currentTarget.style.display = 'none'
 }
-export default function DashboardHome({ city }) {
+export default function DashboardHome({ city, onOpenNotifications }) {
   const { t } = useLang()
   const d = t.dash
   const cityName = city?.name || 'Lahore'
@@ -97,7 +97,7 @@ export default function DashboardHome({ city }) {
           </span>
         </button>
         <div className="dash-top-actions">
-          <button className="dash-bell" aria-label="Notifications">
+          <button className="dash-bell" aria-label="Notifications" onClick={onOpenNotifications}>
             <BellIc />
             <span className="dash-dot" />
           </button>
