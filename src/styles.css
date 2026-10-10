@@ -207,6 +207,28 @@ body {
   padding: 2px;
 }
 
+/* Google sign-in: real GSI button sits invisibly over the styled button.
+   The visible button keeps the exact look; clicks fall through to Google. */
+.g-slot {
+  position: relative;
+  width: 100%;
+}
+.gsi-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  opacity: 0;
+  border-radius: 14px;
+}
+.gsi-overlay-inner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(2.4);
+  transform-origin: center;
+}
+
 .ob-footer {
   margin-top: 16px;
   font-size: 12px;
@@ -250,6 +272,8 @@ body {
 .tagline {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  text-align: center;
   color: var(--on-brand);
   transform: rotate(-4deg);
 }
@@ -263,11 +287,11 @@ body {
 }
 
 .line-1 {
-  margin-left: 6%;
+  margin-left: 0;
 }
 
 .line-2 {
-  margin-left: -4%;
+  margin-left: 0;
 }
 
 /* --- Splash entrance + exit animation --- */
@@ -1478,7 +1502,7 @@ html[lang='ur'] .mode-title {
   max-width: 150px;
 }
 
-/* Illustration heroes are LEFT-aligned (start-aligned, so RTL flips it). */
+/* Illustration heroes are centered on the form column. */
 .ps-hero,
 .pk-hero,
 .loc-hero,
@@ -1486,7 +1510,7 @@ html[lang='ur'] .mode-title {
 .mode-hero {
   width: 100%;
   display: flex;
-  justify-content: flex-start;
+  justify-content: center;
 }
 
 .ps-hero {

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import SplashScreen from './SplashScreen.jsx'
 import OnboardingScreen from './OnboardingScreen.jsx'
 import PhoneScreen from './PhoneScreen.jsx'
@@ -9,6 +9,12 @@ import ModeScreen from './ModeScreen.jsx'
 import LocationScreen from './LocationScreen.jsx'
 import CityScreen from './CityScreen.jsx'
 import AppScreen from './AppScreen.jsx'
+import * as api from './api.js'
+
+// Build a display name from the backend user object.
+function fullNameOf(u) {
+  return [u?.first_name, u?.last_name].filter(Boolean).join(' ').trim()
+}
 
 // Splash stays on screen 2s (fast net) → 5s (slow net), clamped.
 function getSplashDuration() {
@@ -40,6 +46,60 @@ export default function App() {
   const [phoneNumber, setPhoneNumber] = useState('')
   const [selectedCity, setSelectedCity] = useState(null)
   const [userName, setUserName] = useState('')
+  const [restoredUser, setRestoredUser] = useState(null)
+
+  // Restore an existing session on load (tokens kept in localStorage).
+  useEffect(() => {
+    let active = true
+    if (!api.hasTokens()) return
+    api
+      .getMe()
+      .then((u) => {
+        if (!active || !u) return
+        const full = fullNameOf(u)
+        if (full) setUserName(full)
+        setRestoredUser(u)
+      })
+      .catch(() => api.clearTokens())
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // If the session restores while we're on the login screen, jump straight in.
+  useEffect(() => {
+    if (restoredUser && screen === 'login') {
+      setScreen(restoredUser.role_key ? 'app' : 'mode')
+    }
+  }, [restoredUser, screen])
+
+  // Google sign-in: exchange the ID token, pull the name, branch on role.
+  const handleGoogle = useCallback(async (credential) => {
+    if (!credential) return
+    try {
+      const data = await api.googleSignIn(credential)
+      const u = data.user || {}
+      const full = fullNameOf(u)
+      if (full) setUserName(full)
+      setRestoredUser(u)
+      setScreen(u.role_key ? 'app' : 'mode')
+    } catch (e) {
+      console.error('Google sign-in failed:', e)
+      window.alert(e.message || 'Google sign-in failed. Please try again.')
+    }
+  }, [])
+
+  const handleLogout = useCallback(async () => {
+    try {
+      await api.logout()
+    } catch {
+      /* ignore */
+    }
+    setUserName('')
+    setRestoredUser(null)
+    setSelectedCity(null)
+    setScreen('login')
+  }, [])
 
   useEffect(() => {
     if (screen !== 'splash') return
@@ -49,9 +109,12 @@ export default function App() {
 
   useEffect(() => {
     if (screen !== 'leaving') return
-    const t = setTimeout(() => setScreen('login'), 450) // fade-out length
+    const t = setTimeout(() => {
+      if (restoredUser) setScreen(restoredUser.role_key ? 'app' : 'mode')
+      else setScreen('login')
+    }, 450) // fade-out length
     return () => clearTimeout(t)
-  }, [screen])
+  }, [screen, restoredUser])
 
   if (screen === 'phone')
     return (
@@ -106,9 +169,22 @@ export default function App() {
     return (
       <ModeScreen
         onBack={() => setScreen('name')}
-        onSelect={(mode) => {
-          console.log('Mode:', mode)
-          setScreen('location')
+        onSelect={async (mode) => {
+          const roleKey = mode === 'worker' ? 'WORKER' : 'CUSTOMER'
+          // Logged in via Google → set the role on the backend, then enter the app.
+          if (api.hasTokens()) {
+            try {
+              const u = await api.setRole(roleKey)
+              if (u) setRestoredUser(u)
+            } catch (e) {
+              // 400 "Role is already set" is fine — just continue.
+              console.error('Set role failed:', e)
+            }
+            setScreen('app')
+          } else {
+            // No backend session (mock phone path) → keep the original flow.
+            setScreen('location')
+          }
         }}
       />
     )
@@ -137,8 +213,9 @@ export default function App() {
         }}
       />
     )
-  if (screen === 'app') return <AppScreen city={selectedCity} userName={userName} />
+  if (screen === 'app')
+    return <AppScreen city={selectedCity} userName={userName} onLogout={handleLogout} />
   if (screen === 'login')
-    return <OnboardingScreen onPhone={() => setScreen('phone')} />
+    return <OnboardingScreen onPhone={() => setScreen('phone')} onGoogle={handleGoogle} />
   return <SplashScreen leaving={screen === 'leaving'} />
 }
