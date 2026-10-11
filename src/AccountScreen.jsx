@@ -218,7 +218,7 @@ function initials(name) {
 function hideImg(e) {
   e.currentTarget.style.display = 'none'
 }
-export default function AccountScreen({ userName, onOpenSettings }) {
+export default function AccountScreen({ userName, onOpenSettings, onOpenNotifications, onLogout }) {
   const { t } = useLang()
   const a = t.acct
   const d = t.dash
@@ -233,7 +233,7 @@ export default function AccountScreen({ userName, onOpenSettings }) {
           <p>{a.sub}</p>
         </div>
         <div className="acct-head-actions">
-          <button className="acct-icon-btn" aria-label="Notifications">
+          <button className="acct-icon-btn" aria-label="Notifications" onClick={onOpenNotifications}>
             <BellIc />
             <span className="acct-dot" />
           </button>
@@ -297,7 +297,7 @@ export default function AccountScreen({ userName, onOpenSettings }) {
               )
             })}
           </ul>
-          <button className="acct-logout"><LogoutIc /> {a.logout}</button>
+          <button className="acct-logout" onClick={onLogout}><LogoutIc /> {a.logout}</button>
         </section>
 
         <div className="acct-side">

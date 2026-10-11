@@ -6,6 +6,7 @@ import AccountScreen from './AccountScreen.jsx'
 import ChatScreen from './ChatScreen.jsx'
 import BookingsScreen from './BookingsScreen.jsx'
 import SettingsScreen from './SettingsScreen.jsx'
+import NotificationsScreen from './NotificationsScreen.jsx'
 
 /* ---- nav icons --------------------------------------------------------- */
 function HomeIc() {
@@ -102,7 +103,7 @@ function initials(name) {
   return clean.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
 }
 
-export default function AppScreen({ city, userName }) {
+export default function AppScreen({ city, userName, onLogout }) {
   const { t } = useLang()
   const [tab, setTab] = useState('home')
   const d = t.dash
@@ -139,6 +140,13 @@ export default function AppScreen({ city, userName }) {
             </button>
           ))}
           <button
+            className={`app-nav-item${tab === 'notifications' ? ' active' : ''}`}
+            onClick={() => setTab('notifications')}
+          >
+            <BellIc />
+            <span>{t.notifs.title}</span>
+          </button>
+          <button
             className={`app-nav-item${tab === 'settings' ? ' active' : ''}`}
             onClick={() => setTab('settings')}
           >
@@ -166,7 +174,7 @@ export default function AppScreen({ city, userName }) {
         </div>
       </aside>
 
-      <main className={`app-main${tab === 'chat' ? ' app-main--full' : ''}${tab === 'bookings' ? ' app-main--bookings' : ''}${tab === 'account' ? ' app-main--acct' : ''}${tab === 'settings' ? ' app-main--settings' : ''}`}>
+      <main className={`app-main${tab === 'chat' ? ' app-main--full' : ''}${tab === 'bookings' ? ' app-main--bookings' : ''}${tab === 'account' ? ' app-main--acct' : ''}${tab === 'settings' ? ' app-main--settings' : ''}${tab === 'notifications' ? ' app-main--notifs' : ''}`}>
         <header className="app-topbar">
           <button className="app-topbar-loc">
             <span className="app-topbar-loc-ic"><PinIc /></span>
@@ -176,7 +184,7 @@ export default function AppScreen({ city, userName }) {
             </span>
           </button>
           <div className="app-topbar-right">
-            <button className="app-topbar-bell" aria-label="Notifications">
+            <button className="app-topbar-bell" aria-label="Notifications" onClick={() => setTab('notifications')}>
               <BellIc />
               <span className="app-topbar-dot" />
             </button>
@@ -190,15 +198,17 @@ export default function AppScreen({ city, userName }) {
 
         <div className="app-main-inner">
           {tab === 'home' ? (
-            <DashboardHome city={city} />
+            <DashboardHome city={city} onOpenNotifications={() => setTab('notifications')} />
           ) : tab === 'account' ? (
-            <AccountScreen userName={userName} onOpenSettings={() => setTab('settings')} />
+            <AccountScreen userName={userName} onOpenSettings={() => setTab('settings')} onOpenNotifications={() => setTab('notifications')} onLogout={onLogout} />
           ) : tab === 'chat' ? (
             <ChatScreen />
           ) : tab === 'bookings' ? (
             <BookingsScreen />
           ) : tab === 'settings' ? (
             <SettingsScreen />
+          ) : tab === 'notifications' ? (
+            <NotificationsScreen />
           ) : (
             <ComingSoon title={soonTitle} sub={d.soonSub} />
           )}

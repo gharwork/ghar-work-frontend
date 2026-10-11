@@ -10,6 +10,7 @@ import './account.css'
 import './settings.css'
 import './chat.css'
 import './bookings.css'
+import './notifications.css'
 import './dark.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(

@@ -918,6 +918,18 @@
 }
 .app-main--full .app-main-inner > .chat { flex: 1; min-height: 0; width: 100%; }
 
+/* Mobile: the white chat surface goes edge-to-edge (full-bleed); the
+   horizontal padding moves onto .chat so content stays inset but the
+   white reaches the screen edges instead of showing the gray gutter. */
+@media (max-width: 859px) {
+  .app-main--full .app-main-inner {
+    padding: 0;
+  }
+  .app-main--full .chat {
+    padding: calc(12px + env(safe-area-inset-top)) 12px calc(72px + env(safe-area-inset-bottom));
+  }
+}
+
 /* ---- Urdu font -------------------------------------------------------- */
 html[lang='ur'] .chat-list-title h1,
 html[lang='ur'] .chat-search input,

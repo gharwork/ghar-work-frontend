@@ -1,5 +1,6 @@
 import { brand } from './brand.js'
 import { useLang } from './i18n.jsx'
+import GoogleOverlay from './GoogleOverlay.jsx'
 
 function GoogleG() {
   return (
@@ -74,7 +75,7 @@ function PeopleIcon() {
 
 const CHIP_ICONS = [GearIcon, PeopleIcon, StarIcon, ShieldIcon]
 
-export default function OnboardingScreen({ onPhone }) {
+export default function OnboardingScreen({ onPhone, onGoogle }) {
   const { t, toggle } = useLang()
 
   const LangToggle = () => (
@@ -115,10 +116,13 @@ export default function OnboardingScreen({ onPhone }) {
           </p>
 
           <div className="ob-actions">
-            <button className="btn btn-dark">
-              <GoogleG />
-              <span>{t.ob.google}</span>
-            </button>
+            <span className="g-slot">
+              <button className="btn btn-dark" type="button">
+                <GoogleG />
+                <span>{t.ob.google}</span>
+              </button>
+              <GoogleOverlay onCredential={onGoogle} />
+            </span>
             <button className="btn btn-light" onClick={onPhone}>
               {t.ob.phone}
             </button>
@@ -158,11 +162,14 @@ export default function OnboardingScreen({ onPhone }) {
             </p>
 
             <div className="ob2-actions">
-              <button className="btn btn-dark ob2-btn">
-                <GoogleG />
-                <span>{t.ob.google}</span>
-                <ChevronR />
-              </button>
+              <span className="g-slot">
+                <button className="btn btn-dark ob2-btn" type="button">
+                  <GoogleG />
+                  <span>{t.ob.google}</span>
+                  <ChevronR />
+                </button>
+                <GoogleOverlay onCredential={onGoogle} />
+              </span>
               <button className="btn btn-light ob2-btn" onClick={onPhone}>
                 <PhoneIcon />
                 <span>{t.ob.phone}</span>
