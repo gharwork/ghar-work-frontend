@@ -3,22 +3,23 @@ import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import { LangProvider } from './i18n.jsx'
 import { ThemeProvider } from './theme.jsx'
+import { ErrorBoundary, UiProvider } from './Ui.jsx'
 import './theme.css'
 import './styles.css'
-import './dashboard.css'
-import './account.css'
-import './settings.css'
-import './chat.css'
-import './bookings.css'
-import './notifications.css'
 import './dark.css'
+import './professional.css'
+import './api-ui.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ThemeProvider>
       <LangProvider>
-        <App />
+        <ErrorBoundary>
+          <UiProvider>
+            <App />
+          </UiProvider>
+        </ErrorBoundary>
       </LangProvider>
     </ThemeProvider>
-  </React.StrictMode>,
+  </React.StrictMode>
 )

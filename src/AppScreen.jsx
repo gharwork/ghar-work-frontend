@@ -1,233 +1,321 @@
-import { useState } from 'react'
-import { brand } from './brand.js'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useLang } from './i18n.jsx'
-import DashboardHome from './DashboardScreen.jsx'
-import AccountScreen from './AccountScreen.jsx'
-import ChatScreen from './ChatScreen.jsx'
-import BookingsScreen from './BookingsScreen.jsx'
-import SettingsScreen from './SettingsScreen.jsx'
-import NotificationsScreen from './NotificationsScreen.jsx'
+import { useTheme } from './theme.jsx'
+import { PageHeading, PageSkeleton, useCopy } from './Ui.jsx'
+import Icon from './Icons.jsx'
 
-/* ---- nav icons --------------------------------------------------------- */
-function HomeIc() {
-  return (
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 11l8-7 8 7M6 10v9h12v-9" />
-    </svg>
-  )
-}
-function BookingIc() {
-  return (
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="4" y="5" width="16" height="16" rx="2.5" />
-      <path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 3.5-3.5" />
-    </svg>
-  )
-}
-function ChatIc() {
-  return (
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 5h16v11H8l-4 4V5z" />
-    </svg>
-  )
-}
-function AccountIc() {
-  return (
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="8" r="3.6" />
-      <path d="M4.5 20c0-3.6 3.2-6 7.5-6s7.5 2.4 7.5 6" />
-    </svg>
-  )
+const Dashboard = lazy(() => import('./DashboardScreen.jsx'))
+const Profile = lazy(() => import('./ProfilePage.jsx'))
+const PublicWorker = lazy(() =>
+  import('./ProfilePage.jsx').then((module) => ({
+    default: module.PublicWorker,
+  }))
+)
+const Admin = lazy(() => import('./AdminPage.jsx'))
+const readTab = () => {
+  const value = location.hash.slice(1)
+  return ['home', 'account', 'settings', 'admin'].includes(value) ||
+    /^worker\/[1-9]\d*$/.test(value)
+    ? value
+    : 'home'
 }
 
-/* ---- top-bar / sidebar icons ------------------------------------------ */
-function PinIc() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z" />
-      <circle cx="12" cy="10" r="2.6" />
-    </svg>
-  )
-}
-function BellIc() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6zM10 20a2 2 0 0 0 4 0" />
-    </svg>
-  )
-}
-function UserIc() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="8" r="3.4" />
-      <path d="M5 20c0-3.4 3-5.5 7-5.5s7 2.1 7 5.5" />
-    </svg>
-  )
-}
-function ShieldIc() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 3l7 3v5c0 4.4-3 7.8-7 9-4-1.2-7-4.6-7-9V6l7-3z" />
-      <path d="M9 12l2 2 4-4" />
-    </svg>
-  )
-}
-function Chevron() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  )
-}
-function GearIc() {
-  return (
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="3.2" />
-      <path d="M12 3v2.5M12 18.5V21M4.2 7l2.2 1.3M17.6 15.7l2.2 1.3M4.2 17l2.2-1.3M17.6 8.3L19.8 7" />
-    </svg>
-  )
-}
-function ComingSoon({ title, sub }) {
-  return (
-    <div className="dash-soon">
-      <div className="dash-soon-ic">🚧</div>
-      <h2>{title}</h2>
-      <p>{sub}</p>
-    </div>
-  )
-}
-
-function initials(name) {
-  const clean = (name || '').trim()
-  if (!clean) return 'U'
-  return clean.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
-}
-
-export default function AppScreen({ city, userName, onLogout }) {
-  const { t } = useLang()
-  const [tab, setTab] = useState('home')
-  const d = t.dash
-  const nav = d.nav
-  const displayName = (userName || '').trim() || 'Guest'
-
-  // Only the four core tabs (matches the mobile bottom bar).
+export default function AppScreen({
+  user,
+  profile,
+  onProfile,
+  onUser,
+  onDeleted,
+  onLogout,
+  signingOut,
+  onSignIn,
+}) {
+  const copy = useCopy()
+  const { lang, toggle: toggleLanguage } = useLang()
+  const { isDark, toggle: toggleTheme } = useTheme()
+  const [tab, setTab] = useState(readTab)
+  const [online, setOnline] = useState(navigator.onLine)
+  const content = useRef(null)
+  const name =
+    [
+      profile?.first_name ?? user?.first_name,
+      profile?.last_name ?? user?.last_name,
+    ]
+      .filter(Boolean)
+      .join(' ') ||
+    copy(user ? 'My account' : 'Guest', user ? 'میرا اکاؤنٹ' : 'مہمان')
   const items = [
-    { key: 'home', label: nav.home, Icon: HomeIc },
-    { key: 'bookings', label: nav.bookings, Icon: BookingIc },
-    { key: 'chat', label: nav.chat, Icon: ChatIc, badge: d.chatBadge },
-    { key: 'account', label: nav.account, Icon: AccountIc },
+    { key: 'home', label: copy('Overview', 'جائزہ'), icon: 'home' },
+    { key: 'account', label: copy('My account', 'میرا اکاؤنٹ'), icon: 'user' },
+    ...(user?.role_key === 'ADMIN'
+      ? [
+          {
+            key: 'admin',
+            label: copy('Administration', 'انتظامیہ'),
+            icon: 'shield',
+          },
+        ]
+      : []),
+    { key: 'settings', label: copy('Settings', 'ترتیبات'), icon: 'settings' },
   ]
-
-  const soonTitle = { bookings: nav.bookings, chat: nav.chat, account: nav.account }[tab]
-
+  const title =
+    items.find((item) => item.key === tab)?.label ||
+    copy('Worker profile', 'ورکر پروفائل')
+  const navigate = (next) => {
+    location.hash = next
+    setTab(next)
+  }
+  useEffect(() => {
+    const hash = () => setTab(readTab())
+    const connection = () => setOnline(navigator.onLine)
+    window.addEventListener('hashchange', hash)
+    window.addEventListener('online', connection)
+    window.addEventListener('offline', connection)
+    return () => {
+      window.removeEventListener('hashchange', hash)
+      window.removeEventListener('online', connection)
+      window.removeEventListener('offline', connection)
+    }
+  }, [])
+  useEffect(() => {
+    document.title = `${title} | GharWork`
+    content.current?.focus({ preventScroll: true })
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [tab, title])
+  const navButton = (item) => (
+    <button
+      key={item.key}
+      className={`gw-nav-item${tab === item.key ? ' active' : ''}`}
+      aria-current={tab === item.key ? 'page' : undefined}
+      onClick={() => navigate(item.key)}
+    >
+      <Icon name={item.icon} />
+      <span>{item.label}</span>
+    </button>
+  )
   return (
-    <div className="app-shell">
-      <aside className="app-side">
-        <div className="app-side-brand">
-          <img src={brand.logo} alt="" className="app-side-logo" />
-          <span className="app-side-name">{brand.name}</span>
+    <div className="gw-shell gw-connected-shell">
+      <a
+        className="gw-skip"
+        href="#workspace-content"
+        onClick={(event) => {
+          event.preventDefault()
+          content.current?.focus()
+        }}
+      >
+        {copy('Skip to content', 'مواد پر جائیں')}
+      </a>
+      <aside className="gw-sidebar">
+        <button
+          className="gw-brand"
+          onClick={() => navigate('home')}
+          aria-label="GharWork home"
+        >
+          <span className="gw-brand-mark">
+            <Icon name="home" size={24} />
+          </span>
+          <span>
+            ghar<span>work</span>
+            <i />
+          </span>
+        </button>
+        <div className="gw-api-sidebar-label">
+          {copy('YOUR WORKSPACE', 'آپ کی ورک اسپیس')}
         </div>
-        <nav className="app-side-nav">
-          {items.map(({ key, label, Icon, badge }) => (
-            <button
-              key={key}
-              className={`app-nav-item${tab === key ? ' active' : ''}`}
-              onClick={() => setTab(key)}
-            >
-              <Icon />
-              <span>{label}</span>
-              {badge ? <span className="app-nav-badge">{badge}</span> : null}
-            </button>
-          ))}
-          <button
-            className={`app-nav-item${tab === 'notifications' ? ' active' : ''}`}
-            onClick={() => setTab('notifications')}
-          >
-            <BellIc />
-            <span>{t.notifs.title}</span>
-          </button>
-          <button
-            className={`app-nav-item${tab === 'settings' ? ' active' : ''}`}
-            onClick={() => setTab('settings')}
-          >
-            <GearIc />
-            <span>{t.settings.title}</span>
-          </button>
+        <nav
+          className="gw-api-sidebar-nav"
+          aria-label={copy('Main navigation', 'مرکزی نیویگیشن')}
+        >
+          {items.map(navButton)}
         </nav>
-
-        <div className="app-side-foot">
-          <button className="app-side-verified">
-            <span className="app-side-verified-ic"><ShieldIc /></span>
-            <span className="app-side-verified-text">
-              <span className="app-side-verified-title">{d.verifiedTitle}</span>
-              <span className="app-side-verified-sub">{d.verifiedSub}</span>
-            </span>
-            <Chevron />
-          </button>
-          <div className="app-side-promo">
-            <div className="app-side-promo-text">
-              <p>{d.customTitle}</p>
-              <button className="app-side-promo-btn">{d.customCta} →</button>
-            </div>
-            <span className="app-side-promo-ic" aria-hidden="true">🏡</span>
-          </div>
+        <div className="gw-api-sidebar-note">
+          <Icon name="shield" />
+          <strong>
+            {copy('Your account. Connected.', 'آپ کا اکاؤنٹ۔ منسلک۔')}
+          </strong>
+          <p>
+            {copy(
+              'Profiles and service categories, powered by GharWork.',
+              'گھر ورک سے منسلک پروفائل اور سروسز۔'
+            )}
+          </p>
+          <span className="gw-api-badge">
+            {copy('Development environment', 'ڈیولپمنٹ ماحول')}
+          </span>
         </div>
+        <button
+          className="gw-sidebar-profile"
+          onClick={() => navigate('account')}
+        >
+          <span className="gw-avatar">{name.slice(0, 2).toUpperCase()}</span>
+          <span>
+            <strong>{name}</strong>
+            <small>
+              {user?.role_display_name ||
+                copy('Browsing as a guest', 'مہمان کے طور پر دیکھ رہے ہیں')}
+            </small>
+          </span>
+          <Icon name="chevron" size={15} />
+        </button>
       </aside>
-
-      <main className={`app-main${tab === 'chat' ? ' app-main--full' : ''}${tab === 'bookings' ? ' app-main--bookings' : ''}${tab === 'account' ? ' app-main--acct' : ''}${tab === 'settings' ? ' app-main--settings' : ''}${tab === 'notifications' ? ' app-main--notifs' : ''}`}>
-        <header className="app-topbar">
-          <button className="app-topbar-loc">
-            <span className="app-topbar-loc-ic"><PinIc /></span>
-            <span className="app-topbar-loc-text">
-              <span className="app-topbar-city">{city?.name || 'Lahore'} <Chevron /></span>
-              <span className="app-topbar-sub">{city?.region || 'Punjab'} · {d.changeLocation}</span>
-            </span>
-          </button>
-          <div className="app-topbar-right">
-            <button className="app-topbar-bell" aria-label="Notifications" onClick={() => setTab('notifications')}>
-              <BellIc />
-              <span className="app-topbar-dot" />
+      <div className="gw-workspace">
+        <header className="gw-topbar">
+          <strong className="gw-api-top-title">{title}</strong>
+          <div className="gw-header-tools">
+            {profile?.city && (
+              <span className="gw-location-button">
+                <Icon name="pin" size={16} />
+                <span>{profile.city}</span>
+              </span>
+            )}
+            <button
+              className="gw-icon-button"
+              aria-label={copy('Change theme', 'تھیم تبدیل کریں')}
+              onClick={toggleTheme}
+            >
+              <Icon name={isDark ? 'sun' : 'moon'} />
             </button>
-            <button className="app-topbar-acc">
-              <span className="app-topbar-av">{initials(displayName)}</span>
-              <span className="app-topbar-accname">{displayName}</span>
-              <Chevron />
+            <button className="gw-welcome-language" onClick={toggleLanguage}>
+              {lang === 'en' ? 'اردو' : 'English'}
+            </button>
+            <button
+              className="gw-button gw-secondary"
+              onClick={user ? onLogout : onSignIn}
+              disabled={signingOut}
+            >
+              {signingOut && <span className="gw-spinner" />}
+              {copy(
+                user ? 'Sign out' : 'Sign in',
+                user ? 'سائن آؤٹ' : 'سائن ان'
+              )}
             </button>
           </div>
         </header>
-
-        <div className="app-main-inner">
-          {tab === 'home' ? (
-            <DashboardHome city={city} onOpenNotifications={() => setTab('notifications')} />
-          ) : tab === 'account' ? (
-            <AccountScreen userName={userName} onOpenSettings={() => setTab('settings')} onOpenNotifications={() => setTab('notifications')} onLogout={onLogout} />
-          ) : tab === 'chat' ? (
-            <ChatScreen />
-          ) : tab === 'bookings' ? (
-            <BookingsScreen />
-          ) : tab === 'settings' ? (
-            <SettingsScreen />
-          ) : tab === 'notifications' ? (
-            <NotificationsScreen />
-          ) : (
-            <ComingSoon title={soonTitle} sub={d.soonSub} />
-          )}
-        </div>
-      </main>
-
-      <nav className="app-tabbar">
-        {items.map(({ key, label, Icon }) => (
+        {!online && (
+          <div className="gw-offline" role="status">
+            <Icon name="wifi" size={16} />
+            {copy(
+              'You are offline. Reconnect to load or save account data.',
+              'آپ آف لائن ہیں۔ اکاؤنٹ لوڈ یا محفوظ کرنے کے لیے انٹرنیٹ جوڑیں۔'
+            )}
+          </div>
+        )}
+        <main
+          id="workspace-content"
+          className="gw-content"
+          ref={content}
+          tabIndex={-1}
+        >
+          <div className="gw-page-enter" key={tab}>
+            <Suspense fallback={<PageSkeleton />}>
+              {tab === 'home' && (
+                <Dashboard
+                  user={user}
+                  profile={profile}
+                  onAccount={() => (user ? navigate('account') : onSignIn())}
+                />
+              )}
+              {tab === 'account' && (
+                <Profile
+                  user={user}
+                  profile={profile}
+                  onProfile={onProfile}
+                  onUser={onUser}
+                  onDeleted={onDeleted}
+                  onSignIn={onSignIn}
+                />
+              )}
+              {tab === 'admin' && <Admin user={user} />}
+              {tab.startsWith('worker/') && (
+                <PublicWorker
+                  id={tab.split('/')[1]}
+                  onBack={() => navigate('home')}
+                />
+              )}
+              {tab === 'settings' && (
+                <>
+                  <PageHeading
+                    eyebrow={copy('MAKE IT YOURS', 'اپنی پسند بنائیں')}
+                    title={copy(
+                      'A space that suits you.',
+                      'آپ کی پسند کی جگہ۔'
+                    )}
+                    description={copy(
+                      'Display preferences stay on this device.',
+                      'نمائش کی ترجیحات اس ڈیوائس پر محفوظ ہوتی ہیں۔'
+                    )}
+                  />
+                  <div className="gw-panel gw-padded-panel gw-api-stack">
+                    <div className="gw-api-section-head">
+                      <div>
+                        <h2>{copy('Appearance', 'ظاہری انداز')}</h2>
+                        <p className="gw-api-muted">
+                          {copy(
+                            isDark ? 'Dark theme' : 'Light theme',
+                            isDark ? 'ڈارک تھیم' : 'لائٹ تھیم'
+                          )}
+                        </p>
+                      </div>
+                      <button
+                        className="gw-button gw-secondary"
+                        onClick={toggleTheme}
+                      >
+                        {copy('Change theme', 'تھیم تبدیل کریں')}
+                      </button>
+                    </div>
+                    <div className="gw-api-section-head">
+                      <div>
+                        <h2>{copy('Language', 'زبان')}</h2>
+                        <p className="gw-api-muted">
+                          {lang === 'en' ? 'English' : 'اردو'}
+                        </p>
+                      </div>
+                      <button
+                        className="gw-button gw-secondary"
+                        onClick={toggleLanguage}
+                      >
+                        {lang === 'en' ? 'اردو' : 'English'}
+                      </button>
+                    </div>
+                    <div className="gw-notice">
+                      <Icon name="info" />
+                      <p>
+                        {copy(
+                          'Authentication, roles, categories and profiles are connected to the develop backend. Booking, messages, notifications and payments are not included in this release.',
+                          'تصدیق، کردار، سروسز اور پروفائل ڈیولپ بیک اینڈ سے منسلک ہیں۔ بکنگ، پیغامات، نوٹیفکیشن اور ادائیگیاں اس ریلیز میں شامل نہیں۔'
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
+            </Suspense>
+          </div>
+          <footer className="gw-workspace-footer">
+            <span>
+              GharWork /{' '}
+              {copy('A little help. A better home.', 'تھوڑی مدد، بہتر گھر۔')}
+            </span>
+            <span>{copy('Develop environment', 'ڈیولپ ماحول')}</span>
+          </footer>
+        </main>
+      </div>
+      <nav
+        className="gw-mobile-nav"
+        aria-label={copy('Mobile navigation', 'موبائل نیویگیشن')}
+      >
+        {items.map((item) => (
           <button
-            key={key}
-            className={`app-tab${tab === key ? ' active' : ''}`}
-            onClick={() => setTab(key)}
+            key={item.key}
+            className={tab === item.key ? 'active' : ''}
+            aria-current={tab === item.key ? 'page' : undefined}
+            onClick={() => navigate(item.key)}
           >
-            <Icon />
-            <span>{label}</span>
+            <Icon name={item.icon} size={20} />
+            <span>{item.label}</span>
           </button>
         ))}
       </nav>
     </div>
   )
 }
-

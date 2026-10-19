@@ -1,28 +1,29 @@
 import { useLang } from './i18n.jsx'
 import AuthLayout from './AuthLayout.jsx'
 import Illustration from './Illustration.jsx'
+import { useCopy } from './Ui.jsx'
 
-export default function LocationScreen({ onBack, onEnable, onManual }) {
+export default function LocationScreen({ onBack, onManual }) {
   const { t } = useLang()
+  const copy = useCopy()
   return (
     <AuthLayout screen="location" onBack={onBack}>
       <div className="ps-hero">
         <Illustration name="location" className="illus-sm" />
       </div>
 
-      <div className="loc-processing">
-        <span className="loc-spinner" aria-hidden="true" />
-        <span>{t.location.processing}</span>
-      </div>
-
-      <h1 className="ps-title">{t.location.title}</h1>
-      <p className="ps-sub loc-sub">{t.location.sub}</p>
+      <h1 className="ps-title">
+        {copy('Where is home?', 'آپ کا گھر کہاں ہے؟')}
+      </h1>
+      <p className="ps-sub loc-sub">
+        {copy(
+          'Choose a city for your workspace. Live location detection is not connected yet.',
+          'اپنی ورک اسپیس کے لیے شہر منتخب کریں۔ خودکار مقام کی شناخت ابھی منسلک نہیں۔'
+        )}
+      </p>
 
       <div className="loc-actions">
-        <button className="btn btn-primary" onClick={onEnable}>
-          {t.location.turnOn}
-        </button>
-        <button className="btn btn-light" onClick={onManual}>
+        <button className="btn btn-primary" onClick={onManual}>
           {t.location.manual}
         </button>
       </div>

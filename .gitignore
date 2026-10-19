@@ -32,3 +32,5 @@ Thumbs.db
 /passkey.png
 /sideimage.png
 
+# local visual validation output
+/artifacts/ui/

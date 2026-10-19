@@ -1,282 +1,181 @@
-import { useLang } from './i18n.jsx'
-import { dashImages, serviceIcons } from './dashImages.js'
+import { useState } from 'react'
+import { listCategories } from './api.js'
+import { ErrorNotice, Field, useRemote } from './ApiUi.jsx'
+import {
+  EmptyState,
+  Modal,
+  PageHeading,
+  PageSkeleton,
+  Photo,
+  useCopy,
+} from './Ui.jsx'
+import Icon from './Icons.jsx'
 
-/* ---- ui icons ---------------------------------------------------------- */
-function SearchIc() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="7" />
-      <path d="M21 21l-4.3-4.3" />
-    </svg>
-  )
-}
-function SlidersIc() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
-      <circle cx="16" cy="7" r="2" />
-      <circle cx="8" cy="17" r="2" />
-    </svg>
-  )
-}
-function PinIc() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z" />
-      <circle cx="12" cy="10" r="2.6" />
-    </svg>
-  )
-}
-function BellIc() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6zM10 20a2 2 0 0 0 4 0" />
-    </svg>
-  )
-}
-function UserIc() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="8" r="3.4" />
-      <path d="M5 20c0-3.4 3-5.5 7-5.5s7 2.1 7 5.5" />
-    </svg>
-  )
-}
-function StarIc() {
-  return (
-    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" stroke="none" aria-hidden="true">
-      <path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.2l1-5.8L3.5 9.2l5.9-.9L12 3z" />
-    </svg>
-  )
-}
-function HeartIc() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 20s-7-4.6-9.2-9C1.4 8 3 4.8 6.2 4.8c2 0 3.2 1.2 3.8 2.2.6-1 1.8-2.2 3.8-2.2 3.2 0 4.8 3.2 3.4 6.2C19 15.4 12 20 12 20z" />
-    </svg>
-  )
-}
-function Chevron() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  )
+function artwork(key) {
+  if (/plumb|water|pipe/i.test(key)) return '/home-plumbing.webp'
+  if (/clean|care/i.test(key)) return '/home-cleaning.webp'
+  return '/home-repair.webp'
 }
 
-/* Sample-only data (frontend prototype — no backend). */
-const WORKERS = [
-  { id: 1, name: 'Imran Ali', trade: 'Electrician', rating: 4.9, jobs: 320, price: 800, hue: 262, photo: 'https://i.pravatar.cc/160?img=12' },
-  { id: 2, name: 'Bilal Ahmed', trade: 'Plumber', rating: 4.8, jobs: 210, price: 700, hue: 200, photo: 'https://i.pravatar.cc/160?img=13' },
-  { id: 3, name: 'Ayesha Khan', trade: 'Home Cleaning', rating: 5.0, jobs: 415, price: 1200, hue: 330, photo: 'https://i.pravatar.cc/160?img=45' },
-  { id: 4, name: 'Usman Tariq', trade: 'Carpenter', rating: 4.7, jobs: 158, price: 950, hue: 30, photo: 'https://i.pravatar.cc/160?img=33' },
-]
-
-function initials(name) {
-  return name.split(' ').map((w) => w[0]).slice(0, 2).join('')
-}
-
-// If a placeholder photo fails to load, hide it so the tinted background shows.
-function hideImg(e) {
-  e.currentTarget.style.display = 'none'
-}
-export default function DashboardHome({ city, onOpenNotifications }) {
-  const { t } = useLang()
-  const d = t.dash
-  const cityName = city?.name || 'Lahore'
-  const region = city?.region || 'Punjab'
-
+export default function DashboardScreen({ user, profile, onAccount }) {
+  const copy = useCopy()
+  const categories = useRemote(listCategories)
+  const [query, setQuery] = useState('')
+  const [selected, setSelected] = useState(null)
+  const visible = (categories.data || []).filter((category) =>
+    `${category.service_name} ${category.service_key}`
+      .toLowerCase()
+      .includes(query.trim().toLowerCase())
+  )
+  const name = profile?.first_name || user?.first_name
   return (
-    <div className="dash">
-      <header className="dash-top">
-        <button className="dash-loc">
-          <span className="dash-loc-ic"><PinIc /></span>
-          <span className="dash-loc-text">
-            <span className="dash-loc-city">{cityName} <Chevron /></span>
-            <span className="dash-loc-sub">{region} · {d.changeLocation}</span>
+    <>
+      <PageHeading
+        eyebrow={copy('A LITTLE HELP. A BETTER HOME.', 'تھوڑی مدد، بہتر گھر۔')}
+        title={
+          name
+            ? copy(`Welcome home, ${name}.`, `خوش آمدید، ${name}۔`)
+            : copy('A little easier, every day.', 'ہر روز، تھوڑی زیادہ آسانی۔')
+        }
+        description={copy(
+          'Explore GharWork service categories and manage your profile.',
+          'گھر ورک کی سروسز دیکھیں اور اپنا پروفائل بنائیں۔'
+        )}
+      />
+      <section className="gw-hero gw-api-hero">
+        <Photo
+          src="/home-interior.webp"
+          className="gw-hero-photo"
+          alt={copy('A bright and welcoming home', 'روشن اور خوشگوار گھر')}
+          eager
+        />
+        <div className="gw-hero-wash" />
+        <div className="gw-hero-copy">
+          <span className="gw-hero-eyebrow">
+            <i />
+            {copy('YOUR HOME. YOUR WAY.', 'آپ کا گھر، آپ کی مرضی۔')}
           </span>
-        </button>
-        <div className="dash-top-actions">
-          <button className="dash-bell" aria-label="Notifications" onClick={onOpenNotifications}>
-            <BellIc />
-            <span className="dash-dot" />
-          </button>
-          <button className="dash-avatar" aria-label="Account">
-            <UserIc />
-          </button>
-        </div>
-      </header>
-
-      <div className="dash-greet">
-        <h1>{d.greetingHi} 👋</h1>
-        <p>{d.greetingSub}</p>
-      </div>
-
-      <div className="dash-search-row">
-        <button className="dash-search">
-          <SearchIc />
-          <span>{d.search}</span>
-        </button>
-        <button className="dash-filter" aria-label="Filters">
-          <SlidersIc />
-        </button>
-      </div>
-
-      <div className="dash-banner">
-        <img className="dash-banner-img" src={dashImages.banner} alt="" onError={hideImg} />
-        <div className="dash-banner-text">
-          <span className="dash-banner-tag"><StarIc /> {d.bannerTag}</span>
           <h2>
-            {d.bannerTitle}{' '}
-            <span className="dash-banner-accent">{d.bannerTitleAccent}</span>
+            {copy('Less on your list.', 'فہرست میں کم کام۔')}
+            <br />
+            <em>{copy('More life at home.', 'گھر میں زیادہ سکون۔')}</em>
           </h2>
-          <p>{d.bannerSub}</p>
-          <span className="dash-banner-cta">{d.bannerCta}</span>
-          {/* desktop-only integrated search (hidden on mobile) */}
-          <div className="dash-banner-search">
-            <span className="dash-banner-search-field">
-              <SearchIc />
-              <span>{d.search}</span>
-            </span>
-            <button className="dash-banner-search-filter" aria-label="Filters">
-              <SlidersIc />
-            </button>
-            <button className="dash-banner-search-btn">{d.searchBtn}</button>
-          </div>
-        </div>
-        <span className="dash-banner-pros" aria-hidden="true">
-          <span className="dash-banner-pros-avs">
-            <i style={{ background: 'hsl(262 70% 88%)' }} />
-            <i style={{ background: 'hsl(200 70% 85%)' }} />
-            <i style={{ background: 'hsl(330 70% 88%)' }} />
-          </span>
-          <span className="dash-banner-pros-text">
-            <b>{d.prosCount}</b> {d.prosLabel}
-          </span>
-        </span>
-        <span className="dash-banner-dots" aria-hidden="true">
-          <i className="on" /><i /><i />
-        </span>
-      </div>
-      {/* featured 2×2 cards */}
-      <ul className="dash-featured">
-        {d.featured.map((f) => {
-          return (
-            <li key={f.key} className={`dash-feat dash-feat-${f.key}`}>
-              <button className="dash-feat-btn">
-                <span className="dash-feat-chev"><Chevron /></span>
-                <span className="dash-feat-ic">
-                  <img src={serviceIcons[f.key]} alt="" loading="lazy" onError={hideImg} />
-                </span>
-                <span className="dash-feat-name">{f.name}</span>
-                <span className="dash-feat-sub">{f.sub}</span>
-                <img
-                  className="dash-feat-img"
-                  src={dashImages.featured[f.key]}
-                  alt=""
-                  loading="lazy"
-                  onError={hideImg}
-                />
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-
-      <div className="dash-sec-head">
-        <h3>{d.servicesTitle}</h3>
-        <button className="dash-seeall">{d.seeAll} <Chevron /></button>
-      </div>
-      <ul className="dash-services">
-        {d.services.map((s) => {
-          return (
-            <li key={s.key}>
-              <button className="dash-service">
-                <span className="dash-service-ic">
-                  <img src={serviceIcons[s.key]} alt="" loading="lazy" onError={hideImg} />
-                </span>
-                <span className="dash-service-name">{s.name}</span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-
-      <div className="dash-saved">
-        <div className="dash-saved-search">
-          <SearchIc />
-          <span>{d.savedTitle}</span>
-        </div>
-        {d.savedPlaces.map((p, i) => (
-          <button className="dash-place" key={i}>
-            <span className="dash-place-ic">
-              <PinIc />
-            </span>
-            <span className="dash-place-text">
-              <span className="dash-place-name">{p.name}</span>
-              <span className="dash-place-detail">{p.detail}</span>
-            </span>
+          <p>
+            {copy(
+              'Start with a profile that feels like you.',
+              'اپنی پہچان سے میل کھاتا پروفائل بنائیں۔'
+            )}
+          </p>
+          <button className="gw-button gw-primary" onClick={onAccount}>
+            {copy(
+              user ? 'View my account' : 'Create your profile',
+              user ? 'میرا اکاؤنٹ دیکھیں' : 'اپنا پروفائل بنائیں'
+            )}
+            <Icon name="arrow" size={17} />
           </button>
-        ))}
-      </div>
-
-      <div className="dash-sec-head">
-        <h3>{d.topTitle}</h3>
-        <button className="dash-seeall">{d.seeAll} <Chevron /></button>
-      </div>
-      <ul className="dash-workers">
-        {WORKERS.map((w) => (
-          <li key={w.id}>
-            <div className="dash-worker">
-              <button className="dash-worker-fav" aria-label="Save"><HeartIc /></button>
-              <span
-                className="dash-worker-av"
-                style={{ background: `hsl(${w.hue} 70% 93%)`, color: `hsl(${w.hue} 55% 42%)` }}
+        </div>
+      </section>
+      <section className="gw-service-section">
+        <div className="gw-api-section-head">
+          <div>
+            <span className="gw-eyebrow">
+              {copy('EXPLORE GHARWORK', 'گھر ورک دیکھیں')}
+            </span>
+            <h2>{copy('Service categories', 'سروسز کی اقسام')}</h2>
+          </div>
+          <span className="gw-api-badge">
+            {copy('Develop API', 'ڈیولپ اے پی آئی')}
+          </span>
+        </div>
+        <Field
+          label={copy('Search categories', 'سروس تلاش کریں')}
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={copy(
+            'Try plumber or electrician',
+            'پلمبر یا الیکٹریشن تلاش کریں'
+          )}
+        />
+        {categories.loading ? (
+          <PageSkeleton />
+        ) : categories.error ? (
+          <ErrorNotice error={categories.error} onRetry={categories.retry} />
+        ) : !visible.length ? (
+          <EmptyState
+            title={copy('No categories found', 'کوئی سروس نہیں ملی')}
+            description={
+              query
+                ? copy('Try another search.', 'دوسری تلاش کریں۔')
+                : copy(
+                    'Categories have not been added yet.',
+                    'ابھی سروسز شامل نہیں ہوئیں۔'
+                  )
+            }
+            action={
+              query
+                ? copy('Clear search', 'تلاش صاف کریں')
+                : copy('Refresh', 'تازہ کریں')
+            }
+            onAction={query ? () => setQuery('') : categories.retry}
+          />
+        ) : (
+          <div className="gw-service-grid gw-api-categories">
+            {visible.map((category) => (
+              <button
+                key={category.id}
+                className="gw-service-card"
+                onClick={() => setSelected(category)}
               >
-                <img src={w.photo} alt="" loading="lazy" onError={hideImg} />
-                {initials(w.name)}
-              </span>
-              <span className="dash-worker-name">{w.name}</span>
-              <span className="dash-worker-trade">{w.trade}</span>
-              <span className="dash-worker-meta">
-                <StarIc /> {w.rating.toFixed(1)} · {w.jobs}+ {d.jobsDone}
-              </span>
-              <span className="dash-worker-price">
-                Rs {w.price}
-                <small>{d.perVisit}</small>
-              </span>
-              <button className="dash-worker-book">{d.book}</button>
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      {/* popular services — always last */}
-      <div className="dash-sec-head">
-        <h3>{d.popularTitle}</h3>
-        <button className="dash-seeall">{d.seeAll} <Chevron /></button>
-      </div>
-      <ul className="dash-popular">
-        {d.popular.map((p) => (
-          <li key={p.key}>
-            <button className="dash-pop">
-              <span className="dash-pop-img">
-                <img src={dashImages.popular[p.key]} alt="" loading="lazy" onError={hideImg} />
-              </span>
-              <span className="dash-pop-body">
-                <span className="dash-pop-text">
-                  <span className="dash-pop-name">{p.name}</span>
-                  <span className="dash-pop-price">{p.price}</span>
-                </span>
-                <span className="dash-pop-chev"><Chevron /></span>
-              </span>
+                <Photo
+                  src={artwork(category.service_key)}
+                  className="gw-service-photo"
+                  alt=""
+                />
+                <div className="gw-service-card-body">
+                  <span className="gw-eyebrow">
+                    {copy('HOME SERVICES', 'گھریلو سروسز')}
+                  </span>
+                  <h3>{category.service_name}</h3>
+                  <p>
+                    {copy('Explore this category', 'یہ سروس دیکھیں')}{' '}
+                    <Icon name="arrow" size={15} />
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+        <p className="gw-api-muted">
+          {copy(
+            'Categories come from the backend. Provider search, bookings, chat and payments are not available in this release.',
+            'سروسز بیک اینڈ سے آتی ہیں۔ ورکر تلاش، بکنگ، چیٹ اور ادائیگیاں اس ریلیز میں دستیاب نہیں۔'
+          )}
+        </p>
+      </section>
+      {selected && (
+        <Modal title={selected.service_name} onClose={() => setSelected(null)}>
+          <div className="gw-padded-panel gw-api-stack">
+            <Photo
+              src={artwork(selected.service_key)}
+              className="gw-category-cover"
+              alt=""
+            />
+            <p>
+              {copy(
+                'This is an available service category. Worker listings and booking requests are not yet supported by the backend.',
+                'یہ سروس دستیاب اقسام میں شامل ہے۔ ورکر فہرست اور بکنگ ابھی بیک اینڈ میں دستیاب نہیں۔'
+              )}
+            </p>
+            <button
+              className="gw-button gw-secondary"
+              onClick={() => setSelected(null)}
+            >
+              {copy('Back to categories', 'سروسز پر واپس جائیں')}
             </button>
-          </li>
-        ))}
-      </ul>
-    </div>
+          </div>
+        </Modal>
+      )}
+    </>
   )
 }
-
-
-
