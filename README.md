@@ -57,7 +57,8 @@ changes so stale coordinates are not saved against a new address.
 
 ## Contract differences verified against develop
 
-Frontend develop was fetched at `4d138d778c49441cd23319bd4328626110eb3047`.
+Worker workflow changes start from frontend develop commit
+`76bf6251ef539949768d6c18a4a0d292a22153bb`.
 The backend develop source fetched on October 19, 2026 is
 `aba36190758c07681f4403ff546de18a0f42fadf`.
 
@@ -90,7 +91,45 @@ only `data.expires_in` and never displays or logs that success message.
   profile deletion and privacy-conscious public worker rendering.
 - `src/AdminPage.jsx`: server-backed administration and action confirmations.
 - `src/AppScreen.jsx`, `src/DashboardScreen.jsx`: supported navigation and categories.
+- `src/WorkerScreens.jsx`: worker overview, services/pricing, verification and sharing.
+- `src/WorkerProfileForm.jsx`, `src/workerProfile.js`: guided worker setup, validation
+  and normalized partial updates; `src/worker.css`: responsive worker layouts.
+- `src/navigation.js`: shared leave-page guard; worker forms protect unsaved edits
+  across menu navigation, Back/Forward, sign-out and page unload.
 - `src/Ui.jsx`, `src/professional.css`, `src/api-ui.css`: shared visual system.
+
+## Worker workflow
+
+Only English (`en`) and Urdu (`ur`) are available. Urdu uses Noto Nastaliq Urdu,
+including the worker setup form; the interface layout remains left-to-right.
+Theme and language preferences remain on the device. Profile drafts and CNIC
+are never saved in browser storage.
+
+1. Sign in, load `/auth/me/` and choose the permanent `WORKER` role if unset.
+2. A missing own profile opens four steps: personal details, services/pricing,
+   location, and review. Nothing is written until the final save. Categories
+   come from every page of the backend catalogue, with loading, retry and empty
+   states. Validation errors return to the matching step without losing input.
+3. `#home` shows the saved worker's services, experience, price, profile checklist
+   and verification status. These are profile values, not job or earning metrics.
+4. `#services` edits categories, bio, experience and the single profile-wide price.
+   `#account` edits the full profile. PATCH sends only normalized changed fields;
+   an unchanged CNIC is not resent. Address changes clear stale Places metadata.
+5. `#contact` opens authenticated phone linking. OTP errors can be corrected;
+   linking does not replace the existing access or refresh token.
+6. `#verification` distinguishes account verification from the admin-managed
+   worker flag. Refresh uses the authenticated own-profile GET and cancels when
+   leaving the screen. There is no invented application, upload or review queue.
+7. Preview and share use `#worker/<profile-id>`. Clipboard failure offers manual
+   copying. The rendered public page omits CNIC and street address, but the API
+   itself still exposes them; the share dialog warns about this develop limitation.
+8. Confirmed profile deletion keeps the account and worker role, then returns to
+   worker setup. A missing profile during refresh also returns to setup; a failed
+   PATCH offers explicit re-setup with an unsaved-changes confirmation.
+
+Worker-only routes are not mounted for customers or guests. There are no fake
+jobs, bookings, earnings, withdrawals, chat, availability, per-category prices,
+service-radius controls or document uploads. These need backend endpoints first.
 
 ## Session and security notes
 
@@ -103,6 +142,8 @@ CNIC and profile drafts are not persisted in local storage by these forms.
 The current public worker API itself returns CNIC and address fields. Hiding them
 in the UI does not remove them from network responses; the backend owner should
 review that public serializer before production.
+Single-flight refresh is scoped to one browser tab. Cross-tab token coordination
+and Google script-load retry are not changed by the worker workflow work.
 
 ## Validation and release checklist
 
@@ -135,3 +176,23 @@ not validate this new API integration.
   seven service categories. No live authenticated writes were performed.
 - Local reports: `artifacts/ui/api-contract-results.json` and
   `artifacts/ui/connected-browser-results.json` (ignored by Git).
+
+### Worker workflow verification - October 19, 2026
+
+- Production build and 19 isolated API contract checks passed.
+- All 11 existing browser scenario groups passed after adapting the worker
+  onboarding check to the four-step form.
+- 20 worker checks passed: setup and review, CNIC validation/error retry, minimal
+  updates, category pagination/search/failures, clipboard fallback, phone linking,
+  verification refresh/cancellation, deletion and missing-profile recovery,
+  expired-session handling, role gates, guarded Back/Forward and unsaved edits.
+- Responsive English layouts at 320, 390, 768, 1024 and 1440 pixels passed;
+  Urdu worker pages at 390 pixels and Urdu onboarding at 320 pixels passed.
+  Nastaliq rendering, dark theme and reduced motion were checked in the browser.
+- API requests were mocked. No real OTPs, account/profile writes or admin actions
+  were performed. Live Google/phone sign-in still needs an authorised test account
+  and matching OAuth/CORS origins; these checks do not prove live end-to-end auth.
+- Report: `artifacts/ui/worker-workflow-results.json`; screenshots and cached
+  test fonts are under ignored `artifacts/ui/`, not in the shipped application.
+- Backend develop source is unchanged, and no main-branch merge or deployment
+  is part of this frontend-only work.

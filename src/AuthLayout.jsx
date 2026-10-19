@@ -11,8 +11,11 @@ export default function AuthLayout({
 }) {
   const { lang, toggle } = useLang()
   const copy = useCopy()
+  const worker = screen === 'worker-profile'
   return (
-    <div className="auth gw-auth-layout">
+    <div
+      className={`auth gw-auth-layout${worker ? ' gw-worker-onboarding' : ''}`}
+    >
       <aside className="gw-auth-aside">
         <div className="gw-brand">
           <span className="gw-brand-mark">
@@ -25,18 +28,31 @@ export default function AuthLayout({
         </div>
         <div className="gw-auth-story">
           <span className="gw-eyebrow">
-            {copy('YOUR HOME. YOUR WAY.', 'آپ کا گھر، آپ کی مرضی۔')}
+            {worker
+              ? copy('YOUR SKILLS. YOUR IDENTITY.', 'آپ کی مہارت، آپ کی پہچان۔')
+              : copy('YOUR HOME. YOUR WAY.', 'آپ کا گھر، آپ کی مرضی۔')}
           </span>
           <h2>
-            {copy('A little care.', 'تھوڑی سی دیکھ بھال۔')}
+            {worker
+              ? copy('Let your skills', 'اپنی مہارت کو')
+              : copy('A little care.', 'تھوڑی سی دیکھ بھال۔')}
             <br />
-            <em>{copy('A lot more living.', 'بہت سا سکون۔')}</em>
+            <em>
+              {worker
+                ? copy('speak for you.', 'اپنی پہچان بنائیں۔')
+                : copy('A lot more living.', 'بہت سا سکون۔')}
+            </em>
           </h2>
           <p>
-            {copy(
-              'One place for the little things that make home feel better. Let us get your space set up.',
-              'ان چھوٹے کاموں کے لیے ایک جگہ جو گھر کو بہتر بناتے ہیں۔ اپنی ورک اسپیس تیار کریں۔'
-            )}
+            {worker
+              ? copy(
+                  'A clear profile helps people understand your work. Start with your details and the services you offer.',
+                  'واضح پروفائل سے لوگ آپ کے کام کو سمجھ سکتے ہیں۔ اپنی تفصیلات اور سروسز سے ابتدا کریں۔'
+                )
+              : copy(
+                  'One place for the little things that make home feel better. Let us get your space set up.',
+                  'ان چھوٹے کاموں کے لیے ایک جگہ جو گھر کو بہتر بناتے ہیں۔ اپنی ورک اسپیس تیار کریں۔'
+                )}
           </p>
           <Photo src="/home-interior.webp" eager />
           <div className="gw-auth-value">
@@ -45,16 +61,26 @@ export default function AuthLayout({
             </span>
             <div>
               <strong>
-                {copy(
-                  'A place for your plans.',
-                  'آپ کے منصوبوں کے لیے ایک جگہ۔'
-                )}
+                {worker
+                  ? copy(
+                      'Your professional introduction.',
+                      'آپ کا پیشہ ورانہ تعارف۔'
+                    )
+                  : copy(
+                      'A place for your plans.',
+                      'آپ کے منصوبوں کے لیے ایک جگہ۔'
+                    )}
               </strong>
               <p>
-                {copy(
-                  'Explore services. Save ideas. Make room for more.',
-                  'سروسز دیکھیں، خیالات محفوظ کریں، آسانی پیدا کریں۔'
-                )}
+                {worker
+                  ? copy(
+                      'Your experience, your services, your profile.',
+                      'آپ کا تجربہ، آپ کی سروسز، آپ کا پروفائل۔'
+                    )
+                  : copy(
+                      'Explore services. Save ideas. Make room for more.',
+                      'سروسز دیکھیں، خیالات محفوظ کریں، آسانی پیدا کریں۔'
+                    )}
               </p>
             </div>
           </div>

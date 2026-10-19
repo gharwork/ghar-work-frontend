@@ -23,6 +23,7 @@ export default function App() {
   const [error, setError] = useState(null)
   const epoch = useRef(0)
   const signing = useRef(false)
+  const signingOut = useRef(false)
 
   const restore = useCallback(async () => {
     const attempt = ++epoch.current
@@ -83,6 +84,8 @@ export default function App() {
   }, [restore, notify])
 
   const signOut = async () => {
+    if (signingOut.current) return
+    signingOut.current = true
     epoch.current += 1
     setBusy(true)
     try {
@@ -93,12 +96,17 @@ export default function App() {
         'info'
       )
     } finally {
+      signingOut.current = false
       setUser(null)
       setProfile(null)
       setError(null)
       setScreen('login')
       setBusy(false)
-      location.hash = ''
+      history.replaceState(
+        history.state,
+        '',
+        `${location.pathname}${location.search}`
+      )
     }
   }
   const google = async (credential) => {
@@ -176,20 +184,39 @@ export default function App() {
     )
   if (screen === 'profile')
     return (
-      <AuthLayout screen="profile" onBack={signOut}>
+      <AuthLayout
+        screen={user.role_key === 'WORKER' ? 'worker-profile' : 'profile'}
+        onBack={user.role_key === 'WORKER' ? undefined : signOut}
+      >
         <h1 className="ps-title">
-          {copy('Complete your profile', 'اپنا پروفائل مکمل کریں')}
+          {user.role_key === 'WORKER'
+            ? copy('Build your worker profile', 'اپنا ورکر پروفائل بنائیں')
+            : copy('Complete your profile', 'اپنا پروفائل مکمل کریں')}
         </h1>
         <p className="ps-sub">
-          {copy(
-            'Your details are saved to your GharWork account.',
-            'آپ کی تفصیلات گھر ورک اکاؤنٹ میں محفوظ ہوں گی۔'
-          )}
+          {user.role_key === 'WORKER'
+            ? copy(
+                'Your worker role is set. Add your details, services and location, then review before saving.',
+                'آپ کا ورکر کا کردار طے ہے۔ تفصیلات، سروسز اور مقام درج کریں، پھر محفوظ کرنے سے پہلے جائزہ لیں۔'
+              )
+            : copy(
+                'Your details are saved to your GharWork account.',
+                'آپ کی تفصیلات گھر ورک اکاؤنٹ میں محفوظ ہوں گی۔'
+              )}
         </p>
         <ProfileForm
           user={user}
+          onCancel={user.role_key === 'WORKER' ? signOut : undefined}
+          cancelLabel={copy('Sign out', 'سائن آؤٹ')}
+          leaving={busy}
           onSaved={(saved) => {
             setProfile(saved)
+            if (user.role_key === 'WORKER')
+              history.replaceState(
+                history.state,
+                '',
+                `${location.pathname}${location.search}#home`
+              )
             setScreen('app')
           }}
         />
@@ -204,6 +231,11 @@ export default function App() {
         onUser={setUser}
         onDeleted={() => {
           setProfile(null)
+          history.replaceState(
+            history.state,
+            '',
+            `${location.pathname}${location.search}#home`
+          )
           setScreen('profile')
         }}
         onLogout={signOut}

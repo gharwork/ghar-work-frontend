@@ -9,6 +9,7 @@ import './styles.css'
 import './dark.css'
 import './professional.css'
 import './api-ui.css'
+import './worker.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

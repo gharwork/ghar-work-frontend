@@ -101,11 +101,12 @@ export default function ProfilePage({
   onUser,
   onDeleted,
   onSignIn,
+  focusPhone = false,
 }) {
   const copy = useCopy()
   const { notify } = useUi()
   const [editing, setEditing] = useState(false)
-  const [linking, setLinking] = useState(false)
+  const [linking, setLinking] = useState(() => focusPhone && !!user)
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState(null)
@@ -139,11 +140,12 @@ export default function ProfilePage({
         await api.deleteProfile(user.role_key, profile.id)
         onDeleted()
       } else {
-        const fresh = await api.getProfile(user.role_key, profile.id)
+        const fresh = await api.getProfile(user.role_key)
         onProfile(fresh)
       }
     } catch (failure) {
-      setError(failure)
+      if (failure.status === 404) onDeleted()
+      else setError(failure)
     } finally {
       pending.current = false
       setBusy('')
@@ -235,6 +237,7 @@ export default function ProfilePage({
                 user={user}
                 profile={profile}
                 onCancel={() => setEditing(false)}
+                onMissing={onDeleted}
                 onSaved={(saved) => {
                   onProfile(saved)
                   setEditing(false)
@@ -324,7 +327,13 @@ export default function ProfilePage({
         )}
       </div>
       {linking && (
-        <PhoneLink onUser={onUser} onClose={() => setLinking(false)} />
+        <PhoneLink
+          onUser={(account) => {
+            onUser(account)
+            notify(copy('Phone number linked.', 'فون نمبر لنک ہو گیا۔'))
+          }}
+          onClose={() => setLinking(false)}
+        />
       )}
       {confirm && (
         <Modal
@@ -376,7 +385,7 @@ export function PublicWorker({ id, onBack }) {
       <>
         <ErrorNotice error={result.error} onRetry={result.retry} />
         <button className="gw-button gw-secondary" onClick={onBack}>
-          {copy('Back to services', 'سروسز پر واپس جائیں')}
+          {copy('Back to overview', 'جائزے پر واپس جائیں')}
         </button>
       </>
     )
@@ -429,7 +438,7 @@ export function PublicWorker({ id, onBack }) {
           )}
         </p>
         <button className="gw-button gw-secondary" onClick={onBack}>
-          {copy('Back to services', 'سروسز پر واپس جائیں')}
+          {copy('Back to overview', 'جائزے پر واپس جائیں')}
         </button>
       </section>
     </>

@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useLang } from './i18n.jsx'
 import { useTheme } from './theme.jsx'
 import { PageHeading, PageSkeleton, useCopy } from './Ui.jsx'
 import Icon from './Icons.jsx'
+import { requestNavigation } from './navigation.js'
 
 const Dashboard = lazy(() => import('./DashboardScreen.jsx'))
 const Profile = lazy(() => import('./ProfilePage.jsx'))
@@ -12,8 +13,24 @@ const PublicWorker = lazy(() =>
   }))
 )
 const Admin = lazy(() => import('./AdminPage.jsx'))
-const readTab = () => {
-  const value = location.hash.slice(1)
+const WorkerHome = lazy(() =>
+  import('./WorkerScreens.jsx').then((module) => ({
+    default: module.WorkerHome,
+  }))
+)
+const WorkerServices = lazy(() =>
+  import('./WorkerScreens.jsx').then((module) => ({
+    default: module.WorkerServices,
+  }))
+)
+const WorkerVerification = lazy(() =>
+  import('./WorkerScreens.jsx').then((module) => ({
+    default: module.WorkerVerification,
+  }))
+)
+const normalizeTab = (value, role) => {
+  if (['services', 'verification', 'contact'].includes(value))
+    return role === 'WORKER' ? value : 'home'
   return ['home', 'account', 'settings', 'admin'].includes(value) ||
     /^worker\/[1-9]\d*$/.test(value)
     ? value
@@ -33,9 +50,18 @@ export default function AppScreen({
   const copy = useCopy()
   const { lang, toggle: toggleLanguage } = useLang()
   const { isDark, toggle: toggleTheme } = useTheme()
-  const [tab, setTab] = useState(readTab)
+  const [tab, setTab] = useState(() =>
+    normalizeTab(location.hash.slice(1), user?.role_key)
+  )
   const [online, setOnline] = useState(navigator.onLine)
   const content = useRef(null)
+  const activeTab = useRef(tab)
+  const historyPosition = useRef(
+    Number.isInteger(history.state?.gwPosition) ? history.state.gwPosition : 0
+  )
+  const rollback = useRef(null)
+  const worker = user?.role_key === 'WORKER'
+  const selectedTab = tab === 'contact' ? 'account' : tab
   const name =
     [
       profile?.first_name ?? user?.first_name,
@@ -46,7 +72,33 @@ export default function AppScreen({
     copy(user ? 'My account' : 'Guest', user ? 'میرا اکاؤنٹ' : 'مہمان')
   const items = [
     { key: 'home', label: copy('Overview', 'جائزہ'), icon: 'home' },
-    { key: 'account', label: copy('My account', 'میرا اکاؤنٹ'), icon: 'user' },
+    ...(worker
+      ? [
+          {
+            key: 'services',
+            label: copy('Services & pricing', 'سروسز اور قیمت'),
+            mobileLabel: copy('Services', 'سروسز'),
+            icon: 'tool',
+          },
+        ]
+      : []),
+    {
+      key: 'account',
+      label: worker
+        ? copy('My profile', 'میرا پروفائل')
+        : copy('My account', 'میرا اکاؤنٹ'),
+      mobileLabel: worker ? copy('Profile', 'پروفائل') : undefined,
+      icon: 'user',
+    },
+    ...(worker
+      ? [
+          {
+            key: 'verification',
+            label: copy('Verification', 'تصدیق'),
+            icon: 'shield',
+          },
+        ]
+      : []),
     ...(user?.role_key === 'ADMIN'
       ? [
           {
@@ -59,15 +111,71 @@ export default function AppScreen({
     { key: 'settings', label: copy('Settings', 'ترتیبات'), icon: 'settings' },
   ]
   const title =
-    items.find((item) => item.key === tab)?.label ||
+    (tab === 'contact'
+      ? copy('Contact details', 'رابطے کی تفصیلات')
+      : items.find((item) => item.key === tab)?.label) ||
     copy('Worker profile', 'ورکر پروفائل')
+  const commitTab = useCallback(
+    (next, replace = false, position = historyPosition.current) => {
+      const target = normalizeTab(next, user?.role_key)
+      const url = new URL(location.href)
+      url.hash = target
+      const push = !replace && location.hash !== url.hash
+      const nextPosition = push ? historyPosition.current + 1 : position
+      history[push ? 'pushState' : 'replaceState'](
+        { ...history.state, gwPosition: nextPosition },
+        '',
+        url
+      )
+      historyPosition.current = nextPosition
+      activeTab.current = target
+      setTab(target)
+    },
+    [user?.role_key]
+  )
   const navigate = (next) => {
-    location.hash = next
-    setTab(next)
+    if (normalizeTab(next, user?.role_key) !== activeTab.current)
+      requestNavigation(() => commitTab(next))
   }
   useEffect(() => {
-    const hash = () => setTab(readTab())
+    const hash = () => {
+      const next = normalizeTab(location.hash.slice(1), user?.role_key)
+      const position = Number.isInteger(history.state?.gwPosition)
+        ? history.state.gwPosition
+        : historyPosition.current + 1
+      if (history.state?.gwPosition !== position)
+        history.replaceState({ ...history.state, gwPosition: position }, '')
+      if (rollback.current?.position === position) {
+        const proceed = rollback.current.proceed
+        rollback.current = null
+        proceed?.()
+        return
+      }
+      if (next === activeTab.current) {
+        commitTab(next, true, position)
+        return
+      }
+      const proceed = () => {
+        if (rollback.current) {
+          rollback.current.proceed = proceed
+          return
+        }
+        if (history.state?.gwPosition !== position)
+          history.go(position - historyPosition.current)
+        else commitTab(next, true, position)
+      }
+      if (!requestNavigation(proceed)) {
+        const offset = historyPosition.current - position
+        if (offset) {
+          rollback.current = { position: historyPosition.current }
+          history.go(offset)
+        } else {
+          commitTab(activeTab.current, true)
+        }
+      }
+    }
     const connection = () => setOnline(navigator.onLine)
+    commitTab(normalizeTab(location.hash.slice(1), user?.role_key), true)
     window.addEventListener('hashchange', hash)
     window.addEventListener('online', connection)
     window.addEventListener('offline', connection)
@@ -76,7 +184,7 @@ export default function AppScreen({
       window.removeEventListener('online', connection)
       window.removeEventListener('offline', connection)
     }
-  }, [])
+  }, [commitTab, user?.role_key])
   useEffect(() => {
     document.title = `${title} | GharWork`
     content.current?.focus({ preventScroll: true })
@@ -85,8 +193,8 @@ export default function AppScreen({
   const navButton = (item) => (
     <button
       key={item.key}
-      className={`gw-nav-item${tab === item.key ? ' active' : ''}`}
-      aria-current={tab === item.key ? 'page' : undefined}
+      className={`gw-nav-item${selectedTab === item.key ? ' active' : ''}`}
+      aria-current={selectedTab === item.key ? 'page' : undefined}
       onClick={() => navigate(item.key)}
     >
       <Icon name={item.icon} />
@@ -94,7 +202,9 @@ export default function AppScreen({
     </button>
   )
   return (
-    <div className="gw-shell gw-connected-shell">
+    <div
+      className={`gw-shell gw-connected-shell${worker ? ' gw-worker-shell' : ''}`}
+    >
       <a
         className="gw-skip"
         href="#workspace-content"
@@ -120,7 +230,9 @@ export default function AppScreen({
           </span>
         </button>
         <div className="gw-api-sidebar-label">
-          {copy('YOUR WORKSPACE', 'آپ کی ورک اسپیس')}
+          {worker
+            ? copy('WORKER WORKSPACE', 'ورکر کی ورک اسپیس')
+            : copy('YOUR WORKSPACE', 'آپ کی ورک اسپیس')}
         </div>
         <nav
           className="gw-api-sidebar-nav"
@@ -180,7 +292,7 @@ export default function AppScreen({
             </button>
             <button
               className="gw-button gw-secondary"
-              onClick={user ? onLogout : onSignIn}
+              onClick={() => requestNavigation(user ? onLogout : onSignIn)}
               disabled={signingOut}
             >
               {signingOut && <span className="gw-spinner" />}
@@ -208,14 +320,39 @@ export default function AppScreen({
         >
           <div className="gw-page-enter" key={tab}>
             <Suspense fallback={<PageSkeleton />}>
-              {tab === 'home' && (
+              {tab === 'home' && !worker && (
                 <Dashboard
                   user={user}
                   profile={profile}
                   onAccount={() => (user ? navigate('account') : onSignIn())}
                 />
               )}
-              {tab === 'account' && (
+              {tab === 'home' && worker && (
+                <WorkerHome
+                  user={user}
+                  profile={profile}
+                  onNavigate={navigate}
+                />
+              )}
+              {tab === 'services' && worker && (
+                <WorkerServices
+                  user={user}
+                  profile={profile}
+                  onProfile={onProfile}
+                  onNavigate={navigate}
+                  onMissing={onDeleted}
+                />
+              )}
+              {tab === 'verification' && worker && (
+                <WorkerVerification
+                  user={user}
+                  profile={profile}
+                  onProfile={onProfile}
+                  onMissing={onDeleted}
+                  onNavigate={navigate}
+                />
+              )}
+              {(tab === 'account' || tab === 'contact') && (
                 <Profile
                   user={user}
                   profile={profile}
@@ -223,6 +360,7 @@ export default function AppScreen({
                   onUser={onUser}
                   onDeleted={onDeleted}
                   onSignIn={onSignIn}
+                  focusPhone={tab === 'contact'}
                 />
               )}
               {tab === 'admin' && <Admin user={user} />}
@@ -307,12 +445,12 @@ export default function AppScreen({
         {items.map((item) => (
           <button
             key={item.key}
-            className={tab === item.key ? 'active' : ''}
-            aria-current={tab === item.key ? 'page' : undefined}
+            className={selectedTab === item.key ? 'active' : ''}
+            aria-current={selectedTab === item.key ? 'page' : undefined}
             onClick={() => navigate(item.key)}
           >
             <Icon name={item.icon} size={20} />
-            <span>{item.label}</span>
+            <span>{item.mobileLabel || item.label}</span>
           </button>
         ))}
       </nav>
