@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { getProfile } from './api.js'
+import { getProfile, isMissingProfile } from './api.js'
 import { ErrorNotice, Field, PendingButton } from './ApiUi.jsx'
 import { Modal, PageHeading, useCopy, useUi } from './Ui.jsx'
 import Icon from './Icons.jsx'
 import WorkerProfileForm from './WorkerProfileForm.jsx'
 import { publicProfileUrl, workerChecklist } from './workerProfile.js'
+import { ProfileMetrics } from './JobsUi.jsx'
 
 function VerificationBadge({ verified }) {
   const copy = useCopy()
@@ -85,8 +86,8 @@ export function ProfileShare({ id, onClose }) {
         <p className="gw-worker-note">
           <Icon name="info" size={17} />
           {copy(
-            'The screen hides CNIC and street address, but the current develop API still returns these fields. Backend privacy changes are needed before wider sharing.',
-            'اسکرین شناختی کارڈ اور مکمل پتہ نہیں دکھاتی، مگر موجودہ ڈیولپ API یہ معلومات واپس کرتی ہے۔ زیادہ لوگوں سے شیئر کرنے سے پہلے بیک اینڈ میں پرائیویسی کی تبدیلی ضروری ہے۔'
+            'Only verified profiles are publicly visible. Your identity number is not displayed on the public profile screen.',
+            'صرف تصدیق شدہ پروفائل عوامی طور پر دستیاب ہیں۔ شناختی کارڈ عوامی اسکرین پر نہیں دکھایا جاتا۔'
           )}
         </p>
       </div>
@@ -148,9 +149,9 @@ export function WorkerHome({ user, profile, onNavigate }) {
           <div className="gw-api-actions">
             <button
               className="gw-button gw-primary"
-              onClick={() => onNavigate('services')}
+              onClick={() => onNavigate('jobs')}
             >
-              {copy('Manage services', 'سروسز منظم کریں')}
+              {copy('Find nearby jobs', 'قریبی کام تلاش کریں')}
               <Icon name="arrow" size={17} />
             </button>
             <button
@@ -170,7 +171,7 @@ export function WorkerHome({ user, profile, onNavigate }) {
           </h3>
           <p>
             <Icon name="pin" size={15} />
-            {profile.city}
+            {profile.formatted_address}
           </p>
           <VerificationBadge verified={profile.is_verified_worker} />
           <div className="gw-worker-tags">
@@ -187,6 +188,7 @@ export function WorkerHome({ user, profile, onNavigate }) {
           </button>
         </div>
       </section>
+      <ProfileMetrics profile={profile} worker />
       <dl className="gw-worker-stats">
         <div className="gw-panel">
           <Icon name="tool" />
@@ -400,13 +402,13 @@ export function WorkerVerification({
     setError(null)
     setChecked(false)
     try {
-      const saved = await getProfile('WORKER', undefined, controller.signal)
+      const saved = await getProfile('WORKER', profile.id, controller.signal)
       if (controller.signal.aborted) return
       onProfile(saved)
       setChecked(true)
     } catch (failure) {
       if (controller.signal.aborted) return
-      if (failure.status === 404) onMissing()
+      if (isMissingProfile(failure)) onMissing()
       else setError(failure)
     } finally {
       pending.current = false

@@ -6,13 +6,17 @@ import Icon from './Icons.jsx'
 export default function GoogleOverlay({ onCredential }) {
   const ref = useRef(null)
   const [status, setStatus] = useState('loading')
+  const [revision, setRevision] = useState(0)
+  const latest = useRef(onCredential)
+  latest.current = onCredential
   const copy = useCopy()
   useEffect(() => {
+    setStatus('loading')
     let cancelled = false
     const timeout = setTimeout(() => {
       if (!cancelled) setStatus('error')
     }, 12000)
-    initGoogle(onCredential)
+    initGoogle((credential) => latest.current?.(credential))
       .then((google) => {
         if (cancelled) return
         clearTimeout(timeout)
@@ -41,7 +45,7 @@ export default function GoogleOverlay({ onCredential }) {
       cancelled = true
       clearTimeout(timeout)
     }
-  }, [onCredential])
+  }, [revision])
   return (
     <div className="gw-google-signin">
       <div
@@ -65,6 +69,7 @@ export default function GoogleOverlay({ onCredential }) {
               'گوگل سائن ان دستیاب نہیں۔ کنکشن چیک کریں یا مہمان کے طور پر دیکھیں۔'
             )}
           </span>
+          <button type="button" className="gw-button gw-secondary" onClick={() => setRevision((value) => value + 1)}>{copy('Retry Google sign-in', 'گوگل سائن ان دوبارہ کوشش کریں')}</button>
         </div>
       )}
     </div>

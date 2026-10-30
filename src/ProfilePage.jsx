@@ -11,6 +11,7 @@ import {
   useCopy,
   useUi,
 } from './Ui.jsx'
+import { useUnsavedChanges } from './useUnsavedChanges.jsx'
 
 function PhoneLink({ onUser, onClose }) {
   const copy = useCopy()
@@ -19,6 +20,7 @@ function PhoneLink({ onUser, onClose }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const pending = useRef(false)
+  useUnsavedChanges(false, busy)
   const send = async (event) => {
     event.preventDefault()
     if (pending.current) return
@@ -111,6 +113,7 @@ export default function ProfilePage({
   const [busy, setBusy] = useState('')
   const [error, setError] = useState(null)
   const pending = useRef(false)
+  useUnsavedChanges(false, !!busy)
   if (!user)
     return (
       <EmptyState
@@ -140,11 +143,11 @@ export default function ProfilePage({
         await api.deleteProfile(user.role_key, profile.id)
         onDeleted()
       } else {
-        const fresh = await api.getProfile(user.role_key)
+        const fresh = await api.getProfile(user.role_key, profile.id)
         onProfile(fresh)
       }
     } catch (failure) {
-      if (failure.status === 404) onDeleted()
+      if (api.isMissingProfile(failure)) onDeleted()
       else setError(failure)
     } finally {
       pending.current = false
@@ -249,11 +252,7 @@ export default function ProfilePage({
                 <dl className="gw-profile-details">
                   <div>
                     <dt>{copy('Address', 'پتہ')}</dt>
-                    <dd>{profile.address_line}</dd>
-                  </div>
-                  <div>
-                    <dt>{copy('City', 'شہر')}</dt>
-                    <dd>{profile.city}</dd>
+                    <dd>{profile.formatted_address || [profile.address_line, profile.city].filter(Boolean).join(', ') || copy('Not provided', 'درج نہیں')}</dd>
                   </div>
                   {user.role_key === 'WORKER' && (
                     <>
@@ -376,7 +375,7 @@ export default function ProfilePage({
 export function PublicWorker({ id, onBack }) {
   const copy = useCopy()
   const result = useRemote(
-    (signal) => api.getProfile('WORKER', id, signal),
+    (signal) => api.getPublicWorker(id, signal),
     [id]
   )
   if (result.loading) return <PageSkeleton />
@@ -398,7 +397,7 @@ export function PublicWorker({ id, onBack }) {
           [profile.first_name, profile.last_name].filter(Boolean).join(' ') ||
           copy('Worker', 'ورکر')
         }
-        description={profile.city}
+        description={copy('Professional worker profile', 'پیشہ ورانہ ورکر پروفائل')}
       />
       <section className="gw-panel gw-padded-panel gw-api-stack">
         <span className="gw-api-badge">
@@ -433,8 +432,8 @@ export function PublicWorker({ id, onBack }) {
         </dl>
         <p className="gw-api-muted">
           {copy(
-            'Booking and messaging are not available yet.',
-            'بکنگ اور پیغامات ابھی دستیاب نہیں۔'
+            'Post a job and compare proposals to choose your worker.',
+            'کام درج کریں اور تجاویز سے ورکر منتخب کریں۔'
           )}
         </p>
         <button className="gw-button gw-secondary" onClick={onBack}>

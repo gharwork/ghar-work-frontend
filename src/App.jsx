@@ -7,6 +7,7 @@ import ModeScreen from './ModeScreen.jsx'
 import AuthLayout from './AuthLayout.jsx'
 import AppScreen from './AppScreen.jsx'
 import ProfileForm from './ProfileForm.jsx'
+import ProfileLookup from './ProfileLookup.jsx'
 import { ErrorNotice } from './ApiUi.jsx'
 import { useCopy, useUi } from './Ui.jsx'
 import * as api from './api.js'
@@ -24,6 +25,7 @@ export default function App() {
   const epoch = useRef(0)
   const signing = useRef(false)
   const signingOut = useRef(false)
+  const isNewUser = useRef(false)
 
   const restore = useCallback(async () => {
     const attempt = ++epoch.current
@@ -49,7 +51,8 @@ export default function App() {
         setScreen('app')
       } catch (failure) {
         if (attempt !== epoch.current) return
-        if (failure.status === 404) setScreen('profile')
+        if (api.isMissingProfile(failure)) setScreen('profile')
+        else if (failure.code === 'profile_lookup_required') setScreen(isNewUser.current ? 'profile' : 'profile-lookup')
         else throw failure
       }
     } catch (failure) {
@@ -60,6 +63,14 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    const changed = () => {
+      epoch.current += 1
+      setUser(null)
+      setProfile(null)
+      isNewUser.current = false
+      if (api.hasTokens()) restore()
+      else setScreen('login')
+    }
     const expired = () => {
       epoch.current += 1
       setUser(null)
@@ -73,12 +84,14 @@ export default function App() {
         'info'
       )
     window.addEventListener('gw:session-expired', expired)
+    window.addEventListener('gw:session-changed', changed)
     window.addEventListener('gw:session-only', sessionOnly)
     if (api.hasTokens()) restore()
     else setScreen(/^#worker\/[1-9]\d*$/.test(location.hash) ? 'app' : 'login')
     return () => {
       epoch.current += 1
       window.removeEventListener('gw:session-expired', expired)
+      window.removeEventListener('gw:session-changed', changed)
       window.removeEventListener('gw:session-only', sessionOnly)
     }
   }, [restore, notify])
@@ -115,7 +128,8 @@ export default function App() {
     setBusy(true)
     setError(null)
     try {
-      await api.googleSignIn(credential)
+      const signedIn = await api.googleSignIn(credential)
+      isNewUser.current = !!signedIn.is_new_user
       await restore()
     } catch (failure) {
       setError(failure)
@@ -161,7 +175,8 @@ export default function App() {
         onBack={() => setScreen('phone')}
         onResend={() => api.requestPhone(phone)}
         onVerify={async (code) => {
-          await api.verifyPhone(phone, code)
+          const signedIn = await api.verifyPhone(phone, code)
+          isNewUser.current = !!signedIn.is_new_user
           await restore()
         }}
       />
@@ -182,6 +197,7 @@ export default function App() {
         }}
       />
     )
+  if (screen === 'profile-lookup') return <ProfileLookup user={user} onLogout={signOut} onCreate={() => setScreen('profile')} onSaved={(saved) => { setProfile(saved); setScreen('app') }} />
   if (screen === 'profile')
     return (
       <AuthLayout
@@ -227,7 +243,11 @@ export default function App() {
       <AppScreen
         user={user}
         profile={profile}
-        onProfile={setProfile}
+        onProfile={(saved) => {
+          if (!saved || !user || (saved.user?.id ?? saved.user) !== user.id) return
+          api.rememberProfile(user.role_key, saved)
+          setProfile(saved)
+        }}
         onUser={setUser}
         onDeleted={() => {
           setProfile(null)

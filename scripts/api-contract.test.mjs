@@ -1,0 +1,235 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { profileAddressErrors } from '../src/location.js'
+import { workerPayload, workerValues, validateWorker } from '../src/workerProfile.js'
+
+const original = await readFile(new URL('../src/api.js', import.meta.url), 'utf8')
+let sequence = 0
+const account = { id: 7, role_key: 'CUSTOMER', customer_profile_id: 3 }
+const profile = { id: 3, user: 7, address_line: 'Model Town', city: 'Lahore' }
+const ok = (data, extra = {}) => new Response(JSON.stringify({ success: true, message: '', data, ...extra }), { headers: { 'Content-Type': 'application/json' } })
+const fail = (status, data = null) => new Response(JSON.stringify({ success: false, message: 'Fixture failure', data }), { status, headers: { 'Content-Type': 'application/json' } })
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function setup(handler, { documented = false, locks, storage = new Map(), reset = true } = {}) {
+  if (reset) {
+    globalThis.window = new EventTarget()
+    Object.defineProperty(globalThis, 'navigator', { value: { locks }, configurable: true })
+    globalThis.localStorage = { getItem: (key) => storage.get(key) || null, setItem: (key, value) => storage.set(key, String(value)), removeItem: (key) => storage.delete(key) }
+  }
+  const calls = []
+  globalThis.fetch = async (url, options) => {
+    const call = { path: new URL(url).pathname, query: new URL(url).searchParams, method: options.method, body: options.body ? JSON.parse(options.body) : null, headers: options.headers, signal: options.signal }
+    calls.push(call)
+    return handler(call, calls)
+  }
+  const config = `const BASE_URL = 'https://fixture.invalid'; const DOCUMENTED_API = ${documented}; const API_PATHS = ${JSON.stringify({ roles: documented ? '/roles/roles/' : '/roles/', categories: documented ? '/categories/service-categories/' : '/categories/', phone: documented ? '/phone/' : '/auth/phone/', customers: documented ? '/profiles/customer/' : '/profiles/customers/', workers: documented ? '/profiles/worker/' : '/profiles/workers/' })}; const SELF_PROFILE_PATHS = ${JSON.stringify(documented ? { CUSTOMER: '/profiles/customer/', WORKER: '/profiles/worker/' } : {})};`
+  const source = original.replace(/^import .* from '\.\/config\.js'$/m, config)
+  const api = await import(`data:text/javascript;base64,${Buffer.from(source + `\nvoid ${++sequence}`).toString('base64')}`)
+  return { api, calls, storage }
+}
+
+test('Google exchanges the ID token and stores both session tokens', async () => {
+  const { api, calls } = await setup(() => ok({ user: account, tokens: { access: 'a', refresh: 'r' } }))
+  await api.googleSignIn('google-fixture')
+  assert.equal(calls[0].path, '/api/v1/auth/google/')
+  assert.deepEqual(calls[0].body, { id_token: 'google-fixture' })
+  assert.equal(api.getAccess(), 'a'); assert.equal(api.getRefresh(), 'r')
+})
+
+test('Malformed login response cannot replace the current session', async () => {
+  const { api } = await setup(() => ok({ tokens: { access: 'bad', refresh: 'bad' } }))
+  api.setTokens({ access: 'a', refresh: 'r' })
+  await assert.rejects(api.googleSignIn('fixture'), { status: 502 })
+  assert.equal(api.getAccess(), 'a')
+})
+
+for (const documented of [false, true]) {
+  test(`Phone sign-in uses the explicitly selected ${documented ? 'documented' : 'develop'} contract`, async () => {
+    const { api, calls } = await setup((call) => call.path.includes('verify-otp') ? ok({ user: account, tokens: { access: 'a', refresh: 'r' } }) : ok({ expires_in: 300 }, { message: 'OTP 123456' }), { documented })
+    assert.deepEqual(await api.requestPhone('03001234567'), { expires_in: 300 })
+    await api.verifyPhone('03001234567', '123456')
+    assert.equal(calls[0].path, `/api/v1/${documented ? 'phone' : 'auth/phone'}/request-otp/`)
+    assert.equal(calls[1].headers.Authorization, undefined)
+  })
+  test(`Category writes use one schema under ${documented ? 'documented' : 'develop'}`, async () => {
+    const { api, calls } = await setup(() => ok({ ...profile, categories: [] }), { documented })
+    api.setTokens({ access: 'a', refresh: 'r' })
+    await api.saveProfile('WORKER', { category_ids: [1, 2] }, 3)
+    assert.deepEqual(calls[0].body, documented ? { category_ids: [1, 2] } : { categories: [1, 2] })
+    assert.equal(calls.length, 1)
+  })
+}
+
+test('Phone linking keeps current tokens and always sends authenticated purpose', async () => {
+  const { api, calls } = await setup(() => ok(account), { documented: true })
+  api.setTokens({ access: 'a', refresh: 'r' })
+  await api.requestPhone('03001234567', true); await api.linkPhone('03001234567', '123456')
+  assert.equal(calls[0].path, '/api/v1/auth/phone/request-otp/')
+  assert.equal(calls[1].body.purpose, 'phone_link')
+  assert.equal(calls[1].headers.Authorization, 'Bearer a')
+  assert.equal(api.getRefresh(), 'r')
+})
+
+test('Public catalogues load every page with page_size 100', async () => {
+  const { api, calls } = await setup((call) => ok([{ id: Number(call.query.get('page')) }], { pagination: { next: call.query.get('page') === '1' ? 'next' : null } }))
+  assert.deepEqual(await api.listCategories(), [{ id: 1 }, { id: 2 }])
+  assert.equal(calls[0].path, '/api/v1/categories/')
+  assert.equal(calls[0].query.get('page_size'), '100')
+})
+
+test('Saved profiles restore from account profile references', async () => {
+  const { api, calls } = await setup((call) => ok(call.path.endsWith('/me/') ? account : profile))
+  api.setTokens({ access: 'a', refresh: 'r' }); await api.getMe()
+  assert.deepEqual(await api.getProfile('CUSTOMER'), profile)
+  assert.equal(calls[1].path, '/api/v1/profiles/customers/3/')
+})
+
+test('Documented self-profile route works without an account profile ID', async () => {
+  const { api, calls } = await setup((call) => ok(call.path.endsWith('/me/') ? { id: 7, role_key: 'CUSTOMER' } : profile), { documented: true })
+  api.setTokens({ access: 'a', refresh: 'r' }); await api.getMe(); await api.getProfile('CUSTOMER')
+  assert.equal(calls[1].path, '/api/v1/profiles/customer/')
+})
+
+test('Profile recovery checks later caller-owned pages without profile enumeration', async () => {
+  const { api, calls } = await setup((call) => {
+    if (call.path.endsWith('/me/')) return ok({ id: 7, role_key: 'CUSTOMER' })
+    if (call.path.includes('/bookings/')) return ok(call.query.get('page') === '1' ? [{ customer_profile: { id: 9, user: 8 } }] : [{ customer_profile: profile }], { pagination: { next: call.query.get('page') === '1' ? 'next' : null } })
+    return ok(profile)
+  })
+  api.setTokens({ access: 'a', refresh: 'r' }); await api.getMe(); await api.getProfile('CUSTOMER')
+  assert.equal(calls[2].query.get('page'), '2')
+  assert.equal(calls.filter((call) => call.path.includes('/profiles/')).length, 1)
+})
+
+test('Unknown profile ID reports the backend lookup gap without creating a duplicate', async () => {
+  const { api, calls } = await setup((call) => call.path.endsWith('/me/') ? ok({ id: 7, role_key: 'CUSTOMER' }) : ok([], { pagination: { next: null } }))
+  api.setTokens({ access: 'a', refresh: 'r' }); await api.getMe()
+  await assert.rejects(api.getProfile('CUSTOMER'), { code: 'profile_lookup_required' })
+  assert.ok(calls.every((call) => call.method === 'GET'))
+})
+
+test('Public worker reads never send bearer tokens or expire a signed-in session', async () => {
+  const { api, calls } = await setup(() => ok({ id: 11, user: 8 }))
+  api.setTokens({ access: 'a', refresh: 'r' }); await api.getPublicWorker(11)
+  assert.equal(calls[0].headers.Authorization, undefined); assert.equal(api.getRefresh(), 'r')
+})
+
+test('Concurrent 401s rotate once and retry once with new access', async () => {
+  const { api, calls } = await setup(async (call) => {
+    if (call.path.includes('/refresh/')) { await pause(15); return ok({ access: 'new-a', refresh: 'new-r' }) }
+    return call.headers.Authorization === 'Bearer new-a' ? ok(account) : fail(401)
+  })
+  api.setTokens({ access: 'a', refresh: 'r' })
+  await Promise.all([api.request('/one/', { auth: true }), api.request('/two/', { auth: true }), api.request('/three/', { auth: true })])
+  assert.equal(calls.filter((call) => call.path.includes('/refresh/')).length, 1)
+  assert.equal(calls.length, 7); assert.equal(api.getRefresh(), 'new-r')
+})
+
+test('Late old-token 401 reuses the completed refresh', async () => {
+  const { api, calls } = await setup(async (call) => {
+    if (call.path.includes('/refresh/')) return ok({ access: 'new-a', refresh: 'new-r' })
+    if (call.headers.Authorization === 'Bearer new-a') return ok(account)
+    if (call.path.includes('/slow/')) await pause(20)
+    return fail(401)
+  })
+  api.setTokens({ access: 'a', refresh: 'r' })
+  await Promise.all([api.request('/fast/', { auth: true }), api.request('/slow/', { auth: true })])
+  assert.equal(calls.filter((call) => call.path.includes('/refresh/')).length, 1)
+})
+
+test('Refresh 401 clears tokens and dispatches sign-in recovery', async () => {
+  const { api } = await setup(() => fail(401)); let expired = 0
+  window.addEventListener('gw:session-expired', () => expired++)
+  api.setTokens({ access: 'a', refresh: 'r' })
+  await assert.rejects(api.getMe(), { status: 401 })
+  assert.equal(api.hasTokens(), false); assert.equal(expired, 1)
+})
+
+test('Network/server failures preserve session tokens', async () => {
+  const { api } = await setup(() => fail(503))
+  api.setTokens({ access: 'a', refresh: 'r' }); await assert.rejects(api.getMe(), { status: 503 })
+  assert.equal(api.getRefresh(), 'r')
+})
+
+test('Non-JSON account 401 still refreshes; malformed 500 stays an error', async () => {
+  const { api } = await setup((call) => call.path.includes('/refresh/') ? ok({ access: 'new', refresh: 'new-r' }) : call.headers.Authorization === 'Bearer new' ? ok(account) : new Response('<html>private trace</html>', { status: 401, headers: { 'Content-Type': 'text/html' } }))
+  api.setTokens({ access: 'a', refresh: 'r' }); await api.getMe()
+  assert.equal(api.getRefresh(), 'new-r')
+  globalThis.fetch = async () => new Response('<html>private trace</html>', { status: 500 })
+  await assert.rejects(api.getMe(), (error) => error.status === 500 && error.code === 'invalid_response' && !JSON.stringify(error).includes('private trace'))
+})
+
+test('Cancelling while refresh waits prevents the protected retry', async () => {
+  let release
+  const ready = new Promise((resolve) => release = resolve)
+  const { api, calls } = await setup(async (call) => call.path.includes('/refresh/') ? (await ready, ok({ access: 'new', refresh: 'new-r' })) : fail(401))
+  api.setTokens({ access: 'a', refresh: 'r' })
+  const controller = new AbortController(), task = api.request('/fixture/', { auth: true, signal: controller.signal })
+  const rejection = assert.rejects(task, { name: 'AbortError' })
+  await pause(5); controller.abort(); release(); await rejection
+  assert.equal(calls.filter((call) => call.path.endsWith('/fixture/')).length, 1)
+})
+
+test('Web Locks prevent two tabs from rotating the same refresh token', async () => {
+  let queue = Promise.resolve()
+  const locks = { request: (_name, run) => { const task = queue.then(run); queue = task.catch(() => {}); return task } }
+  let refreshes = 0
+  const handler = async (call) => {
+    if (call.path.includes('/refresh/')) { refreshes++; await pause(10); return ok({ access: 'new', refresh: 'new-r' }) }
+    return call.headers.Authorization === 'Bearer new' ? ok(account) : fail(401)
+  }
+  const first = await setup(handler, { locks }); first.api.setTokens({ access: 'a', refresh: 'r' })
+  const second = await setup(handler, { reset: false }); second.api.setTokens({ access: 'a', refresh: 'r' })
+  await Promise.all([first.api.getMe(), second.api.getMe()])
+  assert.equal(refreshes, 1); assert.equal(second.api.getRefresh(), 'new-r')
+})
+
+test('Late sign-in cannot resurrect a signed-out session', async () => {
+  let release
+  const { api } = await setup(() => new Promise((resolve) => release = () => resolve(ok({ user: account, tokens: { access: 'late', refresh: 'late-r' } }))))
+  const pending = api.googleSignIn('fixture'), rejected = assert.rejects(pending, { status: 401 })
+  await api.logout(); release(); await rejected
+  assert.equal(api.hasTokens(), false)
+})
+
+test('An obsolete refresh cannot replace a newer login', async () => {
+  let release
+  const { api } = await setup((call) => call.path.includes('/refresh/') ? new Promise((resolve) => release = () => resolve(ok({ access: 'old-new', refresh: 'old-new-r' }))) : fail(401))
+  api.setTokens({ access: 'old', refresh: 'old-r' })
+  const pending = api.getMe(), rejected = assert.rejects(pending, { status: 401 })
+  await pause(5); api.clearTokens(); api.setTokens({ access: 'different', refresh: 'different-r' }); release(); await rejected
+  assert.equal(api.getAccess(), 'different')
+})
+
+test('Logout retries with the rotated refresh token', async () => {
+  const { api, calls } = await setup((call) => call.path.includes('/refresh/') ? ok({ access: 'new', refresh: 'new-r' }) : call.headers.Authorization === 'Bearer new' ? ok(null) : fail(401))
+  api.setTokens({ access: 'a', refresh: 'r' }); await api.logout()
+  assert.equal(calls.at(-1).body.refresh, 'new-r'); assert.equal(api.hasTokens(), false)
+})
+
+test('A failed profile write exposes field errors without schema retries', async () => {
+  const { api, calls } = await setup(() => fail(400, { city: ['This field is required.'] }))
+  api.setTokens({ access: 'a', refresh: 'r' })
+  await assert.rejects(api.saveProfile('CUSTOMER', {}), (error) => error.fields.city[0].includes('required'))
+  assert.equal(calls.length, 1)
+})
+
+test('Health failures expose only availability, never database error details', async () => {
+  const { api } = await setup(() => new Response(JSON.stringify({ status: 'unhealthy', database: { status: 'disconnected', error: 'private database connection' } }), { status: 503 }))
+  assert.deepEqual(await api.getHealth(), { healthy: false })
+})
+
+test('Profile validation requires area/city while Places metadata stays optional', () => {
+  assert.deepEqual(profileAddressErrors({ address_line: 'Model Town', city: 'Lahore' }), {})
+  assert.equal(Object.keys(profileAddressErrors({})).length, 2)
+})
+
+test('Worker PATCH preserves unchanged CNIC and sends normalized changes only', () => {
+  const saved = { ...profile, cnic_number: '35202-1234567-2', categories: [{ id: 1 }], starting_price: '100.00', years_experience: 2 }
+  const initial = workerValues(account, saved)
+  assert.deepEqual(workerPayload({ ...initial, starting_price: '100' }, initial, saved, 'services'), {})
+  assert.deepEqual(workerPayload({ ...initial, bio: 'new bio' }, initial, saved, 'services'), { bio: 'new bio' })
+  assert.ok(validateWorker({ ...initial, city: '' }, 'location').city)
+})

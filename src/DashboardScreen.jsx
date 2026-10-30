@@ -10,6 +10,7 @@ import {
   useCopy,
 } from './Ui.jsx'
 import Icon from './Icons.jsx'
+import { ProfileMetrics } from './JobsUi.jsx'
 
 function artwork(key) {
   if (/plumb|water|pipe/i.test(key)) return '/home-plumbing.webp'
@@ -17,7 +18,7 @@ function artwork(key) {
   return '/home-repair.webp'
 }
 
-export default function DashboardScreen({ user, profile, onAccount }) {
+export default function DashboardScreen({ user, profile, onAccount, onPost }) {
   const copy = useCopy()
   const categories = useRemote(listCategories)
   const [query, setQuery] = useState('')
@@ -38,8 +39,8 @@ export default function DashboardScreen({ user, profile, onAccount }) {
             : copy('A little easier, every day.', 'ہر روز، تھوڑی زیادہ آسانی۔')
         }
         description={copy(
-          'Explore GharWork service categories and manage your profile.',
-          'گھر ورک کی سروسز دیکھیں اور اپنا پروفائل بنائیں۔'
+          'Find the right service, post a job and compare worker proposals.',
+          'مناسب سروس تلاش کریں، کام درج کریں اور ورکر کی تجاویز دیکھیں۔'
         )}
       />
       <section className="gw-hero gw-api-hero">
@@ -62,19 +63,20 @@ export default function DashboardScreen({ user, profile, onAccount }) {
           </h2>
           <p>
             {copy(
-              'Start with a profile that feels like you.',
-              'اپنی پہچان سے میل کھاتا پروفائل بنائیں۔'
+              'Tell us what needs doing. Choose a worker from their proposals.',
+              'اپنا کام بتائیں اور تجاویز سے ورکر منتخب کریں۔'
             )}
           </p>
-          <button className="gw-button gw-primary" onClick={onAccount}>
+          <button className="gw-button gw-primary" onClick={onPost}>
             {copy(
-              user ? 'View my account' : 'Create your profile',
-              user ? 'میرا اکاؤنٹ دیکھیں' : 'اپنا پروفائل بنائیں'
+              user?.role_key === 'CUSTOMER' ? 'Post a job' : user?.role_key === 'ADMIN' ? 'View all jobs' : 'Get started',
+              user?.role_key === 'CUSTOMER' ? 'کام درج کریں' : 'شروع کریں'
             )}
             <Icon name="arrow" size={17} />
           </button>
         </div>
       </section>
+      {profile && <ProfileMetrics profile={profile} />}
       <section className="gw-service-section">
         <div className="gw-api-section-head">
           <div>
@@ -148,8 +150,8 @@ export default function DashboardScreen({ user, profile, onAccount }) {
         )}
         <p className="gw-api-muted">
           {copy(
-            'Categories come from the backend. Provider search, bookings, chat and payments are not available in this release.',
-            'سروسز بیک اینڈ سے آتی ہیں۔ ورکر تلاش، بکنگ، چیٹ اور ادائیگیاں اس ریلیز میں دستیاب نہیں۔'
+            'Choose a service to post your job and receive proposals from workers.',
+            'کام درج کرنے اور ورکر کی تجاویز کے لیے سروس منتخب کریں۔'
           )}
         </p>
       </section>
@@ -163,10 +165,11 @@ export default function DashboardScreen({ user, profile, onAccount }) {
             />
             <p>
               {copy(
-                'This is an available service category. Worker listings and booking requests are not yet supported by the backend.',
-                'یہ سروس دستیاب اقسام میں شامل ہے۔ ورکر فہرست اور بکنگ ابھی بیک اینڈ میں دستیاب نہیں۔'
+                'Describe your project and budget, then compare proposals in this category.',
+                'اپنا کام اور بجٹ بتائیں، پھر اس سروس کی تجاویز دیکھیں۔'
               )}
             </p>
+            <button className="gw-button gw-primary" onClick={() => { setSelected(null); onPost(selected.id) }}>{copy('Post a job in this category', 'اس سروس میں کام درج کریں')}</button>
             <button
               className="gw-button gw-secondary"
               onClick={() => setSelected(null)}

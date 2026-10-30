@@ -160,6 +160,38 @@
 .gw-form-error .gw-button {
   margin-top: 10px;
 }
+.gw-error-details {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid currentColor;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.gw-error-details summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.gw-error-details summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+.gw-error-details dl {
+  margin: 10px 0 0;
+}
+.gw-error-details dl > div {
+  margin-top: 8px;
+}
+.gw-error-details dt {
+  font-weight: 600;
+}
+.gw-error-details dd {
+  margin: 0;
+  min-width: 0;
+}
+.gw-error-details code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .gw-field .gw-otp-input {
   letter-spacing: 0.5em;
   font-size: 26px;
@@ -342,3 +374,4 @@
     padding: 8px 10px;
   }
 }
+.gw-service-status { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; padding: 12px 20px; color: var(--gw-text); background: var(--gw-lilac); font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }

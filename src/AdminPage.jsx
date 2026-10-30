@@ -1,5 +1,8 @@
 import { useRef, useState } from 'react'
 import * as api from './api.js'
+import ProfileForm from './ProfileForm.jsx'
+import { requestNavigation } from './navigation.js'
+import { useUnsavedChanges } from './useUnsavedChanges.jsx'
 import { ErrorNotice, Field, PendingButton, useRemote } from './ApiUi.jsx'
 import {
   EmptyState,
@@ -14,7 +17,6 @@ const defaults = {
   search: '',
   role: '',
   is_active: '',
-  city: '',
   category: '',
   is_verified: '',
 }
@@ -45,7 +47,9 @@ function AdminContent({ user }) {
   const [action, setAction] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [editing, setEditing] = useState(null)
   const pending = useRef(false)
+  useUnsavedChanges(false, busy)
   const result = useRemote(
     (signal) =>
       api.adminList(kind, { ...filters, page, page_size: 10 }, signal),
@@ -168,11 +172,10 @@ function AdminContent({ user }) {
                   }
                 : kind === 'workers'
                   ? {
-                      city: draft.city.trim(),
                       category: draft.category,
                       is_verified: draft.is_verified,
                     }
-                  : { city: draft.city.trim() }
+                  : {}
             )
           }}
         >
@@ -197,11 +200,6 @@ function AdminContent({ user }) {
               </>
             ) : (
               <>
-                <Field
-                  label={copy('City', 'شہر')}
-                  value={draft.city}
-                  onChange={(event) => change('city', event.target.value)}
-                />
                 {kind === 'workers' && (
                   <>
                     {select(
@@ -288,7 +286,7 @@ function AdminContent({ user }) {
                         <th>
                           {kind === 'users'
                             ? copy('Contact', 'رابطہ')
-                            : copy('City / services', 'شہر / سروسز')}
+                            : copy('Location / services', 'مقام / سروسز')}
                         </th>
                         <th>{copy('Status', 'حالت')}</th>
                         <th>{copy('Actions', 'اقدامات')}</th>
@@ -323,7 +321,7 @@ function AdminContent({ user }) {
                               </>
                             ) : (
                               <>
-                                {item.city}
+                                {item.formatted_address || [item.address_line, item.city].filter(Boolean).join(', ') || '-'}
                                 <small>
                                   {item.categories
                                     ?.map((category) => category.service_name)
@@ -366,6 +364,7 @@ function AdminContent({ user }) {
                                 </button>
                               ) : (
                                 <>
+                                  <button className="gw-button gw-secondary" onClick={() => setEditing({ item, kind })}>{copy('View / edit', 'دیکھیں / تبدیل کریں')}</button>
                                   {kind === 'workers' && (
                                     <>
                                       <a
@@ -428,6 +427,7 @@ function AdminContent({ user }) {
           </>
         )}
       </div>
+      {editing && <Modal wide title={copy('Edit profile', 'پروفائل تبدیل کریں')} onClose={() => requestNavigation(() => setEditing(null))}><div className="gw-padded-panel"><ProfileForm user={{ ...editing.item, role_key: editing.kind === 'workers' ? 'WORKER' : 'CUSTOMER' }} profile={editing.item} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); result.retry(); notify(copy('Profile updated.', 'پروفائل تبدیل ہو گیا۔')) }} /></div></Modal>}
       {action && (
         <Modal
           title={actionTitle}

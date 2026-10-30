@@ -3,6 +3,44 @@
 React 18 / Vite frontend with responsive layouts, English/Urdu, light/dark
 themes, reduced-motion support, loading states and accessible dialogs.
 
+## Current integration - October 30, 2026
+
+The active app includes authentication, customer/worker profiles, jobs,
+proposals, bookings and account/profile administration. Backend requirements and
+route differences are in `docs/BACKEND_HANDOFF.md`.
+
+Build: `npm run build`. API regressions: `npm test`. Safe live health, catalogue
+and CORS observations: `npm run check:backend`. Browser QA: `npm run test:browser`
+with a preview on `http://127.0.0.1:5187` and `QA_PLAYWRIGHT_MODULE` pointing to
+an available Playwright installation. Override the Edge binary with
+`QA_BROWSER_PATH` if needed. No QA dependency is bundled in the app.
+
+Use `npm run dev` and open `http://localhost:5173` for real API requests. Dev and
+preview use that origin and fail clearly if its port is occupied. Develop CORS
+allows `localhost:5173`; it does not currently allow `127.0.0.1:5173` or the
+isolated QA preview origin. Browser QA mocks the backend.
+
+The production build, 27 API checks and 20 browser scenarios passed. Browser QA
+covers customer/worker onboarding, phone and Google sign-in/retry, profile edits,
+deletion/linking, jobs, proposals, approval, booking accept/decline/complete/
+cancel/resolve, admin permissions, outages, cross-tab sign-out and responsive
+English/Urdu layouts. Mocked checks do not establish live authenticated success.
+
+After Supabase resumed, the October 30 live check at 10:53 UTC returned healthy
+HTTP 200, database connected, and HTTP 200 for roles and categories.
+
+`VITE_API_CONTRACT=develop` selects verified live routes. Change to `documented`
+only after the backend owner confirms the supplied document is deployed. Writes
+never retry under an alternate schema. Configure owner-profile GET paths after
+the backend implements them. Account profile IDs and the user's own paginated
+records currently support restoration; manual recovery remains if neither exists.
+
+Service health has a recoverable notice that omits database diagnostics. Required
+area/city fields are collected, Places can populate them, and manual address
+changes clear stale location data. Google script failures can retry. Web Locks
+coordinate refresh across tabs where available; other browsers keep per-tab
+single-flight refresh. Late login/refresh responses cannot revive an old session.
+
 ## Development only
 
 Work on `develop`. Do not merge into `main` or publish production automatically.
@@ -10,9 +48,9 @@ The backend is owned separately and is not modified by this frontend integration
 
 ```sh
 npm install
-npm run dev -- --host 127.0.0.1
+npm run dev
 npm run build
-npm run preview -- --host 127.0.0.1
+npm run preview
 ```
 
 The current API base is `https://ghar-work-backend-develop.vercel.app` in
@@ -45,13 +83,14 @@ The existing Vite `GOOGLE_` prefix exposes matching variables to the browser.
   worker verification and confirmed profile-only deletion. Non-admin routes
   never issue admin API calls. The backend remains the authority on permissions.
 
-No booking, worker search/list, favourites, chat, notifications, passkey, payment
-or rating endpoints are implemented in the supplied backend. Those operational
-actions are not exposed by the active application. Older prototype components
-and local workspace files remain on disk, but are not imported by the new shell.
-Old local drafts are left untouched; they are not uploaded or treated as bookings.
+Jobs, proposals and bookings use the develop route families in `src/jobsApi.js`.
+The backend owner still needs to confirm authenticated schemas and business rules.
+Worker directory/search, favourites, chat, notifications, passkeys, payments and
+ratings need additional contracts before their prototype components become active.
+Old local drafts remain untouched and are not uploaded as server records.
 
-Addresses are entered manually. Optional Places metadata is not fabricated.
+Addresses support manual entry, device location and optional Google Places search.
+Places search requires `VITE_GOOGLE_MAPS_API_KEY`. Optional metadata is not fabricated.
 Existing metadata is kept on non-address edits and cleared when a manual address
 changes so stale coordinates are not saved against a new address.
 
@@ -70,7 +109,7 @@ The supplied API documentation differs from that backend source in these places:
 2. The current `WorkerProfileSerializer` accepts numeric IDs as `categories`,
    not `category_ids`. `saveProfile` in `src/api.js` maps the form's internal
    `category_ids` to `categories` for this source version. When the developer
-   releases the documented `category_ids` serializer, remove that mapping.
+   releases the documented contract, select `VITE_API_CONTRACT=documented`.
    Do not send both keys or automatically retry a write under another schema.
 3. Current profile serializers require first and last names. The forms prefill
    account names and require both instead of assuming undocumented defaults.
@@ -128,10 +167,13 @@ are never saved in browser storage.
    PATCH offers explicit re-setup with an unsaved-changes confirmation.
 
 Worker-only routes are not mounted for customers or guests. There are no fake
-jobs, bookings, earnings, withdrawals, chat, availability, per-category prices,
+earnings, withdrawals, chat, availability, per-category prices,
 service-radius controls or document uploads. These need backend endpoints first.
 
 ## Session and security notes
+
+For the account-loading response investigation, safe diagnostic fields, verified
+develop probes and backend handoff, see `docs/ACCOUNT_LOADING_ISSUE.md`.
 
 Existing storage keys `gw_access` / `gw_refresh` are retained for compatibility.
 If storage is blocked, tokens are kept in memory and a session-only notice is
@@ -142,8 +184,8 @@ CNIC and profile drafts are not persisted in local storage by these forms.
 The current public worker API itself returns CNIC and address fields. Hiding them
 in the UI does not remove them from network responses; the backend owner should
 review that public serializer before production.
-Single-flight refresh is scoped to one browser tab. Cross-tab token coordination
-and Google script-load retry are not changed by the worker workflow work.
+Web Locks coordinate refresh across tabs where available. Storage events
+synchronize sign-out/account changes, and failed Google script loads can retry.
 
 ## Validation and release checklist
 

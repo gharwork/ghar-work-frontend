@@ -13,6 +13,9 @@ const PublicWorker = lazy(() =>
   }))
 )
 const Admin = lazy(() => import('./AdminPage.jsx'))
+const Jobs = lazy(() => import('./JobsScreen.jsx'))
+const Proposals = lazy(() => import('./JobsScreen.jsx').then((module) => ({ default: module.MyProposals })))
+const Bookings = lazy(() => import('./ConnectedBookings.jsx'))
 const WorkerHome = lazy(() =>
   import('./WorkerScreens.jsx').then((module) => ({
     default: module.WorkerHome,
@@ -29,6 +32,9 @@ const WorkerVerification = lazy(() =>
   }))
 )
 const normalizeTab = (value, role) => {
+  if (/^jobs(?:\/(?:[1-9]\d*|new(?:\/[1-9]\d*)?))?$/.test(value)) return ['CUSTOMER', 'WORKER', 'ADMIN'].includes(role) ? value : 'home'
+  if (/^bookings(?:\/[1-9]\d*)?$/.test(value)) return role ? value : 'home'
+  if (value === 'proposals') return role === 'WORKER' ? value : 'home'
   if (['services', 'verification', 'contact'].includes(value))
     return role === 'WORKER' ? value : 'home'
   return ['home', 'account', 'settings', 'admin'].includes(value) ||
@@ -61,7 +67,7 @@ export default function AppScreen({
   )
   const rollback = useRef(null)
   const worker = user?.role_key === 'WORKER'
-  const selectedTab = tab === 'contact' ? 'account' : tab
+  const selectedTab = tab === 'contact' ? 'account' : tab.split('/')[0]
   const name =
     [
       profile?.first_name ?? user?.first_name,
@@ -72,6 +78,11 @@ export default function AppScreen({
     copy(user ? 'My account' : 'Guest', user ? 'میرا اکاؤنٹ' : 'مہمان')
   const items = [
     { key: 'home', label: copy('Overview', 'جائزہ'), icon: 'home' },
+    ...(user ? [
+      { key: 'jobs', label: worker ? copy('Find jobs', 'کام تلاش کریں') : user.role_key === 'ADMIN' ? copy('All jobs', 'تمام کام') : copy('My jobs', 'میرے کام'), icon: 'tool' },
+      { key: 'bookings', label: copy('Bookings', 'بکنگ'), icon: 'calendar' },
+      ...(worker ? [{ key: 'proposals', label: copy('Proposals', 'تجاویز'), icon: 'bookmark' }] : []),
+    ] : []),
     ...(worker
       ? [
           {
@@ -113,7 +124,7 @@ export default function AppScreen({
   const title =
     (tab === 'contact'
       ? copy('Contact details', 'رابطے کی تفصیلات')
-      : items.find((item) => item.key === tab)?.label) ||
+      : items.find((item) => item.key === selectedTab)?.label) ||
     copy('Worker profile', 'ورکر پروفائل')
   const commitTab = useCallback(
     (next, replace = false, position = historyPosition.current) => {
@@ -247,8 +258,8 @@ export default function AppScreen({
           </strong>
           <p>
             {copy(
-              'Profiles and service categories, powered by GharWork.',
-              'گھر ورک سے منسلک پروفائل اور سروسز۔'
+              'Your jobs, proposals and bookings, all in one place.',
+              'آپ کے کام، تجاویز اور بکنگ ایک ہی جگہ۔'
             )}
           </p>
           <span className="gw-api-badge">
@@ -274,10 +285,10 @@ export default function AppScreen({
         <header className="gw-topbar">
           <strong className="gw-api-top-title">{title}</strong>
           <div className="gw-header-tools">
-            {profile?.city && (
+            {profile?.formatted_address && (
               <span className="gw-location-button">
                 <Icon name="pin" size={16} />
-                <span>{profile.city}</span>
+                <span>{profile.formatted_address}</span>
               </span>
             )}
             <button
@@ -325,6 +336,7 @@ export default function AppScreen({
                   user={user}
                   profile={profile}
                   onAccount={() => (user ? navigate('account') : onSignIn())}
+                  onPost={(id) => user?.role_key === 'CUSTOMER' ? navigate(id ? `jobs/new/${id}` : 'jobs/new') : user ? navigate('jobs') : onSignIn()}
                 />
               )}
               {tab === 'home' && worker && (
@@ -364,6 +376,9 @@ export default function AppScreen({
                 />
               )}
               {tab === 'admin' && <Admin user={user} />}
+              {selectedTab === 'jobs' && user && <Jobs user={user} profile={profile} onProfile={onProfile} onNavigate={navigate} id={/^jobs\/[1-9]\d*$/.test(tab) ? tab.split('/')[1] : undefined} create={tab.startsWith('jobs/new')} categoryId={tab.split('/')[2]} />}
+              {tab === 'proposals' && worker && <Proposals />}
+              {selectedTab === 'bookings' && user && <Bookings user={user} onProfile={onProfile} onNavigate={navigate} id={tab.split('/')[1]} />}
               {tab.startsWith('worker/') && (
                 <PublicWorker
                   id={tab.split('/')[1]}
@@ -419,8 +434,8 @@ export default function AppScreen({
                       <Icon name="info" />
                       <p>
                         {copy(
-                          'Authentication, roles, categories and profiles are connected to the develop backend. Booking, messages, notifications and payments are not included in this release.',
-                          'تصدیق، کردار، سروسز اور پروفائل ڈیولپ بیک اینڈ سے منسلک ہیں۔ بکنگ، پیغامات، نوٹیفکیشن اور ادائیگیاں اس ریلیز میں شامل نہیں۔'
+                          'Manage your account and follow jobs and bookings in your workspace.',
+                          'اپنے اکاؤنٹ، کام اور بکنگ کا انتظام اپنی ورک اسپیس میں کریں۔'
                         )}
                       </p>
                     </div>

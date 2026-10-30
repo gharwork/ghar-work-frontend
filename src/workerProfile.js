@@ -1,8 +1,9 @@
+import { profileAddressValues, profileAddressErrors, locationKeys } from './location.js'
 export const workerSections = ['identity', 'services', 'location', 'review']
 export const workerFields = {
   identity: ['first_name', 'last_name', 'cnic_number'],
   services: ['bio', 'years_experience', 'starting_price', 'category_ids'],
-  location: ['address_line', 'city'],
+  location: ['address_line', 'city', ...locationKeys],
 }
 
 export function formatCnic(value = '') {
@@ -22,8 +23,7 @@ export function workerValues(user, profile) {
     years_experience: String(profile?.years_experience ?? 0),
     starting_price: profile?.starting_price ?? '',
     category_ids: profile?.categories?.map((category) => category.id) ?? [],
-    address_line: profile?.address_line ?? '',
-    city: profile?.city ?? '',
+    ...profileAddressValues(profile),
   }
 }
 
@@ -34,15 +34,13 @@ export function validateWorker(values, section, copy = (english) => english) {
       : workerFields[section] || []
   const errors = {}
   const text = (field) => String(values[field] ?? '').trim()
-  for (const field of ['first_name', 'last_name', 'address_line', 'city']) {
+  for (const field of ['first_name', 'last_name']) {
     if (fields.includes(field) && !text(field))
       errors[field] = copy('This field is required.', 'یہ خانہ ضروری ہے۔')
   }
   for (const [field, maximum] of Object.entries({
     first_name: 150,
     last_name: 150,
-    address_line: 255,
-    city: 100,
     bio: 5000,
   })) {
     if (fields.includes(field) && text(field).length > maximum)
@@ -83,10 +81,12 @@ export function validateWorker(values, section, copy = (english) => english) {
       'Enter a non-negative amount with up to two decimal places.',
       'صفر یا اس سے زیادہ رقم دو اعشاری ہندسوں تک درج کریں۔'
     )
+  if (section === 'location' || section === 'review') Object.assign(errors, profileAddressErrors(values))
   return errors
 }
 
 function normalized(field, value) {
+  if (field === 'latitude' || field === 'longitude') return value == null || value === '' ? null : Number(value)
   if (field === 'category_ids')
     return [...new Set(value)].sort((first, second) => first - second)
   if (field === 'cnic_number') return formatCnic(value)
@@ -110,14 +110,6 @@ export function workerPayload(values, initial, profile, section) {
         JSON.stringify(normalized(field, initial[field]))
     )
       payload[field] = value
-  }
-  if (profile && ('address_line' in payload || 'city' in payload)) {
-    Object.assign(payload, {
-      formatted_address: null,
-      latitude: null,
-      longitude: null,
-      place_id: null,
-    })
   }
   return payload
 }

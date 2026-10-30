@@ -1,10 +1,14 @@
-import { BASE_URL } from './config.js'
+import { BASE_URL, SELF_PROFILE_PATHS, API_PATHS, DOCUMENTED_API } from './config.js'
 
 const ACCESS_KEY = 'gw_access'
 const REFRESH_KEY = 'gw_refresh'
+const SESSION_KEY = 'gw_account_session'
 let refreshFlight = null
 let generation = 0
 let memoryTokens = null
+let currentAccount = null
+let persistedTokens = false
+const profileReferences = new Map()
 
 function stored(key) {
   try {
@@ -18,14 +22,24 @@ export const getAccess = () => memoryTokens?.access ?? stored(ACCESS_KEY)
 export const getRefresh = () => memoryTokens?.refresh ?? stored(REFRESH_KEY)
 export const hasTokens = () => Boolean(getRefresh())
 
-export function setTokens({ access, refresh }) {
-  if (!access || !refresh)
+export function setTokens({ access, refresh }, { rotating = false } = {}) {
+  if (typeof access !== 'string' || !access || typeof refresh !== 'string' || !refresh)
     throw new Error('Invalid session response. Please sign in again.')
+  if (!rotating) {
+    generation += 1
+    currentAccount = null
+    refreshFlight = null
+  }
   memoryTokens = { access, refresh }
   try {
     localStorage.setItem(ACCESS_KEY, access)
     localStorage.setItem(REFRESH_KEY, refresh)
+    if (!rotating) localStorage.setItem(SESSION_KEY, globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`)
+    persistedTokens = true
   } catch {
+    persistedTokens = false
+    // Remove a partially persisted pair so a reload cannot combine two sessions.
+    try { localStorage.removeItem(ACCESS_KEY); localStorage.removeItem(REFRESH_KEY); localStorage.removeItem(SESSION_KEY) } catch {}
     window.dispatchEvent(new Event('gw:session-only'))
   }
 }
@@ -33,20 +47,46 @@ export function setTokens({ access, refresh }) {
 export function clearTokens() {
   generation += 1
   memoryTokens = { access: '', refresh: '' }
+  currentAccount = null
+  refreshFlight = null
+  persistedTokens = false
   try {
     localStorage.removeItem(ACCESS_KEY)
     localStorage.removeItem(REFRESH_KEY)
+    localStorage.removeItem(SESSION_KEY)
   } catch {}
 }
 
+window.addEventListener('storage', (event) => {
+  if (event.key !== null && ![ACCESS_KEY, REFRESH_KEY, SESSION_KEY].includes(event.key)) return
+  const access = stored(ACCESS_KEY), refresh = stored(REFRESH_KEY)
+  if (!access || !refresh) {
+    if (getAccess() || getRefresh()) expire()
+    return
+  }
+  memoryTokens = { access, refresh }
+  persistedTokens = true
+  if (event.key === SESSION_KEY || event.key === null) {
+    generation += 1
+    currentAccount = null
+    refreshFlight = null
+    window.dispatchEvent(new Event('gw:session-changed'))
+  }
+})
+
 export class ApiError extends Error {
-  constructor(message, status = 0, fields = null) {
+  constructor(message, status = 0, fields = null, details = {}) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.fields = fields
+    this.code = details.code || 'request_failed'
+    this.diagnostics = details.diagnostics || null
   }
 }
+
+export const isMissingProfile = (error) =>
+  error?.status === 404 && error.code === 'api_error'
 
 function expire() {
   clearTokens()
@@ -54,10 +94,15 @@ function expire() {
   return new ApiError('Your session has expired. Please sign in again.', 401)
 }
 
-async function transport(path, { method = 'GET', body, token, signal } = {}) {
+async function transport(path, { method = 'GET', body, token, signal, health = false } = {}) {
   const headers = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
+  const diagnostics = {
+    method,
+    path: `${health ? '' : '/api/v1'}${path.split('?')[0]}`,
+    occurredAt: new Date().toISOString(),
+  }
   const controller = new AbortController()
   const cancel = () => controller.abort()
   signal?.addEventListener('abort', cancel, { once: true })
@@ -69,47 +114,72 @@ async function transport(path, { method = 'GET', body, token, signal } = {}) {
   }, 20000)
   let response
   let payload
+  const invalidResponse = () =>
+    new ApiError(
+      response.status >= 500
+        ? `GharWork is temporarily unavailable (HTTP ${response.status}). Please try again shortly.`
+        : `The server returned an invalid response (HTTP ${response.status}). Please try again.`,
+      response.status,
+      null,
+      { code: 'invalid_response', diagnostics }
+    )
   try {
-    response = await fetch(`${BASE_URL}/api/v1${path}`, {
+    response = await fetch(`${BASE_URL}${health ? '' : '/api/v1'}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     })
+    const contentType = response.headers.get('content-type')?.split(';')[0].trim()
+    diagnostics.contentType = /^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/i.test(
+      contentType || ''
+    )
+      ? contentType
+      : null
+    const requestId = response.headers.get('x-vercel-id')
+    if (/^[a-z0-9:._-]{1,180}$/i.test(requestId || ''))
+      diagnostics.requestId = requestId
     try {
       payload = await response.json()
     } catch {
-      throw new ApiError(
-        'The server returned an unreadable response. Please try again.',
-        response.status
-      )
+      throw invalidResponse()
     }
   } catch (error) {
     if (signal?.aborted)
       throw new DOMException('Request cancelled.', 'AbortError')
     if (timedOut)
       throw new ApiError(
-        'The request timed out. Check your connection and try again.'
+        'The request timed out. Check your connection and try again.',
+        0,
+        null,
+        { diagnostics }
       )
     if (error instanceof ApiError) throw error
     throw new ApiError(
-      'Unable to reach GharWork. Check your connection and try again.'
+      'Unable to reach GharWork. Check your connection and try again.',
+      0,
+      null,
+      { diagnostics }
     )
   } finally {
     clearTimeout(timeout)
     signal?.removeEventListener('abort', cancel)
   }
+  if (health) return { healthy: response.ok && payload?.status === 'healthy' && payload?.database?.status === 'connected' }
+  if (
+    typeof payload?.success !== 'boolean' ||
+    !Object.hasOwn(payload, 'data') ||
+    (!response.ok && payload.success)
+  )
+    throw invalidResponse()
   if (!response.ok || payload?.success === false) {
     throw new ApiError(
-      payload?.message || `Request failed (${response.status}).`,
+      typeof payload.message === 'string' && payload.message
+        ? payload.message
+        : `Request failed (${response.status}).`,
       response.status,
-      payload?.data
-    )
-  }
-  if (payload?.success !== true || !Object.hasOwn(payload, 'data')) {
-    throw new ApiError(
-      'The server returned an unexpected response.',
-      response.status
+      payload.data,
+      { code: 'api_error', diagnostics }
     )
   }
   return payload
@@ -118,14 +188,23 @@ async function transport(path, { method = 'GET', body, token, signal } = {}) {
 async function refreshAccess() {
   if (refreshFlight) return refreshFlight
   const refresh = getRefresh()
+  const accessAtStart = getAccess()
   if (!refresh) throw expire()
   const session = generation
   const flight = (async () => {
     try {
-      const { data } = await transport('/auth/token/refresh/', {
+      const rotate = async () => {
+        if (session !== generation) throw new ApiError('The session has changed.', 401)
+        // Web Locks coordinate rotating refresh tokens across tabs on this origin.
+        const savedAccess = stored(ACCESS_KEY), savedRefresh = stored(REFRESH_KEY)
+        if ((persistedTokens || memoryTokens == null) && savedAccess && savedRefresh && savedAccess !== accessAtStart) {
+          memoryTokens = { access: savedAccess, refresh: savedRefresh }
+          return savedAccess
+        }
+        const { data } = await transport('/auth/token/refresh/', {
         method: 'POST',
-        body: { refresh },
-      })
+        body: { refresh: getRefresh() || refresh },
+        })
       if (session !== generation)
         throw new ApiError('The session has changed. Please try again.', 401)
       if (!data?.access || !data?.refresh)
@@ -133,8 +212,12 @@ async function refreshAccess() {
           'Invalid token refresh response. Please try again.',
           502
         )
-      setTokens(data)
+      setTokens(data, { rotating: true })
       return data.access
+      }
+      return globalThis.navigator?.locks?.request
+        ? await navigator.locks.request('gw:refresh', rotate)
+        : await rotate()
     } catch (error) {
       if (error.status === 401 && session === generation) throw expire()
       throw error
@@ -161,6 +244,8 @@ export async function request(path, { auth = false, ...options } = {}) {
     if (options.signal?.aborted) throw error
     const access =
       getAccess() && getAccess() !== token ? getAccess() : await refreshAccess()
+    if (options.signal?.aborted) throw new DOMException('Request cancelled.', 'AbortError')
+    if (session !== generation) throw new ApiError('The session has changed.', 401)
     const retryBody =
       path === '/auth/logout/' ? { refresh: getRefresh() } : options.body
     try {
@@ -180,18 +265,21 @@ export async function request(path, { auth = false, ...options } = {}) {
 }
 
 async function signIn(path, body) {
+  const session = generation
   const { data } = await request(path, { method: 'POST', body })
-  generation += 1
+  if (session !== generation) throw new ApiError('The session has changed. Please sign in again.', 401)
+  if (!data?.user || !Number.isInteger(data.user.id)) throw new ApiError('Invalid sign-in response. Please try again.', 502)
   setTokens(data?.tokens || {})
   return data
 }
 
 export const googleSignIn = (idToken) =>
   signIn('/auth/google/', { id_token: idToken })
+export const getHealth = (signal) => transport('/', { signal, health: true })
 export const verifyPhone = (phone, code) =>
-  signIn('/auth/phone/verify-otp/', { phone, code })
+  signIn(`${API_PATHS.phone}verify-otp/`, { phone, code })
 export const requestPhone = async (phone, link = false) => {
-  const { data } = await request('/auth/phone/request-otp/', {
+  const { data } = await request(`${link ? '/auth/phone/' : API_PATHS.phone}request-otp/`, {
     method: 'POST',
     auth: link,
     body: { phone, ...(link ? { purpose: 'phone_link' } : {}) },
@@ -206,8 +294,13 @@ export const linkPhone = async (phone, code) =>
       body: { phone, code, purpose: 'phone_link' },
     })
   ).data
-export const getMe = async () =>
-  (await request('/auth/me/', { auth: true })).data
+export const getMe = async () => {
+  const data = (await request('/auth/me/', { auth: true })).data
+  if (!data || !Number.isInteger(data.id) || (data.role_key != null && !['CUSTOMER', 'WORKER', 'ADMIN'].includes(data.role_key)))
+    throw new ApiError('The server returned invalid account details. Please try again.', 502)
+  currentAccount = data
+  return currentAccount
+}
 export const setRole = async (role_key) =>
   (
     await request('/auth/role/', {
@@ -217,6 +310,8 @@ export const setRole = async (role_key) =>
     })
   ).data
 export async function logout() {
+  generation += 1
+  refreshFlight = null
   try {
     if (getRefresh())
       await request('/auth/logout/', {
@@ -257,47 +352,103 @@ async function allPages(path, signal) {
       )
   }
 }
-export const listRoles = (signal) => allPages('/roles/roles/', signal)
+export const listRoles = (signal) => allPages(API_PATHS.roles, signal)
 export const listCategories = (signal) =>
-  allPages('/categories/service-categories/', signal)
+  allPages(API_PATHS.categories, signal)
 
 function profilePath(role, id) {
   if (!['CUSTOMER', 'WORKER'].includes(role))
     throw new Error('Unsupported profile role.')
   if (id != null && !/^[1-9]\d*$/.test(String(id)))
     throw new Error('Invalid profile ID.')
-  return `/profiles/${role.toLowerCase()}/${id == null ? '' : `${id}/`}`
+  return `${role === 'CUSTOMER' ? API_PATHS.customers : API_PATHS.workers}${id == null ? '' : `${id}/`}`
 }
-export const getProfile = async (role, id, signal) =>
-  (
-    await request(profilePath(role, id), {
-      auth: !(role === 'WORKER' && id != null),
-      signal,
-    })
-  ).data
+function profileReferenceKey(role) {
+  return `gw_profile_${currentAccount?.id}_${role}`
+}
+export function rememberProfile(role, profile) {
+  if (!currentAccount || currentAccount.role_key !== role || (profile?.user?.id ?? profile?.user) !== currentAccount.id || !Number.isInteger(profile?.id)) return profile
+  profileReferences.set(profileReferenceKey(role), profile.id)
+  try { localStorage.setItem(profileReferenceKey(role), String(profile.id)) } catch {}
+  return profile
+}
+export const getProfile = async (role, id, signal) => {
+  const own = id == null
+  profilePath(role, id)
+  let path
+  if (id == null) {
+    if (!currentAccount) throw new ApiError('Load your account before loading your profile.', 401)
+    path = SELF_PROFILE_PATHS[role]
+    if (path && !/^\/profiles\/(customer|worker|customers|workers)\/(?:[a-z-]+\/)?$/.test(path)) throw new ApiError('Invalid self-profile configuration.')
+    const embedded = currentAccount?.[role === 'CUSTOMER' ? 'customer_profile' : 'worker_profile']
+    id = embedded?.id ?? (typeof embedded === 'number' ? embedded : null)
+      ?? currentAccount?.[role === 'CUSTOMER' ? 'customer_profile_id' : 'worker_profile_id']
+      ?? profileReferences.get(profileReferenceKey(role))
+      ?? (stored(profileReferenceKey(role)) || null)
+    if (id == null && !path) {
+      if (!path) {
+        // Recover IDs from documented, caller-scoped resources; never enumerate profiles.
+        const sources = ['/bookings/', role === 'CUSTOMER' ? '/customer/job-listings/' : '/worker/proposals/']
+        for (const source of sources) {
+          try {
+            let page = 1
+            while (true) {
+              const result = await request(`${source}?page=${page}&page_size=100`, { auth: true, signal })
+              if (!Array.isArray(result.data)) throw new ApiError('Invalid profile lookup response.', 502)
+              const profile = result.data.map((item) => item[role === 'CUSTOMER' ? 'customer_profile' : 'worker_profile'])
+                .find((candidate) => (candidate?.user?.id ?? candidate?.user) === currentAccount.id && Number.isInteger(candidate?.id))
+              if (profile) { id = profile.id; break }
+              if (!result.pagination?.next || ++page > 100) break
+            }
+            if (id != null) break
+          } catch (error) { if (error.status !== 403) throw error }
+        }
+        if (id == null) throw new ApiError('We could not locate your saved profile. Restore it with your profile ID, or set up a new profile.', 0, null, { code: 'profile_lookup_required' })
+      }
+    }
+  }
+  path ||= profilePath(role, id)
+  const data = (await request(path, { auth: role === 'CUSTOMER' || !!getAccess(), signal })).data
+  if (!data || !Number.isInteger(data.id) || Array.isArray(data)) throw new ApiError('The server returned invalid profile details.', 502)
+  if (own && (data.user?.id ?? data.user) !== currentAccount.id) throw new ApiError('The server returned a profile for a different account. Please try again.', 502)
+  rememberProfile(role, data)
+  return data
+}
 export const saveProfile = async (role, profile, id) => {
   const body = { ...profile }
-  if (role === 'WORKER' && Object.hasOwn(body, 'category_ids')) {
+  if (role === 'WORKER' && !DOCUMENTED_API && Object.hasOwn(body, 'category_ids')) {
     body.categories = body.category_ids
     delete body.category_ids
   }
-  return (
+  const saved = (
     await request(profilePath(role, id), {
       method: id == null ? 'POST' : 'PATCH',
       auth: true,
       body,
     })
   ).data
+  if (!saved || !Number.isInteger(saved.id)) throw new ApiError('The server did not return the saved profile. Refresh before submitting again.', 502)
+  return rememberProfile(role, saved)
+}
+
+export const getPublicWorker = async (id, signal) => {
+  const data = (await request(profilePath('WORKER', id), { signal })).data
+  if (!data || !Number.isInteger(data.id)) throw new ApiError('Invalid worker profile response.', 502)
+  return data
 }
 export const createCustomerProfile = (profile) =>
   saveProfile('CUSTOMER', profile)
-export const deleteProfile = (role, id) =>
-  request(profilePath(role, id), { method: 'DELETE', auth: true })
+export const deleteProfile = async (role, id) => {
+  const result = await request(profilePath(role, id), { method: 'DELETE', auth: true })
+  try { localStorage.removeItem(profileReferenceKey(role)) } catch {}
+  profileReferences.delete(profileReferenceKey(role))
+  return result
+}
 
 const adminPaths = {
-  users: '/auth/admin/user/',
-  workers: '/profiles/admin/worker/',
-  customers: '/profiles/admin/customer/',
+  users: '/users/',
+  workers: '/profiles/workers/',
+  customers: '/profiles/customers/',
 }
 function adminPath(kind, id) {
   if (!Object.hasOwn(adminPaths, kind))
@@ -309,13 +460,13 @@ function adminPath(kind, id) {
 export const adminList = (kind, params, signal) =>
   request(`${adminPath(kind)}${queryString(params)}`, { auth: true, signal })
 export const adminStatus = (id, is_active) =>
-  request(`${adminPath('users', id)}status/`, {
+  request(adminPath('users', id), {
     method: 'PATCH',
     auth: true,
     body: { is_active },
   })
 export const adminVerify = (id, is_verified_worker) =>
-  request(`${adminPath('workers', id)}verify/`, {
+  request(adminPath('workers', id), {
     method: 'PATCH',
     auth: true,
     body: { is_verified_worker },

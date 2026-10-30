@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { listCategories, saveProfile } from './api.js'
+import { isMissingProfile, listCategories, saveProfile } from './api.js'
 import { ErrorNotice, Field, PendingButton, useRemote } from './ApiUi.jsx'
 import { Modal, useCopy } from './Ui.jsx'
 import Icon from './Icons.jsx'
+import LocationField from './LocationField.jsx'
 import { requestNavigation } from './navigation.js'
 import {
   formatCnic,
@@ -418,22 +419,17 @@ export default function WorkerProfileForm({
         )}
         {step === 'location' && (
           <>
-            {input(
-              'address_line',
-              copy('Street / area address', 'گلی / علاقے کا پتہ'),
-              { required: true, maxLength: 255, autoComplete: 'street-address' }
-            )}
-            {input('city', copy('City', 'شہر'), {
-              required: true,
-              maxLength: 100,
-              autoComplete: 'address-level2',
-            })}
+            <LocationField profileAddress value={values} onChange={(location) => { setValues((current) => ({ ...current, ...location })); setErrors({}); setFailure(null) }} disabled={busy} errors={errors} />
+            <div className="gw-form-grid">
+              {input('address_line', copy('Area / street address', 'علاقہ / گلی کا پتہ'), { required: true, maxLength: 255, autoComplete: 'address-line1', onChange: (event) => { setValues((current) => ({ ...current, address_line: event.target.value, ...{ formatted_address: '', latitude: null, longitude: null, place_id: '' } })); setErrors({}); setFailure(null) } })}
+              {input('city', copy('City', 'شہر'), { required: true, maxLength: 100, autoComplete: 'address-level2', onChange: (event) => { setValues((current) => ({ ...current, city: event.target.value, formatted_address: '', latitude: null, longitude: null, place_id: '' })); setErrors({}); setFailure(null) } })}
+            </div>
             <div className="gw-worker-note">
               <Icon name="pin" size={18} />
               <p>
                 {copy(
-                  'Enter your working location manually. This is not a live service radius or availability setting.',
-                  'اپنے کام کا مقام درج کریں۔ یہ لائیو سروس کا دائرہ یا دستیابی کی ترتیب نہیں ہے۔'
+                  'Add your working location to find nearby jobs. Search for an address or use your current location.',
+                  'قریبی کام تلاش کرنے کے لیے اپنے کام کا مقام درج کریں۔'
                 )}
               </p>
             </div>
@@ -449,7 +445,7 @@ export default function WorkerProfileForm({
                 <h3>
                   {values.first_name} {values.last_name}
                 </h3>
-                <p>{values.city}</p>
+                <p>{values.formatted_address || [values.address_line, values.city].filter(Boolean).join(', ')}</p>
               </div>
             </div>
             <dl className="gw-profile-details">
@@ -481,7 +477,7 @@ export default function WorkerProfileForm({
               <div>
                 <dt>{copy('Address', 'پتہ')}</dt>
                 <dd>
-                  {values.address_line}, {values.city}
+                  {values.formatted_address || copy('Not provided', 'درج نہیں')}
                 </dd>
               </div>
               <div>
@@ -504,7 +500,7 @@ export default function WorkerProfileForm({
           </>
         )}
         <ErrorNotice error={failure} />
-        {failure?.status === 404 && onMissing && (
+        {isMissingProfile(failure) && onMissing && (
           <button
             type="button"
             className="gw-button gw-secondary"

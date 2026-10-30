@@ -18,10 +18,21 @@ function loadScript() {
     s.src = GSI_SRC
     s.async = true
     s.defer = true
-    s.onload = () => resolve(window.google)
-    s.onerror = () => reject(new Error('Could not load Google Identity Services'))
+    const fail = () => {
+      clearTimeout(timer)
+      s.remove()
+      reject(new Error('Could not load Google Identity Services'))
+    }
+    const timer = setTimeout(fail, 12000)
+    s.onload = () => {
+      clearTimeout(timer)
+      if (window.google?.accounts?.id) resolve(window.google)
+      else fail()
+    }
+    s.onerror = fail
     document.head.appendChild(s)
   })
+  scriptPromise = scriptPromise.catch((error) => { scriptPromise = null; throw error })
   return scriptPromise
 }
 

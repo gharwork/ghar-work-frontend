@@ -36,9 +36,19 @@ export function useRemote(loader, dependencies = []) {
 export function ErrorNotice({ error, onRetry }) {
   const copy = useCopy()
   if (!error) return null
+  const diagnostics = error.diagnostics
+  const message =
+    error.code === 'invalid_response'
+      ? copy(
+          error.message,
+          error.status >= 500
+            ? `گھر ورک فی الحال دستیاب نہیں ہے (HTTP ${error.status})۔ کچھ دیر بعد دوبارہ کوشش کریں۔`
+            : `سرور سے درست جواب موصول نہیں ہوا (HTTP ${error.status})۔ دوبارہ کوشش کریں۔`
+        )
+      : error.message || String(error)
   return (
     <div className="gw-form-error" role="alert">
-      <p>{error.message || String(error)}</p>
+      <p>{message}</p>
       {error.fields && typeof error.fields === 'object' && (
         <ul>
           {Object.entries(error.fields).map(([field, messages]) => (
@@ -48,6 +58,43 @@ export function ErrorNotice({ error, onRetry }) {
             </li>
           ))}
         </ul>
+      )}
+      {diagnostics && (
+        <details className="gw-error-details">
+          <summary>{copy('Request details', 'درخواست کی تفصیل')}</summary>
+          <dl>
+            <div>
+              <dt>{copy('Request', 'درخواست')}</dt>
+              <dd dir="ltr">
+                <code>{`${diagnostics.method} ${diagnostics.path}`}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>{copy('Response', 'جواب')}</dt>
+              <dd dir="ltr">
+                {error.status ? (
+                  <code>{`HTTP ${error.status} / ${diagnostics.contentType || 'unknown'}`}</code>
+                ) : (
+                  copy('No response', 'جواب موصول نہیں ہوا')
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>{copy('Time (UTC)', 'وقت (UTC)')}</dt>
+              <dd dir="ltr">
+                <code>{diagnostics.occurredAt}</code>
+              </dd>
+            </div>
+            {diagnostics.requestId && (
+              <div>
+                <dt>{copy('Request ID', 'درخواست کا حوالہ')}</dt>
+                <dd dir="ltr">
+                  <code>{diagnostics.requestId}</code>
+                </dd>
+              </div>
+            )}
+          </dl>
+        </details>
       )}
       {onRetry && (
         <button
