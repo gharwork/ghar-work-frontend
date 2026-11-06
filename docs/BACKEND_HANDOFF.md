@@ -66,31 +66,19 @@ request/response documentation; authenticated schemas were not verifiable while
 the database was down. Confirm whether area/city and both names are required;
 the forms now collect them and optional Places data is never invented.
 
-## 3. Make saved profiles discoverable for their owner
+## 3. Owner discovery implemented locally
 
-Add an authenticated owner-only GET for each current profile, for example:
+The current integration implements nullable `customer_profile_id` and
+`worker_profile_id` plus `onboarding_step` in `/auth/me/` and login user responses.
+The frontend uses these references and the existing numeric profile-detail routes;
+manual ID recovery and booking scans are no longer needed. An explicit null starts
+profile onboarding; network/contract failures remain recoverable account errors.
 
-- `GET /api/v1/profiles/customers/me/`
-- `GET /api/v1/profiles/workers/me/`
-
-Return the normal success envelope with a single profile, or a normal JSON 404
-when the user has no profile. These proposed paths currently return HTTP 404;
-they are not enabled by default. Once implemented, configure
-`VITE_CUSTOMER_SELF_PROFILE_PATH` and `VITE_WORKER_SELF_PROFILE_PATH` accordingly.
-
-An alternative is to include nullable `customer_profile_id` / `worker_profile_id`
-in `/auth/me/`, with an unambiguous profile-exists indicator. A returning user on
-a new device cannot reliably recover a saved profile without this backend data.
-The frontend can use embedded IDs, its account-specific saved profile reference,
-or profiles embedded in the user's own paginated bookings/jobs/proposals. It
-never enumerates profile IDs. If none of these works, manual ID recovery remains
-available; removing that fallback requires the owner lookup above.
-
-Profile creation should be an idempotent upsert per user/role with a database
-uniqueness constraint. Re-submitting must not create another profile. Deletion
-should define how active jobs/bookings are handled and return a clear conflict
-when deletion would leave invalid records. Deleting a profile keeps its account
-and permanent role.
+The backend also persists area/city, guards concurrent permanent-role selection,
+and accepts repeated worker setup with the owner's own CNIC. See
+[AUTH_FLOW.md](AUTH_FLOW.md) for migration, tests, changed files and rollout order.
+This supersedes the earlier proposal for new `/me/` profile routes. Backend
+production deployment is still required; those proposed routes are not enabled.
 
 ## 4. Confirm job, proposal and booking contracts
 

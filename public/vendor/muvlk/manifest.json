@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/ItSheikhSalman/aethera-chat",
+  "revision": "99e417448366de0002fec5b2ebd747fb21a5ad9b",
+  "sdk": "0.2.0",
+  "files": {
+    "browser.js": "187316407fc14f08b5f278c4d29c9072e673a322ac4b9c73c8f397416860b452",
+    "media-worker.js": "0ab1567c38bae02a4ce3dcfd1f2ff51bf30418ae76d77fff9e09e2514f6ab1e6"
+  }
+}

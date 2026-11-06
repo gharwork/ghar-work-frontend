@@ -92,22 +92,43 @@ test('Documented self-profile route works without an account profile ID', async 
   assert.equal(calls[1].path, '/api/v1/profiles/customer/')
 })
 
-test('Profile recovery checks later caller-owned pages without profile enumeration', async () => {
-  const { api, calls } = await setup((call) => {
-    if (call.path.endsWith('/me/')) return ok({ id: 7, role_key: 'CUSTOMER' })
-    if (call.path.includes('/bookings/')) return ok(call.query.get('page') === '1' ? [{ customer_profile: { id: 9, user: 8 } }] : [{ customer_profile: profile }], { pagination: { next: call.query.get('page') === '1' ? 'next' : null } })
-    return ok(profile)
+for (const role of ['CUSTOMER', 'WORKER']) {
+  const reference = role === 'CUSTOMER' ? 'customer_profile_id' : 'worker_profile_id'
+  test(`${role} uses the server ID even when local cache has another profile`, async () => {
+    const { api, calls } = await setup(call => ok(call.path.endsWith('/me/') ? { id: 7, role_key: role, [reference]: 3 } : profile), { storage: new Map([[`gw_profile_7_${role}`, '999']]) })
+    api.setTokens({ access: 'a', refresh: 'r' }); await api.getMe()
+    assert.deepEqual(await api.getProfile(role), profile)
+    assert.equal(calls.length, 2); assert.ok(calls[1].path.endsWith('/3/'))
   })
-  api.setTokens({ access: 'a', refresh: 'r' }); await api.getMe(); await api.getProfile('CUSTOMER')
-  assert.equal(calls[2].query.get('page'), '2')
-  assert.equal(calls.filter((call) => call.path.includes('/profiles/')).length, 1)
+  test(`${role} server-confirmed absence opens onboarding without trusting stale cache`, async () => {
+    const { api, calls } = await setup(() => ok({ id: 7, role_key: role, [reference]: null }), { storage: new Map([[`gw_profile_7_${role}`, '999']]) })
+    api.setTokens({ access: 'a', refresh: 'r' }); await api.getMe()
+    await assert.rejects(api.getProfile(role), error => api.isMissingProfile(error))
+    assert.equal(calls.length, 1)
+  })
+}
+
+test('An older account contract fails safely without manual IDs or duplicate creation', async () => {
+  const { api, calls } = await setup(() => ok({ id: 7, role_key: 'CUSTOMER' }))
+  api.setTokens({ access: 'a', refresh: 'r' }); await api.getMe()
+  await assert.rejects(api.getProfile('CUSTOMER'), error => error.code === 'profile_contract_unavailable' && !api.isMissingProfile(error))
+  assert.equal(calls.length, 1)
 })
 
-test('Unknown profile ID reports the backend lookup gap without creating a duplicate', async () => {
-  const { api, calls } = await setup((call) => call.path.endsWith('/me/') ? ok({ id: 7, role_key: 'CUSTOMER' }) : ok([], { pagination: { next: null } }))
+for (const response of [() => fail(404), () => fail(503), () => ok({ ...profile, user: 8 }), () => ok({ ...profile, id: 99 })]) {
+  test('A failed or inconsistent profile read cannot be treated as a new signup', async () => {
+    const { api } = await setup(call => call.path.endsWith('/me/') ? ok(account) : response())
+    api.setTokens({ access: 'a', refresh: 'r' }); await api.getMe()
+    await assert.rejects(api.getProfile('CUSTOMER'), error => !api.isMissingProfile(error))
+    assert.equal(api.getRefresh(), 'r')
+  })
+}
+
+test('An own-profile read cannot use a different role', async () => {
+  const { api, calls } = await setup(() => ok(account))
   api.setTokens({ access: 'a', refresh: 'r' }); await api.getMe()
-  await assert.rejects(api.getProfile('CUSTOMER'), { code: 'profile_lookup_required' })
-  assert.ok(calls.every((call) => call.method === 'GET'))
+  await assert.rejects(api.getProfile('WORKER'), { status: 403 })
+  assert.equal(calls.length, 1)
 })
 
 test('Public worker reads never send bearer tokens or expire a signed-in session', async () => {

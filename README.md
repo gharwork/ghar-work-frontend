@@ -1,7 +1,47 @@
 # GharWork frontend
 
+## Real Muvlk integration - November 6, 2026
+
+Messages now defaults to the real Muvlk SDK integration. GharWork's backend
+authorizes booking participants and stores encrypted sender/recipient copies;
+an enrolled receiver can retrieve text after being offline. Encrypted vaults,
+hybrid outbox/reload recovery, live attachments and audio/video calls are wired.
+Missing backend configuration shows an unavailable state, never fake delivery.
+
+The latest backend implementation is on `integration/muvlk-chat` in
+`D:/ghar-work-backend`; `integration/backend` is an ignored local test mirror.
+Clone/update the backend separately, then run `npm run prepare:backend-tests`
+before local integration tests. Set `GHARWORK_BACKEND_ROOT` for a different path.
+Edit production backend code in its own repository.
+Run `npm run test:chat:live` for two real browser clients against isolated Django,
+SQLite and Muvlk signaling. `VITE_CHAT_MODE=preview` retains the earlier UI demo.
+No production database migration, push or deployment has been performed.
+
+See [contracts, tested behavior, limitations and production setup](docs/MUVLK_INTEGRATION.md).
+The November 3 and October notes below describe earlier stages.
+
 React 18 / Vite frontend with responsive layouts, English/Urdu, light/dark
 themes, reduced-motion support, loading states and accessible dialogs.
+
+## Messages UI - November 3, 2026
+
+Customer and worker accounts now have a **Messages** workspace at `#messages`,
+matching the existing visual system. It includes conversation search, unread
+and archived filters, individual drafts, replies, emoji, image/document
+attachments, fare quotes and counter-offers, visit suggestions, shared
+locations, service details and audio/video call preview screens with history.
+Desktop has a three-panel layout; mobile has a full-screen conversation.
+English, Urdu, light/dark themes and reduced motion are supported.
+
+This is a clearly labelled interactive UI preview with sample contacts. Messages,
+offers, files and calls stay in memory for this signed-in workspace and reset on
+reload or sign-out. No chat API, booking write, payment, camera or microphone is
+used. Guests and administrators do not receive this workspace. Real messaging
+and calling still need backend contracts; see `docs/MESSAGES_UI.md`.
+
+Run `npm run test:chat` with the same isolated QA server and Playwright environment
+as `test:browser`. All 12 chat scenario groups, 20 existing browser scenarios and
+27 API checks passed. Screenshots and reports are under ignored `artifacts/ui/`.
 
 ## Current integration - October 30, 2026
 
@@ -31,9 +71,11 @@ HTTP 200, database connected, and HTTP 200 for roles and categories.
 
 `VITE_API_CONTRACT=develop` selects verified live routes. Change to `documented`
 only after the backend owner confirms the supplied document is deployed. Writes
-never retry under an alternate schema. Configure owner-profile GET paths after
-the backend implements them. Account profile IDs and the user's own paginated
-records currently support restoration; manual recovery remains if neither exists.
+never retry under an alternate schema. The updated backend returns nullable owner
+profile IDs in `/auth/me/`; returning users load their profile automatically.
+New accounts choose their role and complete its details before Home. See
+[Login/signup flow and rollout](docs/AUTH_FLOW.md) for tests and the required
+backend-first release order. Manual profile-ID recovery is no longer mounted.
 
 Service health has a recoverable notice that omits database diagnostics. Required
 area/city fields are collected, Places can populate them, and manual address
@@ -85,8 +127,10 @@ The existing Vite `GOOGLE_` prefix exposes matching variables to the browser.
 
 Jobs, proposals and bookings use the develop route families in `src/jobsApi.js`.
 The backend owner still needs to confirm authenticated schemas and business rules.
-Worker directory/search, favourites, chat, notifications, passkeys, payments and
+Worker directory/search, favourites, notifications, passkeys, payments and
 ratings need additional contracts before their prototype components become active.
+Chat and calling now have an explicitly labelled UI preview; live communication
+still needs additional contracts.
 Old local drafts remain untouched and are not uploaded as server records.
 
 Addresses support manual entry, device location and optional Google Places search.
@@ -167,7 +211,7 @@ are never saved in browser storage.
    PATCH offers explicit re-setup with an unsaved-changes confirmation.
 
 Worker-only routes are not mounted for customers or guests. There are no fake
-earnings, withdrawals, chat, availability, per-category prices,
+earnings, withdrawals, availability, per-category prices,
 service-radius controls or document uploads. These need backend endpoints first.
 
 ## Session and security notes

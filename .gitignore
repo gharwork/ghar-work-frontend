@@ -16,12 +16,14 @@ pnpm-debug.log*
 .env
 .env.*
 !.env.example
+!.env.chat.example
 
 # editor / tooling
 .vscode/
 .idea/
 .max/
 .windsurf/
+.claude/
 .DS_Store
 Thumbs.db
 
@@ -34,3 +36,12 @@ Thumbs.db
 
 # local visual validation output
 /artifacts/ui/
+/artifacts/auth/
+/artifacts/muvlk/
+/artifacts/muvlk-home.html
+/artifacts/muvlk-repo.json
+/artifacts/gharwork-repos.json
+# Generated from the separate backend repository for local integration tests.
+/integration/backend/
+__pycache__/
+*.sqlite3

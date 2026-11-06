@@ -4,6 +4,7 @@ import { useTheme } from './theme.jsx'
 import { PageHeading, PageSkeleton, useCopy } from './Ui.jsx'
 import Icon from './Icons.jsx'
 import { requestNavigation } from './navigation.js'
+import { useChatWorkspace } from './chatModel.js'
 
 const Dashboard = lazy(() => import('./DashboardScreen.jsx'))
 const Profile = lazy(() => import('./ProfilePage.jsx'))
@@ -16,6 +17,8 @@ const Admin = lazy(() => import('./AdminPage.jsx'))
 const Jobs = lazy(() => import('./JobsScreen.jsx'))
 const Proposals = lazy(() => import('./JobsScreen.jsx').then((module) => ({ default: module.MyProposals })))
 const Bookings = lazy(() => import('./ConnectedBookings.jsx'))
+const previewChat = import.meta.env.VITE_CHAT_MODE === 'preview'
+const Messages = lazy(() => previewChat ? import('./ChatScreen.jsx') : import('./LiveChatScreen.jsx'))
 const WorkerHome = lazy(() =>
   import('./WorkerScreens.jsx').then((module) => ({
     default: module.WorkerHome,
@@ -32,6 +35,7 @@ const WorkerVerification = lazy(() =>
   }))
 )
 const normalizeTab = (value, role) => {
+  if (value === 'messages') return ['CUSTOMER', 'WORKER'].includes(role) ? value : 'home'
   if (/^jobs(?:\/(?:[1-9]\d*|new(?:\/[1-9]\d*)?))?$/.test(value)) return ['CUSTOMER', 'WORKER', 'ADMIN'].includes(role) ? value : 'home'
   if (/^bookings(?:\/[1-9]\d*)?$/.test(value)) return role ? value : 'home'
   if (value === 'proposals') return role === 'WORKER' ? value : 'home'
@@ -67,6 +71,7 @@ export default function AppScreen({
   )
   const rollback = useRef(null)
   const worker = user?.role_key === 'WORKER'
+  const chat = useChatWorkspace(user, previewChat)
   const selectedTab = tab === 'contact' ? 'account' : tab.split('/')[0]
   const name =
     [
@@ -81,6 +86,7 @@ export default function AppScreen({
     ...(user ? [
       { key: 'jobs', label: worker ? copy('Find jobs', 'کام تلاش کریں') : user.role_key === 'ADMIN' ? copy('All jobs', 'تمام کام') : copy('My jobs', 'میرے کام'), icon: 'tool' },
       { key: 'bookings', label: copy('Bookings', 'بکنگ'), icon: 'calendar' },
+      ...(['CUSTOMER', 'WORKER'].includes(user.role_key) ? [{ key: 'messages', label: copy('Messages', 'پیغامات'), icon: 'chat' }] : []),
       ...(worker ? [{ key: 'proposals', label: copy('Proposals', 'تجاویز'), icon: 'bookmark' }] : []),
     ] : []),
     ...(worker
@@ -214,7 +220,7 @@ export default function AppScreen({
   )
   return (
     <div
-      className={`gw-shell gw-connected-shell${worker ? ' gw-worker-shell' : ''}`}
+      className={`gw-shell gw-connected-shell${worker ? ' gw-worker-shell' : ''}${tab === 'messages' ? ' gw-messages-shell' : ''}`}
     >
       <a
         className="gw-skip"
@@ -378,6 +384,7 @@ export default function AppScreen({
               {tab === 'admin' && <Admin user={user} />}
               {selectedTab === 'jobs' && user && <Jobs user={user} profile={profile} onProfile={onProfile} onNavigate={navigate} id={/^jobs\/[1-9]\d*$/.test(tab) ? tab.split('/')[1] : undefined} create={tab.startsWith('jobs/new')} categoryId={tab.split('/')[2]} />}
               {tab === 'proposals' && worker && <Proposals />}
+              {tab === 'messages' && ['CUSTOMER', 'WORKER'].includes(user?.role_key) && <Messages user={user} profile={profile} {...chat} />}
               {selectedTab === 'bookings' && user && <Bookings user={user} onProfile={onProfile} onNavigate={navigate} id={tab.split('/')[1]} />}
               {tab.startsWith('worker/') && (
                 <PublicWorker

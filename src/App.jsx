@@ -7,7 +7,6 @@ import ModeScreen from './ModeScreen.jsx'
 import AuthLayout from './AuthLayout.jsx'
 import AppScreen from './AppScreen.jsx'
 import ProfileForm from './ProfileForm.jsx'
-import ProfileLookup from './ProfileLookup.jsx'
 import { ErrorNotice } from './ApiUi.jsx'
 import { useCopy, useUi } from './Ui.jsx'
 import * as api from './api.js'
@@ -25,7 +24,14 @@ export default function App() {
   const epoch = useRef(0)
   const signing = useRef(false)
   const signingOut = useRef(false)
-  const isNewUser = useRef(false)
+  const homeAfterRestore = useRef(false)
+
+  const enterApp = useCallback((home = false) => {
+    if (home || homeAfterRestore.current)
+      history.replaceState(history.state, '', `${location.pathname}${location.search}#home`)
+    homeAfterRestore.current = false
+    setScreen('app')
+  }, [])
 
   const restore = useCallback(async () => {
     const attempt = ++epoch.current
@@ -41,18 +47,17 @@ export default function App() {
         return
       }
       if (account.role_key === 'ADMIN') {
-        setScreen('app')
+        enterApp()
         return
       }
       try {
         const saved = await api.getProfile(account.role_key)
         if (attempt !== epoch.current) return
         setProfile(saved)
-        setScreen('app')
+        enterApp()
       } catch (failure) {
         if (attempt !== epoch.current) return
         if (api.isMissingProfile(failure)) setScreen('profile')
-        else if (failure.code === 'profile_lookup_required') setScreen(isNewUser.current ? 'profile' : 'profile-lookup')
         else throw failure
       }
     } catch (failure) {
@@ -60,14 +65,14 @@ export default function App() {
       setError(failure)
       setScreen(failure.status === 401 ? 'login' : 'session-error')
     }
-  }, [])
+  }, [enterApp])
 
   useEffect(() => {
     const changed = () => {
       epoch.current += 1
       setUser(null)
       setProfile(null)
-      isNewUser.current = false
+      homeAfterRestore.current = true
       if (api.hasTokens()) restore()
       else setScreen('login')
     }
@@ -75,6 +80,7 @@ export default function App() {
       epoch.current += 1
       setUser(null)
       setProfile(null)
+      homeAfterRestore.current = false
       setError(new Error('Your session has expired. Please sign in again.'))
       setScreen('login')
     }
@@ -112,6 +118,7 @@ export default function App() {
       signingOut.current = false
       setUser(null)
       setProfile(null)
+      homeAfterRestore.current = false
       setError(null)
       setScreen('login')
       setBusy(false)
@@ -128,8 +135,8 @@ export default function App() {
     setBusy(true)
     setError(null)
     try {
-      const signedIn = await api.googleSignIn(credential)
-      isNewUser.current = !!signedIn.is_new_user
+      await api.googleSignIn(credential)
+      homeAfterRestore.current = true
       await restore()
     } catch (failure) {
       setError(failure)
@@ -175,8 +182,8 @@ export default function App() {
         onBack={() => setScreen('phone')}
         onResend={() => api.requestPhone(phone)}
         onVerify={async (code) => {
-          const signedIn = await api.verifyPhone(phone, code)
-          isNewUser.current = !!signedIn.is_new_user
+          await api.verifyPhone(phone, code)
+          homeAfterRestore.current = true
           await restore()
         }}
       />
@@ -197,7 +204,6 @@ export default function App() {
         }}
       />
     )
-  if (screen === 'profile-lookup') return <ProfileLookup user={user} onLogout={signOut} onCreate={() => setScreen('profile')} onSaved={(saved) => { setProfile(saved); setScreen('app') }} />
   if (screen === 'profile')
     return (
       <AuthLayout
@@ -227,13 +233,7 @@ export default function App() {
           leaving={busy}
           onSaved={(saved) => {
             setProfile(saved)
-            if (user.role_key === 'WORKER')
-              history.replaceState(
-                history.state,
-                '',
-                `${location.pathname}${location.search}#home`
-              )
-            setScreen('app')
+            enterApp(true)
           }}
         />
       </AuthLayout>

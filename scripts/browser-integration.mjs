@@ -49,7 +49,7 @@ async function fixture(options = {}) {
     if (path === '/') return route.fulfill({ status: state.unhealthy ? 503 : 200, contentType: 'application/json', body: JSON.stringify({ status: state.unhealthy ? 'unhealthy' : 'healthy', database: { status: state.unhealthy ? 'disconnected' : 'connected', error: 'private connection detail' } }) })
     if (path === '/auth/me/') {
       if (state.meFailure) return route.fulfill({ status: 500, contentType: 'text/html', body: '<html>private traceback</html>' })
-      return respond({ ...state.user, ...(state.profile ? { [state.user.role_key === 'WORKER' ? 'worker_profile_id' : 'customer_profile_id']: state.profile.id } : {}) })
+      return respond({ ...state.user, customer_profile_id: state.user?.role_key === 'CUSTOMER' ? state.profile?.id ?? null : null, worker_profile_id: state.user?.role_key === 'WORKER' ? state.profile?.id ?? null : null })
     }
     if (path === '/auth/google/') {
       state.user = userFor(); state.profile = profileFor()
@@ -140,7 +140,8 @@ try {
     const { page, state } = await fixture(); await button(page, 'Explore home services').click(); await shown(page.getByRole('heading', { name: 'Electrician', exact: true }))
     assert.equal(state.calls.filter((call) => call.path === '/categories/').length, 2)
     await page.getByLabel('Search categories').fill('missing'); await shown(page.getByRole('heading', { name: 'No categories found' })); await button(page, 'Clear search').click()
-    for (const width of [320, 390, 768, 1024, 1440]) { await page.setViewportSize({ width, height: 1000 }); await pause(80); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `overflow ${width}`) }
+    await shown(page.getByRole('heading', { name: 'Electrician', exact: true })); await page.evaluate(() => document.fonts.ready)
+    for (const width of [320, 390, 768, 1024, 1440]) { await page.setViewportSize({ width, height: 1000 }); await pause(80); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `overflow ${width}: ${JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('body *')].filter(el => el.getBoundingClientRect().right > innerWidth + 1).map(el => ({ tag: el.tagName, class: el.className, width: el.getBoundingClientRect().width, right: el.getBoundingClientRect().right })).slice(0, 12)))}`) }
     await page.screenshot({ path: 'artifacts/ui/integration-guest.png', fullPage: true }); assert.deepEqual(state.unexpected, [])
   })
   await check('Phone OTP errors, permanent customer role, profile creation and reload', async () => {

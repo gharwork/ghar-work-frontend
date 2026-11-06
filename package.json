@@ -9,7 +9,12 @@
     "preview": "vite preview",
     "test": "node --test scripts/api-contract.test.mjs",
     "test:browser": "node scripts/browser-integration.mjs",
-    "check:backend": "node scripts/check-backend.mjs"
+    "test:chat": "node scripts/chat-browser.mjs",
+    "test:chat:live": "node scripts/muvlk-browser.mjs",
+    "build:muvlk": "node scripts/build-muvlk.mjs",
+    "check:backend": "node scripts/check-backend.mjs",
+    "test:auth:live": "node scripts/auth-browser.mjs",
+    "prepare:backend-tests": "node scripts/prepare-backend-tests.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

@@ -86,7 +86,7 @@ export class ApiError extends Error {
 }
 
 export const isMissingProfile = (error) =>
-  error?.status === 404 && error.code === 'api_error'
+  error?.code === 'profile_missing'
 
 function expire() {
   clearTokens()
@@ -94,10 +94,11 @@ function expire() {
   return new ApiError('Your session has expired. Please sign in again.', 401)
 }
 
-async function transport(path, { method = 'GET', body, token, signal, health = false } = {}) {
+async function transport(path, { method = 'GET', body, token, signal, health = false, historyToken } = {}) {
   const headers = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
+  if (historyToken) headers['X-Muvlk-History'] = historyToken
   const diagnostics = {
     method,
     path: `${health ? '' : '/api/v1'}${path.split('?')[0]}`,
@@ -296,7 +297,7 @@ export const linkPhone = async (phone, code) =>
   ).data
 export const getMe = async () => {
   const data = (await request('/auth/me/', { auth: true })).data
-  if (!data || !Number.isInteger(data.id) || (data.role_key != null && !['CUSTOMER', 'WORKER', 'ADMIN'].includes(data.role_key)))
+  if (!data || !Number.isInteger(data.id) || data.id <= 0 || !Object.hasOwn(data, 'role_key') || (data.role_key != null && !['CUSTOMER', 'WORKER', 'ADMIN'].includes(data.role_key)))
     throw new ApiError('The server returned invalid account details. Please try again.', 502)
   currentAccount = data
   return currentAccount
@@ -368,6 +369,8 @@ function profileReferenceKey(role) {
 }
 export function rememberProfile(role, profile) {
   if (!currentAccount || currentAccount.role_key !== role || (profile?.user?.id ?? profile?.user) !== currentAccount.id || !Number.isInteger(profile?.id)) return profile
+  currentAccount[role === 'CUSTOMER' ? 'customer_profile_id' : 'worker_profile_id'] = profile.id
+  currentAccount.onboarding_step = 'ready'
   profileReferences.set(profileReferenceKey(role), profile.id)
   try { localStorage.setItem(profileReferenceKey(role), String(profile.id)) } catch {}
   return profile
@@ -376,41 +379,34 @@ export const getProfile = async (role, id, signal) => {
   const own = id == null
   profilePath(role, id)
   let path
-  if (id == null) {
+  if (own) {
     if (!currentAccount) throw new ApiError('Load your account before loading your profile.', 401)
+    if (currentAccount.role_key !== role) throw new ApiError('This profile does not match your account role.', 403)
     path = SELF_PROFILE_PATHS[role]
     if (path && !/^\/profiles\/(customer|worker|customers|workers)\/(?:[a-z-]+\/)?$/.test(path)) throw new ApiError('Invalid self-profile configuration.')
-    const embedded = currentAccount?.[role === 'CUSTOMER' ? 'customer_profile' : 'worker_profile']
-    id = embedded?.id ?? (typeof embedded === 'number' ? embedded : null)
-      ?? currentAccount?.[role === 'CUSTOMER' ? 'customer_profile_id' : 'worker_profile_id']
-      ?? profileReferences.get(profileReferenceKey(role))
-      ?? (stored(profileReferenceKey(role)) || null)
-    if (id == null && !path) {
-      if (!path) {
-        // Recover IDs from documented, caller-scoped resources; never enumerate profiles.
-        const sources = ['/bookings/', role === 'CUSTOMER' ? '/customer/job-listings/' : '/worker/proposals/']
-        for (const source of sources) {
-          try {
-            let page = 1
-            while (true) {
-              const result = await request(`${source}?page=${page}&page_size=100`, { auth: true, signal })
-              if (!Array.isArray(result.data)) throw new ApiError('Invalid profile lookup response.', 502)
-              const profile = result.data.map((item) => item[role === 'CUSTOMER' ? 'customer_profile' : 'worker_profile'])
-                .find((candidate) => (candidate?.user?.id ?? candidate?.user) === currentAccount.id && Number.isInteger(candidate?.id))
-              if (profile) { id = profile.id; break }
-              if (!result.pagination?.next || ++page > 100) break
-            }
-            if (id != null) break
-          } catch (error) { if (error.status !== 403) throw error }
-        }
-        if (id == null) throw new ApiError('We could not locate your saved profile. Restore it with your profile ID, or set up a new profile.', 0, null, { code: 'profile_lookup_required' })
-      }
+    const reference = role === 'CUSTOMER' ? 'customer_profile_id' : 'worker_profile_id'
+    if (Object.hasOwn(currentAccount, reference)) {
+      // A server-confirmed null means onboarding is incomplete, even with a stale local ID.
+      id = currentAccount[reference]
+      if (id === null) throw new ApiError('Complete your profile to continue.', 404, null, { code: 'profile_missing' })
+      if (!Number.isInteger(id) || id <= 0) throw new ApiError('The server returned invalid profile details. Please try again.', 502)
+    } else if (!path) {
+      throw new ApiError('We could not check your saved profile. Please try again shortly.', 503, null, { code: 'profile_contract_unavailable' })
     }
   }
   path ||= profilePath(role, id)
-  const data = (await request(path, { auth: role === 'CUSTOMER' || !!getAccess(), signal })).data
-  if (!data || !Number.isInteger(data.id) || Array.isArray(data)) throw new ApiError('The server returned invalid profile details.', 502)
+  let data
+  try {
+    data = (await request(path, { auth: role === 'CUSTOMER' || !!getAccess(), signal })).data
+  } catch (error) {
+    // Only an explicitly configured self-profile endpoint can confirm absence via 404.
+    if (own && path === SELF_PROFILE_PATHS[role] && error.status === 404 && error.code === 'api_error')
+      throw new ApiError('Complete your profile to continue.', 404, null, { code: 'profile_missing' })
+    throw error
+  }
+  if (!data || !Number.isInteger(data.id) || data.id <= 0 || Array.isArray(data)) throw new ApiError('The server returned invalid profile details.', 502)
   if (own && (data.user?.id ?? data.user) !== currentAccount.id) throw new ApiError('The server returned a profile for a different account. Please try again.', 502)
+  if (own && id != null && data.id !== id) throw new ApiError('The server returned an unexpected profile. Please try again.', 502)
   rememberProfile(role, data)
   return data
 }
@@ -442,6 +438,10 @@ export const deleteProfile = async (role, id) => {
   const result = await request(profilePath(role, id), { method: 'DELETE', auth: true })
   try { localStorage.removeItem(profileReferenceKey(role)) } catch {}
   profileReferences.delete(profileReferenceKey(role))
+  if (currentAccount?.role_key === role) {
+    currentAccount[role === 'CUSTOMER' ? 'customer_profile_id' : 'worker_profile_id'] = null
+    currentAccount.onboarding_step = 'complete_profile'
+  }
   return result
 }
 

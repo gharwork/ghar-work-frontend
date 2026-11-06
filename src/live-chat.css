@@ -1,0 +1,15 @@
+.gw-live-unlock { display:flex; flex-wrap:wrap; align-items:end; gap:14px; padding:20px; margin-bottom:20px; background:var(--gw-surface); border:1px solid var(--gw-border); border-radius:18px; }
+.gw-live-unlock > div { flex:1 1 260px; }
+.gw-live-unlock p,.gw-live-booking p { color:var(--gw-muted); font-size:12px; line-height:1.7; }
+.gw-live-unlock label { display:grid; gap:6px; font-size:12px; }
+.gw-live-unlock input { background:var(--gw-surface); color:var(--gw-text); border:1px solid var(--gw-border); border-radius:9px; padding:10px; }
+.gw-live-status { margin:4px 20px; font-size:12px; color:var(--gw-muted); }
+.gw-live-transfer { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:14px; margin:10px 0; border:1px solid var(--gw-border); border-radius:12px; }
+.gw-live-transfer span { flex:1; min-width:120px; overflow-wrap:anywhere; }
+.gw-live-transfer small { display:block; font-size:11px; color:var(--gw-muted); }
+.gw-live-booking { padding:20px; }
+.gw-live-call video { display:block; width:100%; max-height:260px; border-radius:12px; background:#172022; margin:10px 0; }
+.gw-live-call button { margin:5px; }
+.msg-page button:disabled { opacity:.5; cursor:not-allowed; }
+.msg-page .gw-api-error { padding:12px; margin-bottom:12px; }
+@media(max-width:768px) { .gw-live-unlock { padding:14px; } .gw-live-unlock label { width:100%; } }
