@@ -1,5 +1,13 @@
 # GharWork frontend
 
+## Google login deployment fix - November 6, 2026
+
+The separate backend's development build now applies pending database migrations
+before deployment. Missing profile columns reproduced the reported Google
+login/signup 500. `npm run check:backend` includes a read-only profile schema probe
+and fails if that probe does not return its expected JSON 404. See
+[the reproduction and rollout](docs/AUTH_FLOW.md#november-6-google-login-regression).
+
 ## Real Muvlk integration - November 6, 2026
 
 Messages now defaults to the real Muvlk SDK integration. GharWork's backend

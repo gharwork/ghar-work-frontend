@@ -91,8 +91,10 @@ Frontend changes: `src/App.jsx`, `src/api.js`; test scripts and package command.
 
 ## Required rollout
 
-1. Review and deploy the tested backend change with the profiles migration on the
-   intended PostgreSQL database using the normal approved release procedure.
+1. Deploy the backend with its profiles migration. The backend's `vercel.json`
+   now runs `python manage.py prepare_deploy` before publication: Git branch
+   `develop` with `ENVIRONMENT=development` applies pending migrations; all other
+   environments only check them. Migration failures stop deployment.
 2. Confirm authenticated `/auth/me/` returns the two nullable profile references,
    and that create/read persists address_line/city. These are GharWork contracts,
    independent of the pending Muvlk application credentials.
@@ -102,5 +104,24 @@ Frontend changes: `src/App.jsx`, `src/api.js`; test scripts and package command.
    Muvlk credentials, origins, TURN and chat rollout requirements remain listed in
    `MUVLK_INTEGRATION.md`.
 
-Changes are published to each repository's `develop` branch on request. No
-production database migration or manual deployment is performed by this fix.
+Changes are published to each repository's `develop` branch on request. The
+backend development build applies development migrations. Production migrations
+remain part of the separate release process.
+
+## November 6 Google login regression
+
+The previous backend release added `address_line`/`city` to profile models and
+queried those profiles during account serialization. An isolated database at
+profiles migration 0001 reproduces HTTP 500 for new Google signup and returning
+login, even with no profile row. Applying the pending migration restores login,
+account loading and existing profile reads without losing saved values.
+
+Live read-only observations before this fix: root health 200, deliberately invalid
+Google token 400, and `/api/v1/profiles/workers/0/` 500 with the same unexpected-error
+message. These match the reproduced schema failure; live SQL logs were unavailable.
+Browser inspection stopped because the tool could not verify the browser URL.
+
+`npm run check:backend` now also exercises the public profile query using ID zero,
+which cannot return a real profile. It requires the JSON 404 `Worker profile not
+found.` and exits unsuccessfully otherwise. A passing root health check alone
+does not establish schema readiness or successful real Google authentication.
