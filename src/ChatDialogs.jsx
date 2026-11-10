@@ -1,0 +1,295 @@
+import { useState } from 'react'
+import { Field } from './ApiUi.jsx'
+import { EmptyState, Modal, useCopy } from './Ui.jsx'
+import Icon from './ChatIcon.jsx'
+import { ChatAvatar } from './ChatCall.jsx'
+import { chatMoney, chatText } from './chatModel.js'
+
+export function NewConversation({ contacts, worker, onSelect, onClose }) {
+  const copy = useCopy()
+  const [query, setQuery] = useState('')
+  const matches = contacts.filter((person) =>
+    `${person.name} ${chatText(person.job, copy)} ${chatText(person.service, copy)}`
+      .toLowerCase()
+      .includes(query.toLowerCase().trim())
+  )
+  return (
+    <Modal title={copy('New conversation', 'نئی گفتگو')} onClose={onClose}>
+      <div className="msg-dialog-body">
+        <p className="msg-muted">
+          {copy(
+            worker
+              ? 'Keep in touch with your customers about their jobs.'
+              : 'Talk to a service provider about your home.',
+            worker
+              ? 'اپنے کسٹمرز سے کام کے بارے میں رابطے میں رہیں۔'
+              : 'اپنے گھر کے کام کے لیے سروس فراہم کرنے والے سے بات کریں۔'
+          )}
+        </p>
+        <label className="msg-search">
+          <Icon name="search" size={18} />
+          <input
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={copy(
+              'Search by name or service',
+              'نام یا سروس سے تلاش کریں'
+            )}
+            aria-label={copy('Search contacts', 'رابطے تلاش کریں')}
+          />
+        </label>
+        <span className="msg-overline">
+          {copy('SAMPLE CONTACTS', 'نمونہ رابطے')}
+        </span>
+        <div className="msg-contact-options">
+          {matches.map((person) => (
+            <button key={person.id} onClick={() => onSelect(person.id)}>
+              <ChatAvatar person={person} />
+              <span>
+                <strong>{person.name}</strong>
+                <small>{chatText(person.job, copy)}</small>
+              </span>
+              <Icon name="chat" size={18} />
+            </button>
+          ))}
+        </div>
+        {!matches.length && (
+          <EmptyState
+            title={copy('No contacts found', 'کوئی رابطہ نہیں ملا')}
+            description={copy(
+              'Try a different name or service.',
+              'دوسرا نام یا سروس تلاش کریں۔'
+            )}
+          />
+        )}
+      </div>
+    </Modal>
+  )
+}
+
+export function OfferDialog({ worker, offer, onClose, onSubmit }) {
+  const copy = useCopy()
+  const [labour, setLabour] = useState(offer?.labour ?? '')
+  const [visit, setVisit] = useState(offer?.visit ?? 0)
+  const [note, setNote] = useState('')
+  const total = Number(labour) + Number(visit)
+  return (
+    <Modal
+      title={
+        offer
+          ? copy('Make a counter-offer', 'جوابی پیشکش کریں')
+          : worker
+            ? copy('Send a quote', 'قیمت کی پیشکش بھیجیں')
+            : copy('Discuss the fare', 'قیمت پر بات کریں')
+      }
+      onClose={onClose}
+    >
+      <form
+        className="msg-dialog-body"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (Number.isFinite(total) && total > 0 && total <= 1000000)
+            onSubmit({
+              type: 'offer',
+              amount: total,
+              labour: Number(labour),
+              visit: Number(visit),
+              note: note.trim(),
+              offerStatus: 'pending',
+              counterTo: offer?.id,
+            })
+        }}
+      >
+        <div className="msg-form-intro">
+          <span className="msg-service-icon">
+            <Icon name="tag" />
+          </span>
+          <p>
+            {copy('A clear price. A good start.', 'واضح قیمت، بہتر آغاز۔')}
+            <small>
+              {copy(
+                'Agree on the work and cost before getting started.',
+                'کام شروع کرنے سے پہلے کام اور قیمت طے کریں۔'
+              )}
+            </small>
+          </p>
+        </div>
+        {offer && (
+          <div className="msg-previous-offer">
+            <span>{copy('Current offer', 'موجودہ پیشکش')}</span>
+            <strong>{chatMoney(offer.amount)}</strong>
+          </div>
+        )}
+        <div className="msg-form-grid">
+          <Field
+            label={copy('Labour / service (Rs)', 'مزدوری / سروس (روپے)')}
+            type="number"
+            min="1"
+            max="999999"
+            step="1"
+            required
+            value={labour}
+            onChange={(event) => setLabour(event.target.value)}
+            placeholder="1,200"
+          />
+          <Field
+            label={copy('Visit fee (Rs)', 'وزٹ کی فیس (روپے)')}
+            type="number"
+            min="0"
+            max="999999"
+            step="1"
+            required
+            value={visit}
+            onChange={(event) => setVisit(event.target.value)}
+          />
+        </div>
+        <label className="msg-field">
+          <span>{copy('What is included?', 'کیا شامل ہے؟')}</span>
+          <textarea
+            rows="3"
+            maxLength="500"
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            placeholder={copy(
+              'Describe the work, materials and any exclusions...',
+              'کام، سامان اور الگ اخراجات کی تفصیل...'
+            )}
+          />
+        </label>
+        <div className="msg-offer-total">
+          <span>{copy('Total offer', 'کل پیشکش')}</span>
+          <strong>{chatMoney(Number.isFinite(total) ? total : 0)}</strong>
+        </div>
+        <p className="msg-muted">
+          {copy(
+            'This preview does not create a booking or take a payment.',
+            'یہ پیش نظارہ بکنگ یا ادائیگی نہیں کرتا۔'
+          )}
+        </p>
+        <div className="msg-dialog-actions">
+          <button
+            type="button"
+            className="gw-button gw-secondary"
+            onClick={onClose}
+          >
+            {copy('Cancel', 'منسوخ کریں')}
+          </button>
+          <button
+            type="submit"
+            className="gw-button gw-primary"
+            disabled={!Number.isFinite(total) || total <= 0 || total > 1000000}
+          >
+            <Icon name="send" size={17} />
+            {copy('Send offer', 'پیشکش بھیجیں')}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+export function ScheduleDialog({ onClose, onSubmit }) {
+  const copy = useCopy()
+  const [date, setDate] = useState('')
+  const [time, setTime] = useState('15:00')
+  const [note, setNote] = useState('')
+  const today = new Date().toLocaleDateString('en-CA')
+  return (
+    <Modal
+      title={copy('Suggest a visit time', 'وزٹ کا وقت تجویز کریں')}
+      onClose={onClose}
+    >
+      <form
+        className="msg-dialog-body"
+        onSubmit={(event) => {
+          event.preventDefault()
+          onSubmit({
+            type: 'schedule',
+            when: `${new Date(`${date}T${time}`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${new Date(`${date}T${time}`).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })}`,
+            note: note.trim(),
+          })
+        }}
+      >
+        <p className="msg-muted">
+          {copy(
+            'Share a convenient time in the conversation. Your booking stays unchanged.',
+            'گفتگو میں مناسب وقت تجویز کریں۔ بکنگ تبدیل نہیں ہو گی۔'
+          )}
+        </p>
+        <div className="msg-form-grid">
+          <Field
+            label={copy('Date', 'تاریخ')}
+            type="date"
+            required
+            min={today}
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+          <Field
+            label={copy('Time', 'وقت')}
+            type="time"
+            required
+            value={time}
+            onChange={(e) => setTime(e.target.value)}
+          />
+        </div>
+        <label className="msg-field">
+          <span>{copy('Visit note (optional)', 'وزٹ کا پیغام (اختیاری)')}</span>
+          <textarea
+            rows="3"
+            maxLength="500"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </label>
+        <button className="gw-button gw-primary" type="submit">
+          {copy('Share visit time', 'وزٹ کا وقت بھیجیں')}
+          <Icon name="send" size={17} />
+        </button>
+      </form>
+    </Modal>
+  )
+}
+
+export function LocationDialog({ onClose, onSubmit }) {
+  const copy = useCopy()
+  const [address, setAddress] = useState('')
+  return (
+    <Modal title={copy('Share a location', 'مقام بھیجیں')} onClose={onClose}>
+      <form
+        className="msg-dialog-body"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (address.trim())
+            onSubmit({ type: 'location', text: address.trim() })
+        }}
+      >
+        <div className="msg-location-art">
+          <Icon name="pin" size={32} />
+        </div>
+        <Field
+          label={copy('Area or address', 'علاقہ یا پتہ')}
+          required
+          maxLength="300"
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+          placeholder={copy(
+            'e.g. DHA Phase 5, Lahore',
+            'مثلاً ڈی ایچ اے فیز ۵، لاہور'
+          )}
+        />
+        <p className="msg-muted">
+          {copy(
+            'Share only the details needed for the visit.',
+            'صرف وزٹ کے لیے ضروری تفصیلات بھیجیں۔'
+          )}
+        </p>
+        <button className="gw-button gw-primary" disabled={!address.trim()}>
+          {copy('Share location', 'مقام بھیجیں')}
+          <Icon name="send" size={17} />
+        </button>
+      </form>
+    </Modal>
+  )
+}

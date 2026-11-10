@@ -1,162 +1,227 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import SplashScreen from './SplashScreen.jsx'
-import OnboardingScreen from './OnboardingScreen.jsx'
+import OnboardingScreen, { SIGNUP_ROLES } from './OnboardingScreen.jsx'
 import PhoneScreen from './PhoneScreen.jsx'
 import OtpScreen from './OtpScreen.jsx'
-import PasskeyScreen from './PasskeyScreen.jsx'
-import NameScreen from './NameScreen.jsx'
 import ModeScreen from './ModeScreen.jsx'
-import LocationScreen from './LocationScreen.jsx'
-import CityScreen from './CityScreen.jsx'
+import AuthLayout from './AuthLayout.jsx'
 import AppScreen from './AppScreen.jsx'
+import ProfileForm from './ProfileForm.jsx'
+import { ErrorNotice } from './ApiUi.jsx'
+import { useCopy, useUi } from './Ui.jsx'
 import * as api from './api.js'
 
-// Build a display name from the backend user object.
-function fullNameOf(u) {
-  return [u?.first_name, u?.last_name].filter(Boolean).join(' ').trim()
-}
-
-// Splash stays on screen 2s (fast net) → 5s (slow net), clamped.
-function getSplashDuration() {
-  const c =
-    navigator.connection || navigator.mozConnection || navigator.webkitConnection
-  let ms = 3000
-  if (c && c.effectiveType) {
-    switch (c.effectiveType) {
-      case '4g':
-        ms = 2000
-        break
-      case '3g':
-        ms = 3500
-        break
-      case '2g':
-      case 'slow-2g':
-        ms = 5000
-        break
-      default:
-        ms = 3000
-    }
+const SIGNUP_ROLE_KEY = 'gw_signup_role'
+const ROLE_LABELS = { CUSTOMER: 'Customer', WORKER: 'Worker', ADMIN: 'Administrator' }
+function storedSignupRole() {
+  try {
+    const value = sessionStorage.getItem(SIGNUP_ROLE_KEY) || ''
+    return SIGNUP_ROLES.includes(value) ? value : ''
+  } catch {
+    return ''
   }
-  return Math.min(5000, Math.max(2000, ms))
 }
 
 export default function App() {
-  // 'splash' → 'leaving' (fade out) → 'login'
-  const [screen, setScreen] = useState('splash')
-  const [phoneNumber, setPhoneNumber] = useState('')
-  const [selectedCity, setSelectedCity] = useState(null)
-  const [userName, setUserName] = useState('')
-  const [restoredUser, setRestoredUser] = useState(null)
-  const [selectedRole, setSelectedRole] = useState(null)
-  // Tokens hon to session check hone tak login screen par mat jao (no flash).
-  const [authChecked, setAuthChecked] = useState(() => !api.hasTokens())
-
-  // Restore an existing session on load (tokens kept in localStorage).
-  useEffect(() => {
-    let active = true
-    if (!api.hasTokens()) return
-    api
-      .getMe()
-      .then((u) => {
-        if (!active || !u) return
-        const full = fullNameOf(u)
-        if (full) setUserName(full)
-        setRestoredUser(u)
-      })
-      .catch(() => api.clearTokens())
-      .finally(() => {
-        if (active) setAuthChecked(true)
-      })
-    return () => {
-      active = false
-    }
-  }, [])
-
-  // If the session restores while we're on the login screen, jump straight in.
-  useEffect(() => {
-    if (restoredUser && screen === 'login') {
-      setScreen(restoredUser.role_key ? 'app' : 'name')
-    }
-  }, [restoredUser, screen])
-
-  // Google sign-in: exchange the ID token, pull the name, branch on role.
-  const handleGoogle = useCallback(async (credential) => {
-    if (!credential) return
+  const copy = useCopy()
+  // useCopy returns a new function each render; keep a ref so callbacks that
+  // need translations do not have to list it as a dependency.
+  const copyRef = useRef(copy)
+  copyRef.current = copy
+  const { notify } = useUi()
+  const [screen, setScreen] = useState('loading')
+  // Role picked on the signup screen before sign-in. Applied once the account
+  // is loaded and found to have no role yet; otherwise ignored (roles are permanent).
+  const [signupRole, setSignupRoleState] = useState(storedSignupRole)
+  const signupRoleRef = useRef(signupRole)
+  const setSignupRole = useCallback((role) => {
+    const next = SIGNUP_ROLES.includes(role) ? role : ''
+    signupRoleRef.current = next
+    setSignupRoleState(next)
     try {
-      const data = await api.googleSignIn(credential)
-      const u = data.user || {}
-      const full = fullNameOf(u)
-      if (full) setUserName(full)
-      setRestoredUser(u)
-      // Returning user with a role → straight into the app. Otherwise run the
-      // onboarding flow (name → role → location), name pre-filled from Google.
-      setScreen(u.role_key ? 'app' : 'name')
-    } catch (e) {
-      console.error('Google sign-in failed:', e)
-      window.alert(e.message || 'Google sign-in failed. Please try again.')
-    }
+      if (next) sessionStorage.setItem(SIGNUP_ROLE_KEY, next)
+      else sessionStorage.removeItem(SIGNUP_ROLE_KEY)
+    } catch {}
+  }, [])
+  const [user, setUser] = useState(null)
+  const [profile, setProfile] = useState(null)
+  const [phone, setPhone] = useState('')
+  const [expires, setExpires] = useState(300)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const epoch = useRef(0)
+  const signing = useRef(false)
+  const signingOut = useRef(false)
+  const homeAfterRestore = useRef(false)
+
+  const enterApp = useCallback((home = false) => {
+    if (home || homeAfterRestore.current)
+      history.replaceState(history.state, '', `${location.pathname}${location.search}#home`)
+    homeAfterRestore.current = false
+    setScreen('app')
   }, [])
 
-  const handleLogout = useCallback(async () => {
+  const restore = useCallback(async () => {
+    const attempt = ++epoch.current
+    setScreen('loading')
+    setError(null)
+    try {
+      let account = await api.getMe()
+      if (attempt !== epoch.current) return
+      const wanted = signupRoleRef.current
+      if (wanted) {
+        if (!account.role_key) {
+          // The signup screen already asked "Customer or Worker": apply it and
+          // go straight to that role's profile form. Any failure falls back to
+          // the in-app role screen so the user can choose manually.
+          try {
+            await api.setRole(wanted)
+          } catch {}
+          if (attempt !== epoch.current) return
+          account = await api.getMe()
+          if (attempt !== epoch.current) return
+        } else if (account.role_key !== wanted) {
+          notify(
+            copyRef.current(
+              `This account is already registered as ${ROLE_LABELS[account.role_key] || account.role_key}. Account roles are permanent.`,
+              `یہ اکاؤنٹ پہلے سے ${ROLE_LABELS[account.role_key] || account.role_key} کے طور پر رجسٹرڈ ہے۔ اکاؤنٹ کا کردار مستقل ہے۔`
+            ),
+            'info'
+          )
+        }
+        setSignupRole('')
+      }
+      setUser(account)
+      setProfile(null)
+      if (!account.role_key) {
+        setScreen('role')
+        return
+      }
+      if (account.role_key === 'ADMIN') {
+        enterApp()
+        return
+      }
+      try {
+        const saved = await api.getProfile(account.role_key)
+        if (attempt !== epoch.current) return
+        setProfile(saved)
+        enterApp()
+      } catch (failure) {
+        if (attempt !== epoch.current) return
+        if (api.isMissingProfile(failure)) setScreen('profile')
+        else throw failure
+      }
+    } catch (failure) {
+      if (attempt !== epoch.current) return
+      setError(failure)
+      setScreen(failure.status === 401 ? 'login' : 'session-error')
+    }
+  }, [enterApp, notify, setSignupRole])
+
+  useEffect(() => {
+    const changed = () => {
+      epoch.current += 1
+      setUser(null)
+      setProfile(null)
+      homeAfterRestore.current = true
+      if (api.hasTokens()) restore()
+      else setScreen('login')
+    }
+    const expired = () => {
+      epoch.current += 1
+      setUser(null)
+      setProfile(null)
+      homeAfterRestore.current = false
+      setError(new Error('Your session has expired. Please sign in again.'))
+      setScreen('login')
+    }
+    const sessionOnly = () =>
+      notify(
+        'Browser storage is unavailable. This sign-in lasts only until you close or reload the page.',
+        'info'
+      )
+    window.addEventListener('gw:session-expired', expired)
+    window.addEventListener('gw:session-changed', changed)
+    window.addEventListener('gw:session-only', sessionOnly)
+    if (api.hasTokens()) restore()
+    else setScreen(/^#worker\/[1-9]\d*$/.test(location.hash) ? 'app' : 'login')
+    return () => {
+      epoch.current += 1
+      window.removeEventListener('gw:session-expired', expired)
+      window.removeEventListener('gw:session-changed', changed)
+      window.removeEventListener('gw:session-only', sessionOnly)
+    }
+  }, [restore, notify])
+
+  const signOut = async () => {
+    if (signingOut.current) return
+    signingOut.current = true
+    epoch.current += 1
+    setBusy(true)
     try {
       await api.logout()
     } catch {
-      /* ignore */
+      notify(
+        'Signed out on this device. The server could not confirm token revocation.',
+        'info'
+      )
+    } finally {
+      signingOut.current = false
+      setUser(null)
+      setProfile(null)
+      homeAfterRestore.current = false
+      setSignupRole('')
+      setError(null)
+      setScreen('login')
+      setBusy(false)
+      history.replaceState(
+        history.state,
+        '',
+        `${location.pathname}${location.search}`
+      )
     }
-    setUserName('')
-    setRestoredUser(null)
-    setSelectedCity(null)
-    setSelectedRole(null)
-    setScreen('login')
-  }, [])
-
-  // Save the onboarding details to the backend profile. The (possibly edited)
-  // name is persisted here — if the user left it unchanged, the Google name is
-  // sent as-is. Worker profiles need CNIC + categories (no screen yet), so we
-  // only complete the customer profile for now.
-  const persistProfile = useCallback(async (role, name, city) => {
-    if (!api.hasTokens() || role === 'worker') return
-    const parts = (name || '').trim().split(/\s+/)
-    const first_name = parts.shift() || ''
-    const last_name = parts.join(' ')
+  }
+  const google = async (credential) => {
+    if (signing.current || !credential) return
+    signing.current = true
+    setBusy(true)
+    setError(null)
     try {
-      await api.createCustomerProfile({
-        first_name,
-        last_name,
-        address_line: city?.name || '',
-        city: city?.name || '',
-        formatted_address: city
-          ? [city.name, city.region, city.country].filter(Boolean).join(', ')
-          : undefined,
-      })
-    } catch (e) {
-      console.error('Profile save failed:', e)
+      await api.googleSignIn(credential)
+      homeAfterRestore.current = true
+      await restore()
+    } catch (failure) {
+      setError(failure)
+    } finally {
+      signing.current = false
+      setBusy(false)
     }
-  }, [])
-
-  useEffect(() => {
-    if (screen !== 'splash') return
-    const t = setTimeout(() => setScreen('leaving'), getSplashDuration())
-    return () => clearTimeout(t)
-  }, [screen])
-
-  useEffect(() => {
-    if (screen !== 'leaving') return
-    // Session check pending? Ruko — login flash se bachne ke liye.
-    if (!authChecked) return
-    const t = setTimeout(() => {
-      if (restoredUser) setScreen(restoredUser.role_key ? 'app' : 'name')
-      else setScreen('login')
-    }, 450) // fade-out length
-    return () => clearTimeout(t)
-  }, [screen, authChecked, restoredUser])
-
+  }
+  if (screen === 'loading') return <SplashScreen />
+  if (screen === 'session-error')
+    return (
+      <AuthLayout screen="session-error">
+        <h1 className="ps-title">
+          {copy('Unable to load your account', 'اکاؤنٹ لوڈ نہیں ہو سکا')}
+        </h1>
+        <ErrorNotice error={error} onRetry={restore} />
+        <button
+          className="gw-button gw-secondary"
+          disabled={busy}
+          onClick={signOut}
+        >
+          {copy('Sign out on this device', 'اس ڈیوائس سے سائن آؤٹ کریں')}
+        </button>
+      </AuthLayout>
+    )
   if (screen === 'phone')
     return (
       <PhoneScreen
         onBack={() => setScreen('login')}
-        onNext={(fullNumber) => {
-          setPhoneNumber(fullNumber)
+        onContinue={async (number) => {
+          const result = await api.requestPhone(number)
+          setPhone(number)
+          setExpires(result?.expires_in ?? 300)
           setScreen('otp')
         }}
       />
@@ -164,94 +229,111 @@ export default function App() {
   if (screen === 'otp')
     return (
       <OtpScreen
-        phoneNumber={phoneNumber}
+        phoneNumber={phone}
+        expiresIn={expires}
         onBack={() => setScreen('phone')}
-        onVerify={(code) => {
-          console.log('OTP submitted:', code)
-          setScreen('passkey')
-        }}
-        onResend={() => {
-          console.log('Resend OTP to:', phoneNumber)
-        }}
-      />
-    )
-  if (screen === 'passkey')
-    return (
-      <PasskeyScreen
-        onBack={() => setScreen('otp')}
-        onCreate={() => {
-          console.log('Create passkey')
-          setScreen('name')
-        }}
-        onSkip={() => {
-          console.log('Skip passkey')
-          setScreen('name')
+        onResend={() => api.requestPhone(phone)}
+        onVerify={async (code) => {
+          await api.verifyPhone(phone, code)
+          homeAfterRestore.current = true
+          await restore()
         }}
       />
     )
-  if (screen === 'name')
-    return (
-      <NameScreen
-        initialName={userName}
-        onBack={() => setScreen('passkey')}
-        onNext={(name) => {
-          setUserName(name)
-          setScreen('mode')
-        }}
-      />
-    )
-  if (screen === 'mode')
+  if (screen === 'role')
     return (
       <ModeScreen
-        onBack={() => setScreen('name')}
-        onSelect={async (mode) => {
-          setSelectedRole(mode)
-          const roleKey = mode === 'worker' ? 'WORKER' : 'CUSTOMER'
-          // Google session → set the role on the backend. (Mock phone path has
-          // no tokens, so it just continues the flow.)
-          if (api.hasTokens()) {
-            try {
-              const u = await api.setRole(roleKey)
-              if (u) setRestoredUser(u)
-            } catch (e) {
-              // 400 "Role is already set" is fine — just continue.
-              console.error('Set role failed:', e)
-            }
+        onBack={signOut}
+        onSelect={async (role) => {
+          try {
+            await api.setRole(role)
+          } catch (failure) {
+            if (failure.status !== 400) throw failure
+            const current = await api.getMe()
+            if (!current.role_key) throw failure
           }
-          setScreen('location')
+          await restore()
         }}
       />
     )
-  if (screen === 'location')
+  if (screen === 'profile')
     return (
-      <LocationScreen
-        onBack={() => setScreen('mode')}
-        onEnable={() => {
-          console.log('Turn on location')
-          setScreen('city')
-        }}
-        onManual={() => {
-          console.log('Choose location manually')
-          setScreen('city')
-        }}
-      />
-    )
-  if (screen === 'city')
-    return (
-      <CityScreen
-        onBack={() => setScreen('location')}
-        onSelect={async (c) => {
-          setSelectedCity(c)
-          const role =
-            selectedRole || (restoredUser?.role_key === 'WORKER' ? 'worker' : 'customer')
-          await persistProfile(role, userName, c)
-          setScreen('app')
-        }}
-      />
+      <AuthLayout
+        screen={user.role_key === 'WORKER' ? 'worker-profile' : 'profile'}
+        onBack={user.role_key === 'WORKER' ? undefined : signOut}
+      >
+        <h1 className="ps-title">
+          {user.role_key === 'WORKER'
+            ? copy('Build your worker profile', 'اپنا ورکر پروفائل بنائیں')
+            : copy('Complete your profile', 'اپنا پروفائل مکمل کریں')}
+        </h1>
+        <p className="ps-sub">
+          {user.role_key === 'WORKER'
+            ? copy(
+                'Your worker role is set. Add your details, services and location, then review before saving.',
+                'آپ کا ورکر کا کردار طے ہے۔ تفصیلات، سروسز اور مقام درج کریں، پھر محفوظ کرنے سے پہلے جائزہ لیں۔'
+              )
+            : copy(
+                'Your details are saved to your GharWork account.',
+                'آپ کی تفصیلات گھر ورک اکاؤنٹ میں محفوظ ہوں گی۔'
+              )}
+        </p>
+        <ProfileForm
+          user={user}
+          onCancel={user.role_key === 'WORKER' ? signOut : undefined}
+          cancelLabel={copy('Sign out', 'سائن آؤٹ')}
+          leaving={busy}
+          onSaved={(saved) => {
+            setProfile(saved)
+            enterApp(true)
+          }}
+        />
+      </AuthLayout>
     )
   if (screen === 'app')
-    return <AppScreen city={selectedCity} userName={userName} onLogout={handleLogout} />
-  if (screen === 'login')
-    return <OnboardingScreen onPhone={() => setScreen('phone')} onGoogle={handleGoogle} />
-  return <SplashScreen leaving={screen === 'leaving'} />
+    return (
+      <AppScreen
+        user={user}
+        profile={profile}
+        onProfile={(saved) => {
+          if (!saved || !user || (saved.user?.id ?? saved.user) !== user.id) return
+          api.rememberProfile(user.role_key, saved)
+          setProfile(saved)
+        }}
+        onUser={setUser}
+        onDeleted={() => {
+          setProfile(null)
+          history.replaceState(
+            history.state,
+            '',
+            `${location.pathname}${location.search}#home`
+          )
+          setScreen('profile')
+        }}
+        onLogout={signOut}
+        signingOut={busy}
+        onSignIn={() => {
+          setError(null)
+          setScreen('login')
+        }}
+      />
+    )
+  return (
+    <OnboardingScreen
+      onPhone={() => {
+        setError(null)
+        setScreen('phone')
+      }}
+      onGoogle={google}
+      onExplore={() => {
+        setUser(null)
+        setProfile(null)
+        setScreen('app')
+      }}
+      role={signupRole}
+      onRole={setSignupRole}
+      busy={busy}
+      error={error?.message}
+    />
+  )
 }

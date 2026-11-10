@@ -2,10 +2,21 @@ import { useState } from 'react'
 import { useLang } from './i18n.jsx'
 import AuthLayout from './AuthLayout.jsx'
 import Illustration from './Illustration.jsx'
+import { useCopy } from './Ui.jsx'
 
 function UserIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <circle cx="12" cy="8" r="3.6" />
       <path d="M4.5 20c0-3.6 3.2-6 7.5-6s7.5 2.4 7.5 6" />
     </svg>
@@ -14,7 +25,17 @@ function UserIcon() {
 
 function FootShield() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M12 3l7 3v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z" />
       <path d="M9 12l2 2 4-4" />
     </svg>
@@ -23,16 +44,20 @@ function FootShield() {
 
 export default function NameScreen({ onBack, onNext, initialName }) {
   const { t } = useLang()
+  const copy = useCopy()
   const [name, setName] = useState(initialName || '')
   const [submitting, setSubmitting] = useState(false)
 
   const valid = name.trim().length >= 2
 
-  const submit = () => {
+  const submit = async () => {
     if (!valid || submitting) return
-    // UI only: show the loading state briefly, then continue.
     setSubmitting(true)
-    setTimeout(() => onNext?.(name.trim()), 900)
+    try {
+      await onNext?.(name.trim())
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -59,6 +84,8 @@ export default function NameScreen({ onBack, onNext, initialName }) {
           id="fullname"
           className="name-input"
           type="text"
+          autoComplete="name"
+          maxLength={100}
           value={name}
           placeholder={t.name.placeholder}
           onChange={(e) => setName(e.target.value)}
@@ -86,7 +113,10 @@ export default function NameScreen({ onBack, onNext, initialName }) {
           <span className="btn-spinner" aria-hidden="true" />
         ) : (
           <>
-            {t.name.next} <span className="btn-arrow" aria-hidden="true">→</span>
+            {t.name.next}{' '}
+            <span className="btn-arrow" aria-hidden="true">
+              →
+            </span>
           </>
         )}
       </button>
@@ -96,9 +126,10 @@ export default function NameScreen({ onBack, onNext, initialName }) {
           <FootShield />
         </span>
         <span>
-          {t.name.footerNote} {t.name.footerPre}{' '}
-          <a href="#" onClick={(e) => e.preventDefault()}>{t.name.terms}</a> {t.name.and}{' '}
-          <a href="#" onClick={(e) => e.preventDefault()}>{t.name.privacy}</a>
+          {copy(
+            'Your name personalises this workspace. Profile details sync only when you sign in.',
+            'آپ کا نام اس ورک اسپیس کو ذاتی بناتا ہے۔ پروفائل صرف سائن ان کے بعد منسلک ہوتا ہے۔'
+          )}
         </span>
       </p>
     </AuthLayout>
