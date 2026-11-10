@@ -24,6 +24,10 @@ function storedSignupRole() {
 
 export default function App() {
   const copy = useCopy()
+  // useCopy returns a new function each render; keep a ref so callbacks that
+  // need translations do not have to list it as a dependency.
+  const copyRef = useRef(copy)
+  copyRef.current = copy
   const { notify } = useUi()
   const [screen, setScreen] = useState('loading')
   // Role picked on the signup screen before sign-in. Applied once the account
@@ -78,7 +82,7 @@ export default function App() {
           if (attempt !== epoch.current) return
         } else if (account.role_key !== wanted) {
           notify(
-            copy(
+            copyRef.current(
               `This account is already registered as ${ROLE_LABELS[account.role_key] || account.role_key}. Account roles are permanent.`,
               `یہ اکاؤنٹ پہلے سے ${ROLE_LABELS[account.role_key] || account.role_key} کے طور پر رجسٹرڈ ہے۔ اکاؤنٹ کا کردار مستقل ہے۔`
             ),
@@ -112,7 +116,7 @@ export default function App() {
       setError(failure)
       setScreen(failure.status === 401 ? 'login' : 'session-error')
     }
-  }, [enterApp, notify, copy, setSignupRole])
+  }, [enterApp, notify, setSignupRole])
 
   useEffect(() => {
     const changed = () => {
