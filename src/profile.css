@@ -61,19 +61,24 @@
 }
 .gw-profile-hero-body {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 18px 24px;
   padding: 0 28px 26px;
-  margin-top: -42px;
+  margin-top: -46px;
 }
 .gw-profile-identity {
   display: flex;
-  align-items: flex-end;
-  gap: 18px;
+  align-items: flex-start;
+  gap: 20px;
   min-width: 0;
   flex: 1 1 360px;
+}
+/* Only the avatar overlaps the band; text and buttons start below it. */
+.gw-profile-identity-text,
+.gw-profile-hero-actions {
+  padding-top: 58px;
 }
 .gw-profile-avatar {
   position: relative;
@@ -447,6 +452,10 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 12px;
+  }
+  .gw-profile-identity-text,
+  .gw-profile-hero-actions {
+    padding-top: 0;
   }
   .gw-profile-avatar {
     width: 76px;
