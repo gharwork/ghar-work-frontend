@@ -5,10 +5,14 @@ import GoogleOverlay from './GoogleOverlay.jsx'
 import { Modal, Photo, useCopy } from './Ui.jsx'
 import Icon from './Icons.jsx'
 
+export const SIGNUP_ROLES = ['CUSTOMER', 'WORKER']
+
 export default function OnboardingScreen({
   onPhone,
   onGoogle,
   onExplore,
+  role = '',
+  onRole,
   busy,
   error,
 }) {
@@ -16,6 +20,24 @@ export default function OnboardingScreen({
   const { isDark, toggle: toggleTheme } = useTheme()
   const copy = useCopy()
   const [info, setInfo] = useState(false)
+  const roleCards = [
+    {
+      key: 'CUSTOMER',
+      icon: 'home',
+      title: copy('I need help at home', 'مجھے گھر کے کام میں مدد چاہیے'),
+      sub: copy('Post jobs and hire trusted workers', 'کام پوسٹ کریں اور قابلِ اعتماد ورکر رکھیں'),
+    },
+    {
+      key: 'WORKER',
+      icon: 'tool',
+      title: copy('I offer my services', 'میں اپنی سروسز پیش کرتا ہوں'),
+      sub: copy('Build a worker profile and get hired', 'ورکر پروفائل بنائیں اور کام حاصل کریں'),
+    },
+  ]
+  const pickRole = (key) => {
+    if (busy || !onRole) return
+    onRole(role === key ? '' : key)
+  }
   return (
     <div className="gw-welcome">
       <header className="gw-welcome-header">
@@ -122,6 +144,56 @@ export default function OnboardingScreen({
               'منظم گھریلو زندگی کی شروعات آپ سے۔'
             )}
           </p>
+          <fieldset
+            className="gw-signup-roles"
+            disabled={busy}
+            aria-describedby="gw-signup-role-hint"
+          >
+            <legend>
+              {copy('New here? Join as', 'نئے ہیں؟ شامل ہوں بطور')}
+            </legend>
+            <div className="gw-signup-role-grid">
+              {roleCards.map((card) => (
+                <label
+                  key={card.key}
+                  className={`gw-signup-role${role === card.key ? ' selected' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="signup-role"
+                    value={card.key}
+                    checked={role === card.key}
+                    onChange={() => pickRole(card.key)}
+                    onClick={() => role === card.key && pickRole(card.key)}
+                  />
+                  <span className="gw-mini-icon" aria-hidden="true">
+                    <Icon name={card.icon} size={18} />
+                  </span>
+                  <span>
+                    <strong>{card.title}</strong>
+                    <small>{card.sub}</small>
+                  </span>
+                  <Icon name="check" size={14} />
+                </label>
+              ))}
+            </div>
+            <p id="gw-signup-role-hint" className="gw-signup-role-hint">
+              {role === 'WORKER'
+                ? copy(
+                    'After you sign in you will set up your worker profile. This role is permanent.',
+                    'سائن ان کے بعد آپ اپنا ورکر پروفائل بنائیں گے۔ یہ کردار مستقل ہے۔'
+                  )
+                : role === 'CUSTOMER'
+                  ? copy(
+                      'After you sign in you will add your name and address. This role is permanent.',
+                      'سائن ان کے بعد آپ اپنا نام اور پتہ درج کریں گے۔ یہ کردار مستقل ہے۔'
+                    )
+                  : copy(
+                      'Already have an account? Just sign in below.',
+                      'پہلے سے اکاؤنٹ ہے؟ نیچے سائن ان کریں۔'
+                    )}
+            </p>
+          </fieldset>
           <div className="gw-signin-actions" aria-busy={busy}>
             {busy ? (
               <div className="gw-signin-loading" role="status">

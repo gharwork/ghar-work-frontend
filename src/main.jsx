@@ -12,6 +12,7 @@ import './professional.css'
 import './api-ui.css'
 import './worker.css'
 import './jobs.css'
+import './profile.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

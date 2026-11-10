@@ -5,6 +5,7 @@ import { PageHeading, PageSkeleton, useCopy } from './Ui.jsx'
 import Icon from './Icons.jsx'
 import { requestNavigation } from './navigation.js'
 import { useChatWorkspace } from './chatModel.js'
+import { PROPOSALS_ENABLED } from './config.js'
 
 const Dashboard = lazy(() => import('./DashboardScreen.jsx'))
 const Profile = lazy(() => import('./ProfilePage.jsx'))
@@ -38,7 +39,7 @@ const normalizeTab = (value, role) => {
   if (value === 'messages') return ['CUSTOMER', 'WORKER'].includes(role) ? value : 'home'
   if (/^jobs(?:\/(?:[1-9]\d*|new(?:\/[1-9]\d*)?))?$/.test(value)) return ['CUSTOMER', 'WORKER', 'ADMIN'].includes(role) ? value : 'home'
   if (/^bookings(?:\/[1-9]\d*)?$/.test(value)) return role ? value : 'home'
-  if (value === 'proposals') return role === 'WORKER' ? value : 'home'
+  if (value === 'proposals') return PROPOSALS_ENABLED && role === 'WORKER' ? value : 'home'
   if (['services', 'verification', 'contact'].includes(value))
     return role === 'WORKER' ? value : 'home'
   return ['home', 'account', 'settings', 'admin'].includes(value) ||
@@ -87,7 +88,7 @@ export default function AppScreen({
       { key: 'jobs', label: worker ? copy('Find jobs', 'کام تلاش کریں') : user.role_key === 'ADMIN' ? copy('All jobs', 'تمام کام') : copy('My jobs', 'میرے کام'), icon: 'tool' },
       { key: 'bookings', label: copy('Bookings', 'بکنگ'), icon: 'calendar' },
       ...(['CUSTOMER', 'WORKER'].includes(user.role_key) ? [{ key: 'messages', label: copy('Messages', 'پیغامات'), icon: 'chat' }] : []),
-      ...(worker ? [{ key: 'proposals', label: copy('Proposals', 'تجاویز'), icon: 'bookmark' }] : []),
+      ...(PROPOSALS_ENABLED && worker ? [{ key: 'proposals', label: copy('Proposals', 'تجاویز'), icon: 'bookmark' }] : []),
     ] : []),
     ...(worker
       ? [
@@ -263,10 +264,15 @@ export default function AppScreen({
             {copy('Your account. Connected.', 'آپ کا اکاؤنٹ۔ منسلک۔')}
           </strong>
           <p>
-            {copy(
-              'Your jobs, proposals and bookings, all in one place.',
-              'آپ کے کام، تجاویز اور بکنگ ایک ہی جگہ۔'
-            )}
+            {PROPOSALS_ENABLED
+              ? copy(
+                  'Your jobs, proposals and bookings, all in one place.',
+                  'آپ کے کام، تجاویز اور بکنگ ایک ہی جگہ۔'
+                )
+              : copy(
+                  'Your jobs and bookings, all in one place.',
+                  'آپ کے کام اور بکنگ ایک ہی جگہ۔'
+                )}
           </p>
           <span className="gw-api-badge">
             {copy('Development environment', 'ڈیولپمنٹ ماحول')}
@@ -383,7 +389,7 @@ export default function AppScreen({
               )}
               {tab === 'admin' && <Admin user={user} />}
               {selectedTab === 'jobs' && user && <Jobs user={user} profile={profile} onProfile={onProfile} onNavigate={navigate} id={/^jobs\/[1-9]\d*$/.test(tab) ? tab.split('/')[1] : undefined} create={tab.startsWith('jobs/new')} categoryId={tab.split('/')[2]} />}
-              {tab === 'proposals' && worker && <Proposals />}
+              {PROPOSALS_ENABLED && tab === 'proposals' && worker && <Proposals />}
               {tab === 'messages' && ['CUSTOMER', 'WORKER'].includes(user?.role_key) && <Messages user={user} profile={profile} {...chat} />}
               {selectedTab === 'bookings' && user && <Bookings user={user} onProfile={onProfile} onNavigate={navigate} id={tab.split('/')[1]} />}
               {tab.startsWith('worker/') && (

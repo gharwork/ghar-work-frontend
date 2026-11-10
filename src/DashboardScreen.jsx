@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { listCategories } from './api.js'
+import { PROPOSALS_ENABLED } from './config.js'
 import { ErrorNotice, Field, useRemote } from './ApiUi.jsx'
 import {
   EmptyState,
@@ -38,10 +39,15 @@ export default function DashboardScreen({ user, profile, onAccount, onPost }) {
             ? copy(`Welcome home, ${name}.`, `خوش آمدید، ${name}۔`)
             : copy('A little easier, every day.', 'ہر روز، تھوڑی زیادہ آسانی۔')
         }
-        description={copy(
-          'Find the right service, post a job and compare worker proposals.',
-          'مناسب سروس تلاش کریں، کام درج کریں اور ورکر کی تجاویز دیکھیں۔'
-        )}
+        description={PROPOSALS_ENABLED
+          ? copy(
+              'Find the right service, post a job and compare worker proposals.',
+              'مناسب سروس تلاش کریں، کام درج کریں اور ورکر کی تجاویز دیکھیں۔'
+            )
+          : copy(
+              'Find the right service and post a job for nearby workers.',
+              'مناسب سروس تلاش کریں اور قریبی ورکرز کے لیے کام درج کریں۔'
+            )}
       />
       <section className="gw-hero gw-api-hero">
         <Photo
@@ -62,10 +68,15 @@ export default function DashboardScreen({ user, profile, onAccount, onPost }) {
             <em>{copy('More life at home.', 'گھر میں زیادہ سکون۔')}</em>
           </h2>
           <p>
-            {copy(
-              'Tell us what needs doing. Choose a worker from their proposals.',
-              'اپنا کام بتائیں اور تجاویز سے ورکر منتخب کریں۔'
-            )}
+            {PROPOSALS_ENABLED
+              ? copy(
+                  'Tell us what needs doing. Choose a worker from their proposals.',
+                  'اپنا کام بتائیں اور تجاویز سے ورکر منتخب کریں۔'
+                )
+              : copy(
+                  'Tell us what needs doing and nearby workers will see it.',
+                  'اپنا کام بتائیں، قریبی ورکرز اسے دیکھ سکیں گے۔'
+                )}
           </p>
           <button className="gw-button gw-primary" onClick={onPost}>
             {copy(
@@ -149,10 +160,15 @@ export default function DashboardScreen({ user, profile, onAccount, onPost }) {
           </div>
         )}
         <p className="gw-api-muted">
-          {copy(
-            'Choose a service to post your job and receive proposals from workers.',
-            'کام درج کرنے اور ورکر کی تجاویز کے لیے سروس منتخب کریں۔'
-          )}
+          {PROPOSALS_ENABLED
+            ? copy(
+                'Choose a service to post your job and receive proposals from workers.',
+                'کام درج کرنے اور ورکر کی تجاویز کے لیے سروس منتخب کریں۔'
+              )
+            : copy(
+                'Choose a service to post your job for nearby workers.',
+                'قریبی ورکرز کے لیے کام درج کرنے کو سروس منتخب کریں۔'
+              )}
         </p>
       </section>
       {selected && (
@@ -164,10 +180,15 @@ export default function DashboardScreen({ user, profile, onAccount, onPost }) {
               alt=""
             />
             <p>
-              {copy(
-                'Describe your project and budget, then compare proposals in this category.',
-                'اپنا کام اور بجٹ بتائیں، پھر اس سروس کی تجاویز دیکھیں۔'
-              )}
+              {PROPOSALS_ENABLED
+                ? copy(
+                    'Describe your project and budget, then compare proposals in this category.',
+                    'اپنا کام اور بجٹ بتائیں، پھر اس سروس کی تجاویز دیکھیں۔'
+                  )
+                : copy(
+                    'Describe your project and budget for workers in this category.',
+                    'اس سروس کے ورکرز کے لیے اپنا کام اور بجٹ بتائیں۔'
+                  )}
             </p>
             <button className="gw-button gw-primary" onClick={() => { setSelected(null); onPost(selected.id) }}>{copy('Post a job in this category', 'اس سروس میں کام درج کریں')}</button>
             <button

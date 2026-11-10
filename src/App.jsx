@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import SplashScreen from './SplashScreen.jsx'
-import OnboardingScreen from './OnboardingScreen.jsx'
+import OnboardingScreen, { SIGNUP_ROLES } from './OnboardingScreen.jsx'
 import PhoneScreen from './PhoneScreen.jsx'
 import OtpScreen from './OtpScreen.jsx'
 import ModeScreen from './ModeScreen.jsx'
@@ -11,10 +11,34 @@ import { ErrorNotice } from './ApiUi.jsx'
 import { useCopy, useUi } from './Ui.jsx'
 import * as api from './api.js'
 
+const SIGNUP_ROLE_KEY = 'gw_signup_role'
+const ROLE_LABELS = { CUSTOMER: 'Customer', WORKER: 'Worker', ADMIN: 'Administrator' }
+function storedSignupRole() {
+  try {
+    const value = sessionStorage.getItem(SIGNUP_ROLE_KEY) || ''
+    return SIGNUP_ROLES.includes(value) ? value : ''
+  } catch {
+    return ''
+  }
+}
+
 export default function App() {
   const copy = useCopy()
   const { notify } = useUi()
   const [screen, setScreen] = useState('loading')
+  // Role picked on the signup screen before sign-in. Applied once the account
+  // is loaded and found to have no role yet; otherwise ignored (roles are permanent).
+  const [signupRole, setSignupRoleState] = useState(storedSignupRole)
+  const signupRoleRef = useRef(signupRole)
+  const setSignupRole = useCallback((role) => {
+    const next = SIGNUP_ROLES.includes(role) ? role : ''
+    signupRoleRef.current = next
+    setSignupRoleState(next)
+    try {
+      if (next) sessionStorage.setItem(SIGNUP_ROLE_KEY, next)
+      else sessionStorage.removeItem(SIGNUP_ROLE_KEY)
+    } catch {}
+  }, [])
   const [user, setUser] = useState(null)
   const [profile, setProfile] = useState(null)
   const [phone, setPhone] = useState('')
@@ -38,8 +62,31 @@ export default function App() {
     setScreen('loading')
     setError(null)
     try {
-      const account = await api.getMe()
+      let account = await api.getMe()
       if (attempt !== epoch.current) return
+      const wanted = signupRoleRef.current
+      if (wanted) {
+        if (!account.role_key) {
+          // The signup screen already asked "Customer or Worker": apply it and
+          // go straight to that role's profile form. Any failure falls back to
+          // the in-app role screen so the user can choose manually.
+          try {
+            await api.setRole(wanted)
+          } catch {}
+          if (attempt !== epoch.current) return
+          account = await api.getMe()
+          if (attempt !== epoch.current) return
+        } else if (account.role_key !== wanted) {
+          notify(
+            copy(
+              `This account is already registered as ${ROLE_LABELS[account.role_key] || account.role_key}. Account roles are permanent.`,
+              `یہ اکاؤنٹ پہلے سے ${ROLE_LABELS[account.role_key] || account.role_key} کے طور پر رجسٹرڈ ہے۔ اکاؤنٹ کا کردار مستقل ہے۔`
+            ),
+            'info'
+          )
+        }
+        setSignupRole('')
+      }
       setUser(account)
       setProfile(null)
       if (!account.role_key) {
@@ -65,7 +112,7 @@ export default function App() {
       setError(failure)
       setScreen(failure.status === 401 ? 'login' : 'session-error')
     }
-  }, [enterApp])
+  }, [enterApp, notify, copy, setSignupRole])
 
   useEffect(() => {
     const changed = () => {
@@ -119,6 +166,7 @@ export default function App() {
       setUser(null)
       setProfile(null)
       homeAfterRestore.current = false
+      setSignupRole('')
       setError(null)
       setScreen('login')
       setBusy(false)
@@ -278,6 +326,8 @@ export default function App() {
         setProfile(null)
         setScreen('app')
       }}
+      role={signupRole}
+      onRole={setSignupRole}
       busy={busy}
       error={error?.message}
     />

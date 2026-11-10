@@ -13,6 +13,9 @@ export const API_PATHS = {
   customers: DOCUMENTED_API ? '/profiles/customer/' : '/profiles/customers/',
   workers: DOCUMENTED_API ? '/profiles/worker/' : '/profiles/workers/',
 }
+// Proposals (worker quotes on a job) are hidden for now. Set VITE_PROPOSALS=on
+// in .env to show the proposals tab, "Send proposal" form and approve flow again.
+export const PROPOSALS_ENABLED = import.meta.env.VITE_PROPOSALS === 'on'
 export const SELF_PROFILE_PATHS = {
   CUSTOMER: import.meta.env.VITE_CUSTOMER_SELF_PROFILE_PATH || (DOCUMENTED_API ? API_PATHS.customers : ''),
   WORKER: import.meta.env.VITE_WORKER_SELF_PROFILE_PATH || (DOCUMENTED_API ? API_PATHS.workers : ''),
