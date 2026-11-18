@@ -1,17 +1,11 @@
 import { profileAddressValues, profileAddressErrors, locationKeys } from './location.js'
+import { cnicError, formatCnic } from './cnic.js'
+export { formatCnic, nextCnicInput } from './cnic.js'
 export const workerSections = ['identity', 'services', 'location', 'review']
 export const workerFields = {
   identity: ['first_name', 'last_name', 'cnic_number'],
   services: ['bio', 'years_experience', 'starting_price', 'category_ids'],
   location: ['address_line', 'city', ...locationKeys],
-}
-
-export function formatCnic(value = '') {
-  if (!/^[\d\s-]*$/.test(String(value))) return String(value).trim()
-  const digits = String(value).replace(/\D/g, '')
-  return digits.length === 13
-    ? `${digits.slice(0, 5)}-${digits.slice(5, 12)}-${digits.slice(12)}`
-    : String(value).trim()
 }
 
 export function workerValues(user, profile) {
@@ -49,14 +43,10 @@ export function validateWorker(values, section, copy = (english) => english) {
         `${maximum} یا اس سے کم حروف استعمال کریں۔`
       )
   }
-  if (
-    fields.includes('cnic_number') &&
-    !/^\d{5}-\d{7}-\d$/.test(formatCnic(values.cnic_number))
-  )
-    errors.cnic_number = copy(
-      'Enter a valid 13-digit CNIC.',
-      'درست تیرہ ہندسوں کا شناختی کارڈ نمبر درج کریں۔'
-    )
+  if (fields.includes('cnic_number')) {
+    const issue = cnicError(values.cnic_number, copy)
+    if (issue) errors.cnic_number = issue
+  }
   if (fields.includes('category_ids') && !values.category_ids.length)
     errors.category_ids = copy(
       'Choose at least one service.',

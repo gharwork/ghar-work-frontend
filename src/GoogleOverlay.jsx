@@ -31,7 +31,7 @@ export default function GoogleOverlay({ onCredential }) {
           size: 'large',
           text: 'continue_with',
           shape: 'rectangular',
-          width: Math.min(360, ref.current.clientWidth || 280),
+          width: Math.min(400, ref.current.clientWidth || 280),
         })
         setStatus('ready')
       })

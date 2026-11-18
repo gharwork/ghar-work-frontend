@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { EmptyState, Modal, PageHeading, useCopy } from './Ui.jsx'
+import LiveCallModal from './components/chat/LiveCallModal.jsx'
+import LiveTransfers from './components/chat/LiveTransfers.jsx'
+import VaultUnlockForm from './components/chat/VaultUnlockForm.jsx'
 import Icon from './ChatIcon.jsx'
 import { ChatAvatar } from './ChatCall.jsx'
 import ChatComposer from './ChatComposer.jsx'
@@ -9,18 +12,6 @@ import './chat.css'
 import './live-chat.css'
 
 const empty = { messages: [], transfers: [], status: 'idle', ready: false, connected: false, pending: 0 }
-
-function MediaStreamView({ stream, muted, label }) {
-  const element = useRef(null)
-  useEffect(() => {
-    if (element.current) {
-      element.current.srcObject = stream || null
-      element.current.play().catch(() => {})
-    }
-    return () => { if (element.current) element.current.srcObject = null }
-  }, [stream])
-  return <video ref={element} autoPlay playsInline muted={muted} aria-label={label} />
-}
 
 export default function LiveChatScreen({ user }) {
   const copy = useCopy()
@@ -35,8 +26,6 @@ export default function LiveChatScreen({ user }) {
   const [state, setState] = useState(empty)
   const [drafts, setDrafts] = useState({})
   const [reply, setReply] = useState(null)
-  const [muted, setMuted] = useState(false)
-  const [camera, setCamera] = useState(true)
   const [dialog, setDialog] = useState(null)
   const [dialogText, setDialogText] = useState('')
   const [details, setDetails] = useState(() => matchMedia('(min-width: 1321px)').matches)
@@ -132,7 +121,7 @@ export default function LiveChatScreen({ user }) {
     <PageHeading eyebrow={copy('A LITTLE CLOSER. A LOT EASIER.', 'رابطہ آسان، کام آسان۔')}
       title={copy('Good work starts with a conversation.', 'اچھے کام کی ابتدا گفتگو سے۔')}
       description={copy('Private conversations for your accepted bookings.', 'قبول شدہ بکنگ کے لیے محفوظ گفتگو۔')} />
-    <div className="msg-preview-note"><span><i />{copy('Encrypted with Muvlk', 'محفوظ گفتگو')}</span>
+    <div className="msg-preview-note"><span><i />{copy('End-to-end encrypted', 'محفوظ گفتگو')}</span>
       <p>{copy('Text history stays encrypted. Open the same conversation on both devices for calls and files.', 'پیغامات محفوظ رہتے ہیں۔ کال اور فائل کے لیے دونوں صارف گفتگو کھولیں۔')}</p></div>
     {(error || state.error) && <div className="gw-api-error" role="alert">{error || state.error}
       <button className="gw-button gw-secondary" onClick={() => run(async () => {
@@ -141,13 +130,7 @@ export default function LiveChatScreen({ user }) {
         else setError('')
       })}>{copy('Retry', 'دوبارہ کوشش')}</button></div>}
     {!config ? <p role="status">{error ? copy('Messaging unavailable.', 'گفتگو دستیاب نہیں۔') : copy('Loading conversations...', 'گفتگو لوڈ ہو رہی ہے…')}</p> : <>
-      {!vault && <form className="gw-live-unlock" onSubmit={e => { e.preventDefault(); unlock(false) }}>
-        <div><strong>{copy('Unlock encrypted messages on this device', 'اس ڈیوائس پر محفوظ پیغامات کھولیں')}</strong>
-          <p>{copy('Use a separate chat passphrase (12+ characters). It stays on this device. Keep it safe: your account sign-in cannot recover encryption keys.', 'چیٹ کے لیے الگ پاس فریز رکھیں۔ یہ سرور پر نہیں جاتا۔ اسے محفوظ رکھیں۔')}</p></div>
-        <label>{copy('Chat passphrase', 'چیٹ پاس فریز')}<input type="password" value={passphrase} minLength={12} maxLength={1024} autoComplete="off" required onChange={e => setPassphrase(e.target.value)} /></label>
-        <button className="gw-button gw-primary" disabled={busy || passphrase.length < 12}>{copy('Unlock messages', 'پیغامات کھولیں')}</button>
-        <button className="gw-button gw-secondary" type="button" disabled={busy || passphrase.length < 12} onClick={() => unlock(true)}>{copy('Set up this device', 'ڈیوائس ترتیب دیں')}</button>
-      </form>}
+      {!vault && <VaultUnlockForm passphrase={passphrase} busy={busy} onChange={setPassphrase} onUnlock={unlock} />}
       <div className={`msg-workbench ${details ? 'has-details' : ''}`}>
         <aside className="msg-inbox" aria-label={copy('Conversations', 'گفتگو کی فہرست')}>
           <div className="msg-inbox-heading"><h2>{copy('Messages', 'پیغامات')}<span>{config.conversations.length}</span></h2>
@@ -181,12 +164,9 @@ export default function LiveChatScreen({ user }) {
               {state.messages.filter(m => typeof m.text === 'string').map(message => <Message key={message.id}
                 message={{ ...message, liveMode: true, time: new Date(message.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) }}
                 person={person} onReply={() => setReply(message)} />)}
-              {state.transfers.map(transfer => <div className="gw-live-transfer" key={transfer.id}>
-                <Icon name="file" /><span><strong>{transfer.name}</strong><small>{transfer.state} · {Math.round(transfer.transferred / Math.max(transfer.size, 1) * 100)}% · {copy('Live transfer; download to keep', 'فائل محفوظ رکھنے کے لیے ڈاؤن لوڈ کریں')}</small></span>
-                {transfer.state === 'offered' && !transfer.outgoing && <button className="gw-button gw-primary" onClick={() => run(() => connection.current.client.attachments.accept(transfer.id))}>Accept file</button>}
-                {!['completed', 'failed', 'cancelled'].includes(transfer.state) && <button className="gw-button gw-secondary" onClick={() => run(() => connection.current.client.attachments.cancel(transfer.id))}>Cancel transfer</button>}
-                {transfer.state === 'completed' && !transfer.outgoing && <button className="gw-button gw-secondary" onClick={() => download(transfer.id)}>Download file</button>}
-              </div>)}
+              <LiveTransfers transfers={state.transfers} onDownload={download}
+                onAccept={id => run(() => connection.current.client.attachments.accept(id))}
+                onCancel={id => run(() => connection.current.client.attachments.cancel(id))} />
             </div>
             {state.typing && <p className="gw-live-status" role="status">{active.name} {copy('is typing...', 'لکھ رہے ہیں…')}</p>}
             {state.pending > 0 && <p className="gw-live-status" role="status">{state.pending} encrypted messages waiting to sync. <button onClick={() => run(() => connection.current.synchronize())}>Sync history</button></p>}
@@ -208,18 +188,7 @@ export default function LiveChatScreen({ user }) {
       <form onSubmit={submitDetail}><label>{copy('Message', 'پیغام')}<textarea required maxLength={3000} value={dialogText} onChange={e => setDialogText(e.target.value)} /></label>
         <p>{copy('This message does not change the booking.', 'یہ پیغام بکنگ تبدیل نہیں کرتا۔')}</p><button className="gw-button gw-primary">Send suggestion</button></form>
     </Modal>}
-    {media && <Modal title={`${media.video ? 'Video' : 'Audio'} call with ${active?.name}`} onClose={() => { connection.current?.client.media.end(media.id); setState(s => ({ ...s, media: null })) }}>
-      <div className="gw-live-call"><p role="status">{media.state}</p>
-        <MediaStreamView stream={media.remoteStream} label="Remote call media" />
-        {media.localStream && <MediaStreamView stream={media.localStream} muted label="Your call preview" />}
-        {media.state === 'incoming' && <><button className="gw-button gw-primary" onClick={() => run(() => connection.current.client.media.accept(media.id))}>Accept call</button>
-          <button className="gw-button gw-secondary" onClick={() => connection.current.client.media.reject(media.id)}>Decline call</button></>}
-        {['connecting', 'connected'].includes(media.state) && <>
-          <button className="gw-button gw-secondary" onClick={() => run(() => { connection.current.client.media.mute(media.id, !muted); setMuted(!muted) })}>{muted ? 'Unmute' : 'Mute'}</button>
-          {media.video && <button className="gw-button gw-secondary" onClick={() => run(() => { connection.current.client.media.camera(media.id, !camera); setCamera(!camera) })}>{camera ? 'Camera off' : 'Camera on'}</button>}
-        </>}
-        {!['ended', 'failed'].includes(media.state) && <button className="gw-button gw-secondary" onClick={() => connection.current.client.media.end(media.id)}>End call</button>}
-      </div>
-    </Modal>}
+    {media && <LiveCallModal key={media.id} media={media} name={active?.name} connection={connection} run={run}
+      onDismiss={() => setState(s => ({ ...s, media: null }))} />}
   </div>
 }

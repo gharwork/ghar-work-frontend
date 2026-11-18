@@ -11,10 +11,16 @@ const python = resolve(process.env.CHAT_TEST_PYTHON || 'artifacts/muvlk/venv/Scr
 const { chromium } = await import(pathToFileURL(resolve(process.env.QA_PLAYWRIGHT_MODULE || 'D:/Chatting Website/node_modules/playwright/index.mjs')))
 const output = resolve('artifacts/muvlk/run-' + Date.now())
 await mkdir(output, { recursive: true })
-const secret = randomBytes(32).toString('base64url')
-const base = 'http://127.0.0.1:5188', api = 'http://127.0.0.1:5189'
+// MUVLK_REMOTE=1 targets the registered production authority using the server-side values in .env.
+const remote = process.env.MUVLK_REMOTE === '1'
+const dotenv = remote ? Object.fromEntries((await readFile('.env', 'utf8')).split(/\r?\n/).map(line => line.match(/^(MUVLK_\w+)=(.*)$/)).filter(Boolean).map(match => [match[1], match[2].trim()])) : {}
+const secret = remote ? dotenv.MUVLK_APPLICATION_SECRET : randomBytes(32).toString('base64url')
+const appId = remote ? dotenv.MUVLK_APP_ID : 'gharwork-local'
+const base = remote ? 'http://localhost:5173' : 'http://127.0.0.1:5188', api = 'http://127.0.0.1:5189'
+const control = remote ? 'https://muvlk.onrender.com' : 'http://127.0.0.1:5190'
+assert.ok(secret && appId, 'MUVLK_APP_ID and MUVLK_APPLICATION_SECRET are required in .env')
 const env = { ...process.env, PYTHONUNBUFFERED: '1', CHAT_TEST_DATABASE: output + '/test.sqlite3',
-  MUVLK_APPLICATION_SECRET: secret, MUVLK_CONTROL_URL: 'http://127.0.0.1:5190', MUVLK_SIGNALING_URL: 'ws://127.0.0.1:5190/v1',
+  MUVLK_APPLICATION_SECRET: secret, MUVLK_APP_ID: appId, CHAT_TEST_ORIGIN: base, MUVLK_CONTROL_URL: control, MUVLK_SIGNALING_URL: control.replace(/^http/, 'ws') + '/v1',
   DJANGO_SETTINGS_MODULE: 'config.chat_test_settings', VITE_API_BASE_URL: api, VITE_CHAT_MODE: 'muvlk' }
 const children = [], checks = [], errors = []
 let browser, logs = ''
@@ -44,27 +50,27 @@ try {
   const seed = start(python, ['scripts/seed-muvlk-test.py', output + '/sessions.json'])
   assert.equal(await new Promise(r => seed.on('exit', r)), 0, logs)
   const { accounts, bookingId } = JSON.parse(await readFile(output + '/sessions.json', 'utf8'))
-  start(process.execPath, [source + '/services/signaling-server/server.js'], {
+  if (!remote) start(process.execPath, [source + '/services/signaling-server/server.js'], {
     NODE_PATH: resolve(process.env.MUVLK_NODE_MODULES || 'D:/Chatting Website/services/signaling-server/node_modules'),
     NODE_ENV: 'development', TRUST_PROXY: '0', PORT: '5190', SIGNALING_HOST: '127.0.0.1',
-    MUVLK_INTEGRATION_ENABLED: '1', MUVLK_INTEGRATION_APPLICATIONS: JSON.stringify([{ appId: 'gharwork-local', secretHash: createHash('sha256').update(secret).digest('hex'), origins: [base], maxParticipants: 2 }]),
+    MUVLK_INTEGRATION_ENABLED: '1', MUVLK_INTEGRATION_APPLICATIONS: JSON.stringify([{ appId, secretHash: createHash('sha256').update(secret).digest('hex'), origins: [base], maxParticipants: 2 }]),
     ALLOWED_ORIGINS: base, SELF_PING_URL: '', RENDER_EXTERNAL_URL: '', MAX_JOINS_PER_IP_PER_MINUTE: '200',
   }, source)
   start(python, ['manage.py', 'runserver', '127.0.0.1:5189', '--noreload', '--settings=config.chat_test_settings'], {}, resolve('integration/backend'))
-  start(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5188', '--strictPort'])
+  start(process.execPath, ['node_modules/vite/bin/vite.js', '--host', new URL(base).hostname, '--port', new URL(base).port, '--strictPort'])
   await Promise.all([waitFor(api + '/'), waitFor(base + '/')])
   browser = await chromium.launch({ executablePath: process.env.QA_BROWSER_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true,
     args: ['--disable-gpu', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] })
   async function pageFor(account) {
     const context = await browser.newContext({ permissions: ['camera', 'microphone'], viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' })
-    await context.addInitScript(account => {
-      if (location.origin !== 'http://127.0.0.1:5188') return
+    await context.addInitScript(({ account, base }) => {
+      if (location.origin !== base) return
       if (!sessionStorage.getItem('synthetic-installed')) {
         localStorage.setItem('gw_access', account.access); localStorage.setItem('gw_refresh', account.refresh)
         localStorage.setItem(`gw_profile_${account.id}_${account.role}`, String(account.profile))
         sessionStorage.setItem('synthetic-installed', '1')
       }
-    }, account)
+    }, { account, base })
     const page = await context.newPage()
     page.on('pageerror', e => errors.push(e.message))
     page.on('console', m => { if (m.text().startsWith('GharWork chat diagnostic:')) console.log(m.text()) })
@@ -177,7 +183,7 @@ try {
     await a.getByText(text, { exact: true }).waitFor()
   })
   assert.deepEqual(errors, [])
-  await writeFile(output + '/results.json', JSON.stringify({ checks, errors, production: false, database: 'isolated SQLite', transport: 'real SDK/WebRTC/local signaling', syntheticMedia: true }, null, 2))
+  await writeFile(output + '/results.json', JSON.stringify({ checks, errors, production: false, database: 'isolated SQLite', transport: remote ? 'real SDK/WebRTC/registered remote authority' : 'real SDK/WebRTC/local signaling', syntheticMedia: true }, null, 2))
   console.log(`Completed ${checks.length} real local integration scenarios. Report: ${output}/results.json`)
 } catch (error) {
   await writeFile(output + '/failure.txt', String(error.stack) + '\n' + logs)

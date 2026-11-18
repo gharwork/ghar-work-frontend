@@ -7,6 +7,7 @@ import LocationField from './LocationField.jsx'
 import { requestNavigation } from './navigation.js'
 import {
   formatCnic,
+  nextCnicInput,
   validateWorker,
   workerFields,
   workerPayload,
@@ -257,11 +258,11 @@ export default function WorkerProfileForm({
               inputMode: 'numeric',
               autoComplete: 'off',
               placeholder: '35202-1234567-2',
-              onBlur: () => {
-                const formatted = formatCnic(values.cnic_number)
-                if (formatted !== values.cnic_number)
-                  change('cnic_number', formatted)
-              },
+              onChange: (event) =>
+                change(
+                  'cnic_number',
+                  nextCnicInput(values.cnic_number, event.target.value)
+                ),
             })}
             <p className="gw-worker-note">
               <Icon name="shield" size={17} />

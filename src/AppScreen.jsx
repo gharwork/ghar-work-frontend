@@ -14,7 +14,6 @@ const PublicWorker = lazy(() =>
     default: module.PublicWorker,
   }))
 )
-const Admin = lazy(() => import('./AdminPage.jsx'))
 const Jobs = lazy(() => import('./JobsScreen.jsx'))
 const Proposals = lazy(() => import('./JobsScreen.jsx').then((module) => ({ default: module.MyProposals })))
 const Bookings = lazy(() => import('./ConnectedBookings.jsx'))
@@ -42,7 +41,7 @@ const normalizeTab = (value, role) => {
   if (value === 'proposals') return PROPOSALS_ENABLED && role === 'WORKER' ? value : 'home'
   if (['services', 'verification', 'contact'].includes(value))
     return role === 'WORKER' ? value : 'home'
-  return ['home', 'account', 'settings', 'admin'].includes(value) ||
+  return ['home', 'account', 'settings'].includes(value) ||
     /^worker\/[1-9]\d*$/.test(value)
     ? value
     : 'home'
@@ -113,15 +112,6 @@ export default function AppScreen({
           {
             key: 'verification',
             label: copy('Verification', 'تصدیق'),
-            icon: 'shield',
-          },
-        ]
-      : []),
-    ...(user?.role_key === 'ADMIN'
-      ? [
-          {
-            key: 'admin',
-            label: copy('Administration', 'انتظامیہ'),
             icon: 'shield',
           },
         ]
@@ -387,7 +377,6 @@ export default function AppScreen({
                   focusPhone={tab === 'contact'}
                 />
               )}
-              {tab === 'admin' && <Admin user={user} />}
               {selectedTab === 'jobs' && user && <Jobs user={user} profile={profile} onProfile={onProfile} onNavigate={navigate} id={/^jobs\/[1-9]\d*$/.test(tab) ? tab.split('/')[1] : undefined} create={tab.startsWith('jobs/new')} categoryId={tab.split('/')[2]} />}
               {PROPOSALS_ENABLED && tab === 'proposals' && worker && <Proposals />}
               {tab === 'messages' && ['CUSTOMER', 'WORKER'].includes(user?.role_key) && <Messages user={user} profile={profile} {...chat} />}

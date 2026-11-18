@@ -1,0 +1,98 @@
+@import 'tailwindcss/theme.css';
+@tailwind utilities source(none);
+@source './components/ui';
+@source './components/admin';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  --ui-primary-foreground: #ffffff;
+  --ui-destructive: #c2364a;
+  --ui-destructive-soft: #fdecef;
+  --ui-success: #2f7a64;
+  --ui-success-soft: #e5f4ee;
+  --ui-warning: #9a5b06;
+  --ui-warning-soft: #fdf2df;
+  --ui-overlay: #1d1a2b66;
+}
+
+:root[data-theme='dark'] {
+  --ui-primary-foreground: #17122b;
+  --ui-destructive: #ff8e9c;
+  --ui-destructive-soft: #3b1f27;
+  --ui-success: #84ccb5;
+  --ui-success-soft: #1d342e;
+  --ui-warning: #f2c06b;
+  --ui-warning-soft: #3a2e19;
+  --ui-overlay: #000000a6;
+}
+
+@theme inline {
+  --color-background: var(--gw-bg);
+  --color-foreground: var(--gw-text);
+  --color-card: var(--gw-surface);
+  --color-card-foreground: var(--gw-text);
+  --color-popover: var(--gw-surface);
+  --color-popover-foreground: var(--gw-text);
+  --color-primary: var(--gw-accent);
+  --color-primary-hover: var(--gw-accent-hover);
+  --color-primary-foreground: var(--ui-primary-foreground);
+  --color-secondary: var(--gw-subtle);
+  --color-secondary-foreground: var(--gw-text);
+  --color-muted: var(--gw-subtle);
+  --color-muted-foreground: var(--gw-muted);
+  --color-accent: var(--gw-lilac);
+  --color-accent-foreground: var(--gw-accent);
+  --color-destructive: var(--ui-destructive);
+  --color-destructive-soft: var(--ui-destructive-soft);
+  --color-success: var(--ui-success);
+  --color-success-soft: var(--ui-success-soft);
+  --color-warning: var(--ui-warning);
+  --color-warning-soft: var(--ui-warning-soft);
+  --color-border: var(--gw-border);
+  --color-input: var(--gw-border);
+  --color-ring: var(--gw-accent);
+  --color-overlay: var(--ui-overlay);
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --shadow-card: var(--gw-shadow);
+}
+
+:where(.ui-scope) {
+  color: var(--gw-text);
+  line-height: 1.5;
+}
+
+:where(.ui-scope) :where(*, ::before, ::after) {
+  border: 0 solid var(--gw-border);
+}
+
+:where(.ui-scope) :where(button, input, select, textarea) {
+  background: transparent;
+  color: inherit;
+}
+
+:where(.ui-scope) :where(h1, h2, h3, h4) {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+:where(.ui-scope) :where(a) {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+:where(.ui-scope) :where(table) {
+  border-collapse: collapse;
+}
+
+:where(.ui-scope) :where(ul, ol) {
+  list-style: none;
+}
+
+:where(.ui-scope) :where(svg) {
+  display: block;
+  flex-shrink: 0;
+}

@@ -276,6 +276,8 @@ async function signIn(path, body) {
 
 export const googleSignIn = (idToken) =>
   signIn('/auth/google/', { id_token: idToken })
+export const adminSignIn = (username, password) =>
+  signIn('/admin/auth/login/', { username, password })
 export const getHealth = (signal) => transport('/', { signal, health: true })
 export const verifyPhone = (phone, code) =>
   signIn(`${API_PATHS.phone}verify-otp/`, { phone, code })
@@ -443,35 +445,4 @@ export const deleteProfile = async (role, id) => {
     currentAccount.onboarding_step = 'complete_profile'
   }
   return result
-}
-
-const adminPaths = {
-  users: '/users/',
-  workers: '/profiles/workers/',
-  customers: '/profiles/customers/',
-}
-function adminPath(kind, id) {
-  if (!Object.hasOwn(adminPaths, kind))
-    throw new Error('Unsupported admin resource.')
-  if (id != null && !/^[1-9]\d*$/.test(String(id)))
-    throw new Error('Invalid resource ID.')
-  return `${adminPaths[kind]}${id == null ? '' : `${id}/`}`
-}
-export const adminList = (kind, params, signal) =>
-  request(`${adminPath(kind)}${queryString(params)}`, { auth: true, signal })
-export const adminStatus = (id, is_active) =>
-  request(adminPath('users', id), {
-    method: 'PATCH',
-    auth: true,
-    body: { is_active },
-  })
-export const adminVerify = (id, is_verified_worker) =>
-  request(adminPath('workers', id), {
-    method: 'PATCH',
-    auth: true,
-    body: { is_verified_worker },
-  })
-export const adminDelete = (kind, id) => {
-  if (kind === 'users') throw new Error('Account deletion is not supported.')
-  return request(adminPath(kind, id), { method: 'DELETE', auth: true })
 }

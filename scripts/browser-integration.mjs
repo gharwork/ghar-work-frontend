@@ -200,12 +200,6 @@ try {
     const { page, state } = await fixture({ user: userFor(), profile: profileFor(), booking: bookingFor('CANCEL_REQUESTED'), hash: '#bookings/41' }); await button(page, 'Resolve cancellation').click(); await page.getByLabel('Decision').selectOption('REJECT'); await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click(); await shown(button(page, 'Mark completed'))
     assert.equal(state.calls.find((call) => call.path.endsWith('/cancel-request/resolve/')).body.decision, 'REJECT'); assert.deepEqual(state.unexpected, [])
   })
-  await check('Admin account actions, verification and customer permission gates', async () => {
-    const { page, state } = await fixture({ user: userFor('ADMIN'), hash: '#admin' }); await shown(page.getByRole('heading', { name: 'Account management' })); assert.equal(await button(page, 'Deactivate').first().isDisabled(), true)
-    await button(page, 'Deactivate').last().click(); await button(page, 'Confirm change').click(); await shown(page.getByText('Account updated', { exact: true })); assert.deepEqual(state.calls.find((call) => call.path === '/users/8/').body, { is_active: false })
-    await button(page, 'Workers').click(); await button(page, 'Verify').click(); await button(page, 'Confirm change').click(); assert.deepEqual(state.calls.find((call) => call.path === '/profiles/workers/11/' && call.method === 'PATCH').body, { is_verified_worker: true }); assert.deepEqual(state.unexpected, [])
-    const customer = await fixture({ user: userFor(), profile: profileFor(), hash: '#admin' }); await shown(customer.page.getByRole('heading', { name: 'Admin access only' })); assert.ok(!customer.state.calls.some((call) => call.path === '/users/'))
-  })
   await check('Public worker privacy and service outage notice', async () => {
     const { page, state } = await fixture({ hash: '#worker/11', unhealthy: true }); await shown(page.getByRole('heading', { name: 'Ali Raza', exact: true })); await shown(page.getByText('GharWork is temporarily unavailable. Please try again shortly.', { exact: true }))
     assert.doesNotMatch(await page.locator('body').innerText(), /35202-1234567-2|Model Town|private connection detail/); assert.equal(state.calls.find((call) => call.path === '/profiles/workers/11/').authorization, undefined)

@@ -276,44 +276,6 @@
   overflow-wrap: anywhere;
   line-height: 1.8;
 }
-.gw-admin-filters {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-}
-.gw-admin-table-wrap {
-  overflow-x: auto;
-  width: 100%;
-}
-.gw-admin-table {
-  width: 100%;
-  min-width: 620px;
-  border-collapse: collapse;
-  text-align: start;
-}
-.gw-admin-table th,
-.gw-admin-table td {
-  text-align: start;
-  padding: 18px;
-  border-bottom: 1px solid var(--gw-border);
-  font-size: 12px;
-  max-width: 260px;
-  overflow-wrap: anywhere;
-}
-.gw-admin-table th {
-  background: var(--gw-subtle);
-  font-weight: 500;
-  color: var(--gw-muted);
-}
-.gw-admin-table small {
-  display: block;
-  margin-top: 7px;
-  color: var(--gw-muted);
-}
-.gw-admin-table .gw-button {
-  padding: 8px 10px;
-  font-size: 11px !important;
-}
 .gw-connected-shell .gw-mobile-nav button > span {
   width: auto;
   height: auto;
@@ -325,11 +287,6 @@
 }
 .gw-api-form .gw-form-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-@media (max-width: 980px) {
-  .gw-admin-filters {
-    grid-template-columns: 1fr;
-  }
 }
 @media (max-width: 760px) {
   .gw-api-hero .gw-hero-copy {

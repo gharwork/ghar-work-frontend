@@ -1,7 +1,8 @@
-import React from 'react'
+import React, { lazy, Suspense } from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import ServiceStatus from './ServiceStatus.jsx'
+import SplashScreen from './SplashScreen.jsx'
 import { LangProvider } from './i18n.jsx'
 import { ThemeProvider } from './theme.jsx'
 import { ErrorBoundary, UiProvider } from './Ui.jsx'
@@ -13,6 +14,14 @@ import './api-ui.css'
 import './worker.css'
 import './jobs.css'
 import './profile.css'
+import './welcome.css'
+import './signin.css'
+import './signin-methods.css'
+import './roles.css'
+import './shadcn.css'
+
+const AdminPortal = lazy(() => import('./AdminPortal.jsx'))
+const isAdminRoute = location.pathname.replace(/\/+$/, '') === '/admin'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -21,7 +30,13 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <ErrorBoundary>
           <UiProvider>
             <ServiceStatus />
-            <App />
+            {isAdminRoute ? (
+              <Suspense fallback={<SplashScreen />}>
+                <AdminPortal />
+              </Suspense>
+            ) : (
+              <App />
+            )}
           </UiProvider>
         </ErrorBoundary>
       </LangProvider>
