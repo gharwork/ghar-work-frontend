@@ -11,10 +11,22 @@ export class GharworkChat {
     this.base = `bookings/${conversation.bookingId}/`
   }
   emit(value) { if (!this.closed) this.update(value) }
+  setConversation(conversation) {
+    this.conversation = { ...conversation }
+    if (!conversation.canSend) {
+      clearTimeout(this.retry)
+      this.client?.disconnect()
+      this.emit({ connected: false, canSend: false, status: 'read-only', typing: false })
+    } else this.emit({ canSend: true })
+  }
   publish() { this.emit({ messages: [...this.messages.values()].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id)) }) }
   merge(message, extra = {}) {
     const old = this.messages.get(message.id) || {}
-    this.messages.set(message.id, { ...old, ...message, ...extra })
+    const next = { ...old, ...message, ...extra }
+    const ranks = { queued: 0, sent: 1, delivered: 2, read: 3 }
+    if ((ranks[next.delivery] !== undefined && ranks[old.delivery] > ranks[next.delivery]) ||
+      (next.delivery === 'failed' && ranks[old.delivery] >= 2)) next.delivery = old.delivery
+    this.messages.set(message.id, next)
     this.publish()
   }
   async initialize() {
@@ -38,12 +50,14 @@ export class GharworkChat {
           throw error
         }
         this.session = authorization.session
+        this.emit({ peerEnrolled: Boolean(this.peer()) })
         this.refreshAt = authorization.grant.expiresAt - 30000
         return authorization
       },
       fetchSession: async (id, signal) => {
         const session = await call(this.base + `sessions/${encodeURIComponent(id)}/`, undefined, signal)
         this.session = session
+        this.emit({ peerEnrolled: Boolean(this.peer()) })
         return session
       },
       storage: { mode: 'hybrid', vault: this.vault, conversationId: this.conversation.id, adapter,
@@ -59,6 +73,7 @@ export class GharworkChat {
     this.timer = setInterval(() => this.maintain(), 12000)
     this.online = () => this.reconnect().then(() => this.synchronize()).catch(e => this.error(e))
     window.addEventListener('online', this.online)
+    this.emit({ canSend: this.conversation.canSend })
     if (this.conversation.canSend) await this.reconnect()
     await this.synchronize()
     this.emit({ ready: true })
@@ -76,12 +91,17 @@ export class GharworkChat {
     if ([401, 403, 404].includes(error?.status) || /storage_http_(401|403|404)/.test(error?.code || '')) {
       this.conversation.canSend = false
       this.client?.disconnect()
-      this.emit({ ready: false, connected: false })
+      this.emit({ ready: false, connected: false, canSend: false })
     }
     this.emit({ error: friendlyChatError(error) })
   }
   async reconnect() {
-    if (this.closed || this.busy || !this.conversation.canSend) return
+    if (this.closed || !this.conversation.canSend) return
+    if (this.connecting) return this.connecting
+    this.connecting = this.connect()
+    try { return await this.connecting } finally { this.connecting = null }
+  }
+  async connect() {
     clearTimeout(this.retry)
     this.busy = true
     try {
@@ -89,7 +109,7 @@ export class GharworkChat {
       this.refreshed = Date.now()
       this.emit({ error: '', ready: true })
     } catch (error) {
-      if ([401, 403, 404].includes(error.status)) this.conversation.canSend = false
+      if ([401, 403, 404].includes(error.status)) { this.conversation.canSend = false; this.emit({ canSend: false }) }
       if (!this.closed && this.conversation.canSend && this.retryCount < 3) {
         this.retry = setTimeout(() => this.reconnect().then(() => this.synchronize()).catch(e => this.error(e)), 1000 * 2 ** this.retryCount++)
       }
@@ -102,7 +122,14 @@ export class GharworkChat {
     try {
       // Grant replacement closes channels by SDK contract; live messages are never resent.
       if (this.conversation.canSend && Date.now() >= this.refreshAt) await this.reconnect()
-      if (this.conversation.canSend && this.session) await call(this.base + `sessions/${this.session.sessionId}/`, undefined, this.abort.signal)
+      if (this.conversation.canSend && this.session) {
+        try { this.session = await call(this.base + `sessions/${this.session.sessionId}/`, undefined, this.abort.signal); this.emit({ peerEnrolled: Boolean(this.peer()) }) }
+        catch (error) {
+          // An authority restart expires transport, not the booking or its stored history.
+          if (error.status === 404 && /chat_session_missing/.test(`${error.code} ${error.message}`)) await this.reconnect()
+          else throw error
+        }
+      }
       await this.synchronize()
     } catch (error) { this.error(error) }
     finally { this.maintenance = false }
@@ -141,6 +168,7 @@ export class GharworkChat {
     return peers.find(p => !connected || this.client.connectedPeerIds.includes(p.peerId))?.peerId
   }
   async send(payload) {
+    if (this.closed) throw new Error('storage_closed')
     if (!this.conversation.canSend) throw new Error('chat_booking_not_active')
     const peer = this.peer()
     if (!peer) throw new Error('The other device must enroll before sending.')
@@ -148,8 +176,8 @@ export class GharworkChat {
     if (this.client.connectedPeerIds.includes(peer)) {
       const receipt = this.client.sendText(peer, text)
       this.merge({ ...payload, id: receipt.id, createdAt: Date.now(), from: 'me', delivery: 'queued', persistence: 'pending' })
-      receipt.completion.then(value => this.merge({ id: receipt.id, delivery: value.status }))
-      receipt.persistence?.then(value => this.merge({ id: receipt.id, persistence: value.status }))
+      receipt.completion.then(value => this.merge({ id: receipt.id, delivery: value.status })).catch(error => this.error(error))
+      receipt.persistence?.then(value => this.merge({ id: receipt.id, persistence: value.status })).catch(error => this.error(error))
     } else {
       const receipt = await this.client.history.saveOfflineText(this.session.sessionId, peer, text)
       this.merge({ ...payload, id: receipt.id, createdAt: Date.now(), from: 'me', delivery: 'stored', persistence: receipt.status })
@@ -179,7 +207,7 @@ export class GharworkChat {
   }
   close() {
     if (this.closed) return
-    this.closed = true; this.abort.abort(); clearInterval(this.timer); clearTimeout(this.retry)
+    this.closed = true; this.abort.abort(); clearInterval(this.timer); clearTimeout(this.retry); clearTimeout(this.typingTimer)
     window.removeEventListener('online', this.online); this.unlisten?.(); this.client?.destroy()
     this.messages.clear(); this.transfers.clear()
   }

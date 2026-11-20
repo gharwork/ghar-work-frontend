@@ -1,10 +1,11 @@
 """Create synthetic JWT sessions only in the isolated test database."""
 import json
 import os
+import secrets
 import sys
 from pathlib import Path
-os.environ["DJANGO_SETTINGS_MODULE"] = "config.chat_test_settings"
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "integration/backend"))
+os.environ["DJANGO_SETTINGS_MODULE"] = "chat_test_settings"
+sys.path.insert(0, os.environ.get("GHARWORK_BACKEND_ROOT", str(Path(__file__).resolve().parents[2] / "ghar-work-backend")))
 import django
 django.setup()
 from django.conf import settings
@@ -13,6 +14,15 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from apps.chat.tests import fixture
 assert settings.DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3"
 call_command("migrate", verbosity=0)
+if os.environ.get('CHAT_TEST_HOSTED') == '1':
+    from django.db import connection
+    from apps.bookings.models import Booking
+    # The real app's idempotency namespace must never reuse production booking IDs.
+    sequence = 2**45 + secrets.randbelow(2**45)
+    with connection.cursor() as cursor:
+        cursor.execute('UPDATE sqlite_sequence SET seq = %s WHERE name = %s', [sequence, Booking._meta.db_table])
+        if not cursor.rowcount:
+            cursor.execute('INSERT INTO sqlite_sequence (name, seq) VALUES (%s, %s)', [Booking._meta.db_table, sequence])
 customer, worker, outsider, booking = fixture()
 records = {}
 for name, user in (("customer", customer), ("worker", worker), ("outsider", outsider)):

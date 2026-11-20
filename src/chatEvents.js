@@ -4,7 +4,7 @@ export function bindClientEvents(chat, client) {
   client.on('status', status => {
     chat.emit({ status, connected: client.connectedPeerIds.length > 0 })
     if (['connected', 'joined'].includes(status)) chat.retryCount = 0
-    if (status === 'disconnected' && !chat.busy && chat.retryCount < 3) {
+    if (status === 'disconnected' && chat.conversation.canSend && !chat.busy && chat.retryCount < 3) {
       clearTimeout(chat.retry)
       chat.retry = setTimeout(() => chat.reconnect().catch(e => chat.error(e)), 1000 * 2 ** chat.retryCount++)
     }
@@ -19,7 +19,11 @@ export function bindClientEvents(chat, client) {
   client.on('delivery', event => chat.merge({ id: event.id, delivery: event.status }))
   client.on('persistence', event => chat.merge({ id: event.id, persistence: event.status }))
   client.on('chat', event => {
-    if (event.action === 'typing') chat.emit({ typing: event.active })
+    if (event.action === 'typing') {
+      clearTimeout(chat.typingTimer)
+      chat.emit({ typing: event.active })
+      if (event.active) chat.typingTimer = setTimeout(() => chat.emit({ typing: false }), 5000)
+    }
     if (event.action === 'read' && chat.messages.has(event.id)) chat.merge({ id: event.id, delivery: 'read' })
   })
   client.on('attachment', event => {

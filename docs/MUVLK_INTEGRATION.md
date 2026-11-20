@@ -1,5 +1,12 @@
 # GharWork / Muvlk real integration
 
+Current behavior and activation instructions are in [CHAT_ACTIVATION.md](CHAT_ACTIVATION.md).
+The November 18 update adds booking chat links, completed-booking follow-up,
+new-session recovery after a long absence, backend SDK API-key support and stricter
+ciphertext validation. Retention remains 30 days. The runner uses the actual
+Muvlk folder and separate backend directly. Earlier source refs and the terminal
+booking/read-only policy described below are historical November 6 evidence.
+
 Implemented and tested locally on November 6, 2026. Production has not been
 deployed, migrated, or modified. Real messaging is the default Messages screen;
 `VITE_CHAT_MODE=preview` explicitly selects the preserved demonstration UI.

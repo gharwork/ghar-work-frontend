@@ -1,7 +1,7 @@
 import { request } from './api.js'
 
 let sdkPromise
-export const loadMuvlk = () => sdkPromise ||= import(/* @vite-ignore */ `${import.meta.env.BASE_URL}vendor/muvlk/browser.js`)
+export const loadMuvlk = () => sdkPromise ||= import(/* @vite-ignore */ `${import.meta.env.BASE_URL}vendor/muvlk/browser.js`).catch(error => { sdkPromise = undefined; throw error })
 export const call = async (path, body, signal, historyToken) => (await request('/chat/' + path, {
   auth: true, method: body === undefined ? 'GET' : 'POST', body, signal, historyToken,
 })).data
@@ -37,12 +37,16 @@ export function decodeMessage(text) {
   return { text }
 }
 export const friendlyChatError = error => {
-  const code = error?.message || error?.code || ''
+  const code = `${error?.code || ''} ${error?.message || ''}`
   if (/not_configured/.test(code)) return 'Messaging is not configured on this backend yet.'
   if (/authority/.test(code) || error?.status === 503) return 'Messaging is temporarily unavailable. Your messages and keys are safe; please retry shortly.'
   if (/reenrollment|key_changed|vault_exists/.test(code)) return 'This device needs explicit recovery approval. Existing encryption keys have been preserved.'
   if (/vault|password/.test(code)) return 'Unable to unlock this device. Check the passphrase; encryption keys were not replaced.'
   if (/403|forbidden|not_active|inactive|not_found/.test(code) || [403, 404].includes(error?.status)) return 'This account no longer has access to this conversation.'
   if (/media|transform|supported/.test(code)) return 'Encrypted calling is unavailable in this browser or its media permissions were declined.'
+  if (/peer_unavailable|must enroll/.test(code)) return 'The other person needs to open this booking chat and set up their device once. After that, you can send while they are offline.'
+  if (/storage_capacity|session_capacity/.test(code)) return 'This conversation has reached its storage limit. Contact support before sending more messages.'
+  if (/storage_http_429|challenge_limit/.test(code) || error?.status === 429) return 'Messages are syncing too quickly. Wait a moment and retry.'
+  if (/storage_closed|connection_cancelled/.test(code)) return 'This conversation was closed. Open it again to send your message.'
   return 'Communication could not complete. Check your connection and retry. Delivery and storage are shown separately.'
 }

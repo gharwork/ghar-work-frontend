@@ -35,7 +35,7 @@ const WorkerVerification = lazy(() =>
   }))
 )
 const normalizeTab = (value, role) => {
-  if (value === 'messages') return ['CUSTOMER', 'WORKER'].includes(role) ? value : 'home'
+  if (/^messages(?:\/[1-9]\d*)?$/.test(value)) return ['CUSTOMER', 'WORKER'].includes(role) ? value : 'home'
   if (/^jobs(?:\/(?:[1-9]\d*|new(?:\/[1-9]\d*)?))?$/.test(value)) return ['CUSTOMER', 'WORKER', 'ADMIN'].includes(role) ? value : 'home'
   if (/^bookings(?:\/[1-9]\d*)?$/.test(value)) return role ? value : 'home'
   if (value === 'proposals') return PROPOSALS_ENABLED && role === 'WORKER' ? value : 'home'
@@ -211,7 +211,7 @@ export default function AppScreen({
   )
   return (
     <div
-      className={`gw-shell gw-connected-shell${worker ? ' gw-worker-shell' : ''}${tab === 'messages' ? ' gw-messages-shell' : ''}`}
+      className={`gw-shell gw-connected-shell${worker ? ' gw-worker-shell' : ''}${selectedTab === 'messages' ? ' gw-messages-shell' : ''}`}
     >
       <a
         className="gw-skip"
@@ -379,7 +379,7 @@ export default function AppScreen({
               )}
               {selectedTab === 'jobs' && user && <Jobs user={user} profile={profile} onProfile={onProfile} onNavigate={navigate} id={/^jobs\/[1-9]\d*$/.test(tab) ? tab.split('/')[1] : undefined} create={tab.startsWith('jobs/new')} categoryId={tab.split('/')[2]} />}
               {PROPOSALS_ENABLED && tab === 'proposals' && worker && <Proposals />}
-              {tab === 'messages' && ['CUSTOMER', 'WORKER'].includes(user?.role_key) && <Messages user={user} profile={profile} {...chat} />}
+              {selectedTab === 'messages' && ['CUSTOMER', 'WORKER'].includes(user?.role_key) && <Messages user={user} profile={profile} bookingId={tab.split('/')[1]} onNavigate={navigate} {...chat} />}
               {selectedTab === 'bookings' && user && <Bookings user={user} onProfile={onProfile} onNavigate={navigate} id={tab.split('/')[1]} />}
               {tab.startsWith('worker/') && (
                 <PublicWorker

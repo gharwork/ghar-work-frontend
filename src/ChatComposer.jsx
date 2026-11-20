@@ -187,6 +187,7 @@ export default function ChatComposer({
             type="button"
             className="msg-square"
             aria-label={copy('Choose emoji', 'ایموجی منتخب کریں')}
+            disabled={disabled}
             aria-expanded={emoji}
             onClick={() => {
               setEmoji(!emoji)

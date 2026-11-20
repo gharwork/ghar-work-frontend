@@ -1,5 +1,17 @@
 # GharWork frontend
 
+## Customer/provider chat - November 18, 2026
+
+Booking details open the corresponding real Muvlk conversation. Previously
+enrolled recipients can be offline; encrypted sender/recipient copies are stored
+in GharWork's own database and replies follow the same path. Completed bookings
+retain follow-up chat, including a fresh transport session after a long absence.
+Message retention remains 30 days. Backend source stays in its separate folder.
+See [activation, credentials, behavior and local checks](docs/CHAT_ACTIVATION.md).
+The backend key, registry sync and production-origin device authorization are
+verified. Hosted browser acceptance still requires registration of the local test
+origin. See [current provider setup and verification](docs/MUVLK_HOSTED_SETUP.md).
+
 ## Google login deployment fix - November 6, 2026
 
 The separate backend's development build now applies pending database migrations

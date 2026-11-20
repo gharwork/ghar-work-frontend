@@ -10,6 +10,11 @@ export default function ConnectedBookings({ user, id, onNavigate, onProfile }) {
   if (!user) return <EmptyState title="Sign in to view bookings" />
   return id ? <BookingDetail id={id} user={user} onNavigate={onNavigate} onProfile={onProfile} /> : <BookingList user={user} onNavigate={onNavigate} />
 }
+function BookingChatButton({ user, booking, onNavigate }) {
+  const copy = useCopy()
+  if (!['CUSTOMER', 'WORKER'].includes(user.role_key) || !['IN_PROGRESS', 'CANCEL_REQUESTED', 'DONE', 'CANCELLED'].includes(booking.status)) return null
+  return <button className="gw-button gw-secondary" onClick={() => onNavigate(`messages/${booking.id}`)}>{copy('Open messages', 'پیغامات کھولیں')}</button>
+}
 function BookingList({ user, onNavigate }) {
   const copy = useCopy()
   const [status, setStatus] = useState(''), [page, setPage] = useState(1)
@@ -66,7 +71,7 @@ function BookingDetail({ id, user, onNavigate, onProfile }) {
     <section className="gw-panel gw-padded-panel gw-api-stack"><div className="gw-api-section-head"><StatusBadge status={booking.status} /><strong className="gw-job-price">{money(booking.price_snapshot)}</strong></div>
       <dl className="gw-profile-details"><div><dt>{copy('Customer', 'کسٹمر')}</dt><dd>{fullName(booking.customer_profile)}</dd></div><div><dt>{copy('Worker', 'ورکر')}</dt><dd>{fullName(booking.worker_profile)}</dd></div><div><dt>{copy('Job listing', 'کام')}</dt><dd>#{booking.job_listing_id}</dd></div><div><dt>{copy('Confirmed', 'تصدیق')}</dt><dd>{dateTime(booking.confirmed_at)}</dd></div><div><dt>{copy('Completed', 'مکمل')}</dt><dd>{dateTime(booking.completed_at)} {booking.completed_by && `(${booking.completed_by})`}</dd></div></dl>
       {booking.waiting_hours != null && <p className="gw-job-waiting">{Number(booking.waiting_hours).toFixed(1)} {copy('hours awaiting a cancellation decision', 'گھنٹے سے منسوخی کا فیصلہ زیر انتظار')}</p>}
-      <div className="gw-api-actions"><button className="gw-button gw-secondary" onClick={refresh}>{copy('Refresh booking', 'بکنگ تازہ کریں')}</button>{user.role_key === 'CUSTOMER' && <button className="gw-button gw-secondary" onClick={() => onNavigate(`jobs/${booking.job_listing_id}`)}>{PROPOSALS_ENABLED ? copy('View job & proposals', 'کام اور تجاویز دیکھیں') : copy('View job', 'کام دیکھیں')}</button>}</div>
+      <div className="gw-api-actions"><BookingChatButton user={user} booking={booking} onNavigate={onNavigate} /><button className="gw-button gw-secondary" onClick={refresh}>{copy('Refresh booking', 'بکنگ تازہ کریں')}</button>{user.role_key === 'CUSTOMER' && <button className="gw-button gw-secondary" onClick={() => onNavigate(`jobs/${booking.job_listing_id}`)}>{PROPOSALS_ENABLED ? copy('View job & proposals', 'کام اور تجاویز دیکھیں') : copy('View job', 'کام دیکھیں')}</button>}</div>
       <ErrorNotice error={actions.error} onRetry={actions.retry} />
       {actions.loading ? <p role="status">{copy('Loading available actions...', 'اقدامات لوڈ ہو رہے ہیں...')}</p> : actions.data && <div className="gw-api-actions">{actions.data.map((key) => <button key={key} className={`gw-button ${['cancel', 'decline'].includes(key) ? 'gw-danger-outline' : 'gw-primary'}`} onClick={() => { setError(null); setReason(''); setNote(''); setReopen('true'); setDecision('APPROVE'); setAction(key) }}>{labels[key]}</button>)}{!actions.data.length && <p className="gw-api-muted">{copy('No actions are available for this booking.', 'اس بکنگ پر کوئی اقدام دستیاب نہیں۔')}</p>}</div>}
     </section>

@@ -11,6 +11,8 @@
     "test:browser": "node scripts/browser-integration.mjs",
     "test:chat": "node scripts/chat-browser.mjs",
     "test:chat:live": "node scripts/muvlk-browser.mjs",
+    "check:chat:hosted": "node scripts/check-muvlk-hosted.mjs",
+    "test:chat:hosted": "node scripts/muvlk-hosted-browser.mjs",
     "build:muvlk": "node scripts/build-muvlk.mjs",
     "check:backend": "node scripts/check-backend.mjs",
     "test:auth:live": "node scripts/auth-browser.mjs",
