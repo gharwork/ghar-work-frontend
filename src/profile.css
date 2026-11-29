@@ -31,14 +31,14 @@
   position: relative;
   height: 118px;
   background:
-    radial-gradient(120% 140% at 100% 0%, #d9ccff 0%, transparent 55%),
-    radial-gradient(90% 120% at 0% 100%, #ece6ff 0%, transparent 60%),
-    linear-gradient(120deg, var(--gw-lilac), #f6f3ff);
+    radial-gradient(120% 140% at 100% 0%, #d2f9eb 0%, transparent 55%),
+    radial-gradient(90% 120% at 0% 100%, #e9fcf5 0%, transparent 60%),
+    linear-gradient(120deg, var(--gw-lilac), #f4fefa);
 }
 .gw-profile-hero.is-worker .gw-profile-hero-band {
   background:
     radial-gradient(120% 140% at 100% 0%, #c9e8dc 0%, transparent 55%),
-    radial-gradient(90% 120% at 0% 100%, #ece6ff 0%, transparent 60%),
+    radial-gradient(90% 120% at 0% 100%, #e9fcf5 0%, transparent 60%),
     linear-gradient(120deg, var(--gw-lilac), #eef7f3);
 }
 .gw-profile-hero-band span {
@@ -95,7 +95,7 @@
   color: #fff;
   background: linear-gradient(135deg, var(--gw-accent), var(--gw-accent-hover));
   border: 4px solid var(--gw-surface);
-  box-shadow: 0 12px 30px #7152d933;
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--gw-accent) 20%, transparent);
 }
 .gw-profile-hero.is-worker .gw-profile-avatar {
   background: linear-gradient(135deg, var(--gw-green), #2a6a58);
@@ -222,8 +222,8 @@
 }
 .gw-profile-stat:hover {
   transform: translateY(-2px);
-  border-color: #d8cff5;
-  box-shadow: 0 14px 40px #27203710;
+  border-color: #d3f1e6;
+  box-shadow: 0 14px 40px #23342e10;
 }
 .gw-profile-stat-icon {
   width: 36px;
@@ -403,24 +403,24 @@
 /* ---- dark theme -------------------------------------------------------- */
 [data-theme='dark'] .gw-profile-hero-band {
   background:
-    radial-gradient(120% 140% at 100% 0%, #4a3d78 0%, transparent 55%),
-    radial-gradient(90% 120% at 0% 100%, #2c2540 0%, transparent 60%),
-    linear-gradient(120deg, var(--gw-lilac), #232033);
+    radial-gradient(120% 140% at 100% 0%, #437261 0%, transparent 55%),
+    radial-gradient(90% 120% at 0% 100%, #283d35 0%, transparent 60%),
+    linear-gradient(120deg, var(--gw-lilac), #22312b);
 }
 [data-theme='dark'] .gw-profile-hero.is-worker .gw-profile-hero-band {
   background:
     radial-gradient(120% 140% at 100% 0%, #2d5a4c 0%, transparent 55%),
-    radial-gradient(90% 120% at 0% 100%, #2c2540 0%, transparent 60%),
+    radial-gradient(90% 120% at 0% 100%, #283d35 0%, transparent 60%),
     linear-gradient(120deg, var(--gw-lilac), #1f2a27);
 }
 [data-theme='dark'] .gw-profile-hero-band span {
   border-color: #ffffff1a;
 }
 [data-theme='dark'] .gw-profile-avatar {
-  color: #15121f;
+  color: #131e1a;
 }
 [data-theme='dark'] .gw-profile-avatar-check {
-  color: #15121f;
+  color: #131e1a;
 }
 [data-theme='dark'] .gw-profile-chip.ok {
   background: #1f3a32;
@@ -430,7 +430,7 @@
   background: #3b2f18;
 }
 [data-theme='dark'] .gw-profile-stat:hover {
-  border-color: #4a3f6e;
+  border-color: #44695b;
 }
 
 /* ---- responsive -------------------------------------------------------- */

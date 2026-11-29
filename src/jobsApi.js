@@ -36,10 +36,11 @@ export const getBooking = async (id, signal) => (await request(`/bookings/${idPa
 const allowedActions = ['accept', 'decline', 'cancel', 'resolve_cancel_request', 'complete']
 export async function getBookingActions(id, signal) {
   const { data } = await request(`/bookings/${idPath(id)}available-actions/`, { auth: true, signal })
-  if (!Array.isArray(data?.actions) || data.actions.some((action) => !allowedActions.includes(action))) {
+  const actions = Array.isArray(data) ? data : data?.actions
+  if (!Array.isArray(actions) || actions.some((action) => !allowedActions.includes(action))) {
     throw new ApiError('Booking actions are unavailable. Please refresh or contact support.', 502)
   }
-  return data.actions
+  return actions
 }
 export function bookingAction(id, action, body) {
   if (!allowedActions.includes(action)) throw new Error('Unsupported booking action.')

@@ -8,7 +8,7 @@ export class GharworkChat {
     this.config = config; this.conversation = conversation; this.vault = vault; this.update = update
     this.messages = new Map(); this.transfers = new Map(); this.abort = new AbortController()
     this.closed = false; this.retryCount = 0; this.cursor = undefined; this.olderLoaded = false
-    this.base = `bookings/${conversation.bookingId}/`
+    this.base = `${conversation.path || `bookings/${conversation.bookingId}`}/`
   }
   emit(value) { if (!this.closed) this.update(value) }
   setConversation(conversation) {

@@ -19,6 +19,7 @@ const SECTIONS = {
   bookings: lazy(() => import('../bookings/BookingsSection.jsx')),
   jobs: lazy(() => import('../jobs/JobsSection.jsx')),
   categories: lazy(() => import('../categories/CategoriesSection.jsx')),
+  reports: lazy(() => import('../reports/ReportsSection.jsx')),
   audit: lazy(() => import('../audit/AuditSection.jsx')),
 }
 

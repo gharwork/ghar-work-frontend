@@ -1,0 +1,133 @@
+.gw-button {
+  position: relative;
+  overflow: hidden;
+  border-radius: 11px;
+  letter-spacing: 0.015em;
+  font-size: 13px !important;
+}
+
+.gw-primary {
+  background: var(--gw-primary);
+  color: var(--gw-on-primary);
+  box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--gw-primary) 70%, transparent);
+}
+
+.gw-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, #ffffff40 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform 0.7s var(--gw-ease);
+  pointer-events: none;
+}
+
+.gw-primary:hover:not(:disabled) {
+  background: var(--gw-primary-hover);
+  box-shadow: 0 16px 28px -14px color-mix(in srgb, var(--gw-primary) 80%, transparent);
+  transform: translateY(-1px);
+}
+
+.gw-primary:hover:not(:disabled)::after {
+  transform: translateX(120%);
+}
+
+.gw-secondary {
+  background: var(--gw-surface);
+  border-color: var(--gw-border);
+}
+
+.gw-secondary:hover:not(:disabled) {
+  border-color: var(--gw-gold);
+  background: var(--gw-surface);
+  color: var(--gw-accent);
+}
+
+.gw-icon-button:hover:not(:disabled) {
+  color: var(--gw-accent);
+}
+
+.gw-panel,
+.gw-modal,
+.gw-empty {
+  border-radius: var(--gw-radius);
+}
+
+.gw-panel {
+  box-shadow: var(--gw-shadow);
+}
+
+.gw-padded-panel h2,
+.gw-api-section-head h2 {
+  font-family: var(--gw-display);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.gw-modal {
+  border: 1px solid var(--gw-border);
+  box-shadow: var(--gw-shadow-lift);
+}
+
+.gw-modal::backdrop {
+  background: var(--ui-overlay);
+  backdrop-filter: blur(3px);
+}
+
+.gw-shell input:not([type='checkbox'], [type='radio']),
+.gw-shell select,
+.gw-shell textarea,
+.gw-modal input:not([type='checkbox'], [type='radio']),
+.gw-modal select,
+.gw-modal textarea {
+  border-radius: 11px;
+}
+
+.gw-shell input:focus-visible,
+.gw-shell select:focus-visible,
+.gw-shell textarea:focus-visible,
+.gw-modal input:focus-visible,
+.gw-modal select:focus-visible,
+.gw-modal textarea:focus-visible {
+  outline: 2px solid var(--gw-gold);
+  outline-offset: 1px;
+}
+
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--gw-gold);
+  outline-offset: 3px;
+}
+
+.gw-toast {
+  border-radius: 14px;
+  border: 1px solid var(--gw-border);
+  box-shadow: var(--gw-shadow-lift);
+}
+
+.gw-empty-art {
+  color: var(--gw-accent);
+}
+
+.gw-skeleton {
+  background: linear-gradient(
+    100deg,
+    var(--gw-subtle) 30%,
+    color-mix(in srgb, var(--gw-gold) 16%, var(--gw-subtle)) 50%,
+    var(--gw-subtle) 70%
+  );
+  background-size: 220% 100%;
+  animation: lx-shimmer 1.6s linear infinite;
+}
+
+.gw-shell *,
+.gw-modal * {
+  scrollbar-color: color-mix(in srgb, var(--gw-muted) 45%, transparent) transparent;
+}
+
+.gw-shell *::-webkit-scrollbar-thumb,
+.gw-modal *::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--gw-muted) 45%, transparent);
+}

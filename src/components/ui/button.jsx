@@ -5,11 +5,12 @@ import { LoaderCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-semibold whitespace-nowrap transition-colors select-none [&_svg]:size-4',
+  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,transform] duration-200 select-none active:scale-[0.98] [&_svg]:size-4',
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary-hover',
+        default: 'bg-ink text-ink-foreground shadow-card hover:bg-ink-hover',
+        gold: 'bg-solid text-white hover:opacity-90',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-accent',
         outline: 'border bg-card text-foreground hover:bg-secondary',
         ghost: 'text-foreground hover:bg-secondary',

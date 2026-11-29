@@ -3,15 +3,15 @@
    ===================================================================== */
 :root {
   /* Brand */
-  --brand: #6821f7;          /* main violet (matches logo) */
+  --brand: var(--gw-accent);          /* main violet (matches logo) */
   --on-brand: #ffffff;       /* text/graphics on a violet background */
 
   /* Surfaces */
   --page-bg: #ffffff;        /* screen background */
-  --tint: #f2ecff;           /* soft violet card behind illustrations */
+  --tint: #eefdf7;           /* soft violet card behind illustrations */
 
   /* Text */
-  --text: #0e0e12;           /* headings / primary text */
+  --text: #0e1210;           /* headings / primary text */
   --text-muted: #5b5b63;     /* sub text */
   --link: #111114;           /* underlined links */
 
@@ -35,33 +35,33 @@
   color-scheme: dark;
 
   /* Brand — slightly lifted violet reads better on a dark surface */
-  --brand: #8b5cff;
+  --brand: #6eedbe;
   --on-brand: #ffffff;
 
   /* Surfaces */
-  --page-bg: #0f0f16;
-  --tint: #211a33;
+  --page-bg: #101513;
+  --tint: #1d3029;
 
   /* Text */
-  --text: #f3f2f7;
+  --text: #f3f6f5;
   --text-muted: #a2a1ae;
-  --link: #cbb6ff;
+  --link: #bef7e2;
 
   /* Buttons (the "dark" button inverts to light on a dark page) */
-  --btn-dark-bg: #f3f2f7;
-  --btn-dark-text: #14141a;
-  --btn-light-bg: #1d1d27;
-  --btn-light-text: #f3f2f7;
+  --btn-dark-bg: #f3f6f5;
+  --btn-dark-text: #151918;
+  --btn-light-bg: #1e2623;
+  --btn-light-text: #f3f6f5;
 
   /* Carousel dots */
   --dot: #3a3a46;
-  --dot-active: #f3f2f7;
+  --dot-active: #f3f6f5;
 
   /* Dark-only helper surfaces (used by dark.css overrides) */
-  --d-surface: #191922;      /* cards, nav, top/tab bars */
-  --d-surface-2: #20202b;    /* raised / secondary chips */
-  --d-sunken: #121219;       /* threads, sunken panels */
-  --d-border: #2b2b37;
-  --d-hover: #23232f;
+  --d-surface: #1a211e;      /* cards, nav, top/tab bars */
+  --d-surface-2: #212a27;    /* raised / secondary chips */
+  --d-sunken: #131816;       /* threads, sunken panels */
+  --d-border: #2c3632;
+  --d-hover: #242e2a;
 }
 

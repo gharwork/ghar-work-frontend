@@ -28,8 +28,8 @@ async function waitFor(url) {
   throw new Error(`Local server did not start: ${url}\n${logs}`)
 }
 
-export async function startStack() {
-  const output = resolve(`artifacts/admin/run-${Date.now()}`)
+export async function startStack({ seed: seedScript = 'scripts/seed-admin-test.py', folder = 'admin' } = {}) {
+  const output = resolve(`artifacts/${folder}/run-${Date.now()}`)
   await mkdir(output, { recursive: true })
   const env = {
     ...process.env,
@@ -41,7 +41,7 @@ export async function startStack() {
     ADMIN_USERNAME: credentials.username,
     ADMIN_PASSWORD: credentials.password,
   }
-  const seed = start(python, ['scripts/seed-admin-test.py', `${output}/sessions.json`], env)
+  const seed = start(python, [seedScript, `${output}/sessions.json`], env)
   if ((await new Promise((done) => seed.on('exit', done))) !== 0) throw new Error(`Seeding failed\n${logs}`)
   start(python, ['manage.py', 'runserver', '127.0.0.1:5191', '--noreload', '--settings=config.chat_test_settings'], env, resolve('integration/backend'))
   start(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5188', '--strictPort'], env)

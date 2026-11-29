@@ -69,7 +69,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  background: linear-gradient(135deg, #efeaff, #e7dfff);
+  background: linear-gradient(135deg, #ecfdf7, #e3fbf2);
   border-radius: 18px;
   padding: 16px;
 }
@@ -151,7 +151,7 @@
   margin-top: 5px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(104, 33, 247, 0.12);
+  background: rgba(57, 223, 162, 0.12);
   color: var(--brand);
   font-size: 12px;
   font-weight: 700;
@@ -271,7 +271,7 @@
   cursor: pointer;
   font-family: inherit;
   text-align: start;
-  border-bottom: 1px solid #f0eff5;
+  border-bottom: 1px solid #f0f4f3;
 }
 .acct-menu li:last-child .acct-menu-item {
   border-bottom: none;
@@ -305,7 +305,7 @@
 }
 .acct-menu-chev {
   flex: none;
-  color: #c9c7d2;
+  color: #c8d1ce;
 }
 .acct-logout {
   width: 100%;
@@ -369,7 +369,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border: 1px solid #f0eff5;
+  border: 1px solid #f0f4f3;
   border-radius: 14px;
 }
 .acct-pay-brand {
@@ -410,9 +410,9 @@
   justify-content: center;
   gap: 8px;
   padding: 12px;
-  border: 1.5px dashed rgba(104, 33, 247, 0.4);
+  border: 1.5px dashed rgba(57, 223, 162, 0.4);
   border-radius: 14px;
-  background: rgba(104, 33, 247, 0.04);
+  background: rgba(57, 223, 162, 0.04);
   color: var(--brand);
   font-weight: 700;
   font-size: 13.5px;
@@ -545,7 +545,7 @@ html[lang='ur'] .acct-addr-detail {
     gap: 8px;
     flex: none;
     padding: 10px 18px;
-    border: 1.5px solid rgba(104, 33, 247, 0.4);
+    border: 1.5px solid rgba(57, 223, 162, 0.4);
     border-radius: 12px;
     background: #fff;
     color: var(--brand);
@@ -561,7 +561,7 @@ html[lang='ur'] .acct-addr-detail {
     align-items: center;
     justify-content: space-between;
     gap: 24px;
-    background: linear-gradient(120deg, #efeaff, #e7dfff 60%, #ded2ff);
+    background: linear-gradient(120deg, #ecfdf7, #e3fbf2 60%, #d7faed);
     border-radius: 22px;
     padding: 24px 28px;
   }

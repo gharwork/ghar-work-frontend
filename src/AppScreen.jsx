@@ -5,47 +5,31 @@ import { PageHeading, PageSkeleton, useCopy } from './Ui.jsx'
 import Icon from './Icons.jsx'
 import { requestNavigation } from './navigation.js'
 import { useChatWorkspace } from './chatModel.js'
-import { PROPOSALS_ENABLED } from './config.js'
+import {
+  navItems,
+  normalizeTab,
+  selectedSection,
+  workspaceLabel,
+} from './components/layout/navigation.js'
+import { useNewJobCount } from './components/worker/newJobs.js'
 
-const Dashboard = lazy(() => import('./DashboardScreen.jsx'))
 const Profile = lazy(() => import('./ProfilePage.jsx'))
-const PublicWorker = lazy(() =>
-  import('./ProfilePage.jsx').then((module) => ({
-    default: module.PublicWorker,
-  }))
-)
 const Jobs = lazy(() => import('./JobsScreen.jsx'))
-const Proposals = lazy(() => import('./JobsScreen.jsx').then((module) => ({ default: module.MyProposals })))
 const Bookings = lazy(() => import('./ConnectedBookings.jsx'))
 const previewChat = import.meta.env.VITE_CHAT_MODE === 'preview'
 const Messages = lazy(() => previewChat ? import('./ChatScreen.jsx') : import('./LiveChatScreen.jsx'))
-const WorkerHome = lazy(() =>
-  import('./WorkerScreens.jsx').then((module) => ({
-    default: module.WorkerHome,
-  }))
-)
-const WorkerServices = lazy(() =>
-  import('./WorkerScreens.jsx').then((module) => ({
-    default: module.WorkerServices,
-  }))
-)
 const WorkerVerification = lazy(() =>
   import('./WorkerScreens.jsx').then((module) => ({
     default: module.WorkerVerification,
   }))
 )
-const normalizeTab = (value, role) => {
-  if (/^messages(?:\/[1-9]\d*)?$/.test(value)) return ['CUSTOMER', 'WORKER'].includes(role) ? value : 'home'
-  if (/^jobs(?:\/(?:[1-9]\d*|new(?:\/[1-9]\d*)?))?$/.test(value)) return ['CUSTOMER', 'WORKER', 'ADMIN'].includes(role) ? value : 'home'
-  if (/^bookings(?:\/[1-9]\d*)?$/.test(value)) return role ? value : 'home'
-  if (value === 'proposals') return PROPOSALS_ENABLED && role === 'WORKER' ? value : 'home'
-  if (['services', 'verification', 'contact'].includes(value))
-    return role === 'WORKER' ? value : 'home'
-  return ['home', 'account', 'settings'].includes(value) ||
-    /^worker\/[1-9]\d*$/.test(value)
-    ? value
-    : 'home'
-}
+const CustomerHome = lazy(() => import('./components/market/CustomerHome.jsx'))
+const CategoryPage = lazy(() => import('./components/market/CategoryPage.jsx'))
+const WorkerProfilePage = lazy(() => import('./components/market/WorkerProfilePage.jsx'))
+const WorkerDashboard = lazy(() => import('./components/worker/WorkerDashboard.jsx'))
+const MyServicesPage = lazy(() => import('./components/worker/MyServicesPage.jsx'))
+const JobMarketPage = lazy(() => import('./components/worker/JobMarketPage.jsx'))
+const JobMarketDetail = lazy(() => import('./components/worker/JobMarketDetail.jsx'))
 
 export default function AppScreen({
   user,
@@ -72,7 +56,8 @@ export default function AppScreen({
   const rollback = useRef(null)
   const worker = user?.role_key === 'WORKER'
   const chat = useChatWorkspace(user, previewChat)
-  const selectedTab = tab === 'contact' ? 'account' : tab.split('/')[0]
+  const selectedTab = selectedSection(tab)
+  const newJobs = useNewJobCount(user)
   const name =
     [
       profile?.first_name ?? user?.first_name,
@@ -81,48 +66,12 @@ export default function AppScreen({
       .filter(Boolean)
       .join(' ') ||
     copy(user ? 'My account' : 'Guest', user ? 'میرا اکاؤنٹ' : 'مہمان')
-  const items = [
-    { key: 'home', label: copy('Overview', 'جائزہ'), icon: 'home' },
-    ...(user ? [
-      { key: 'jobs', label: worker ? copy('Find jobs', 'کام تلاش کریں') : user.role_key === 'ADMIN' ? copy('All jobs', 'تمام کام') : copy('My jobs', 'میرے کام'), icon: 'tool' },
-      { key: 'bookings', label: copy('Bookings', 'بکنگ'), icon: 'calendar' },
-      ...(['CUSTOMER', 'WORKER'].includes(user.role_key) ? [{ key: 'messages', label: copy('Messages', 'پیغامات'), icon: 'chat' }] : []),
-      ...(PROPOSALS_ENABLED && worker ? [{ key: 'proposals', label: copy('Proposals', 'تجاویز'), icon: 'bookmark' }] : []),
-    ] : []),
-    ...(worker
-      ? [
-          {
-            key: 'services',
-            label: copy('Services & pricing', 'سروسز اور قیمت'),
-            mobileLabel: copy('Services', 'سروسز'),
-            icon: 'tool',
-          },
-        ]
-      : []),
-    {
-      key: 'account',
-      label: worker
-        ? copy('My profile', 'میرا پروفائل')
-        : copy('My account', 'میرا اکاؤنٹ'),
-      mobileLabel: worker ? copy('Profile', 'پروفائل') : undefined,
-      icon: 'user',
-    },
-    ...(worker
-      ? [
-          {
-            key: 'verification',
-            label: copy('Verification', 'تصدیق'),
-            icon: 'shield',
-          },
-        ]
-      : []),
-    { key: 'settings', label: copy('Settings', 'ترتیبات'), icon: 'settings' },
-  ]
+  const items = navItems(user, copy, { jobs: newJobs })
   const title =
     (tab === 'contact'
       ? copy('Contact details', 'رابطے کی تفصیلات')
       : items.find((item) => item.key === selectedTab)?.label) ||
-    copy('Worker profile', 'ورکر پروفائل')
+    copy('GharWork', 'گھر ورک')
   const commitTab = useCallback(
     (next, replace = false, position = historyPosition.current) => {
       const target = normalizeTab(next, user?.role_key)
@@ -207,6 +156,7 @@ export default function AppScreen({
     >
       <Icon name={item.icon} />
       <span>{item.label}</span>
+      {item.badge > 0 && <b>{item.badge > 99 ? '99+' : item.badge}</b>}
     </button>
   )
   return (
@@ -238,9 +188,7 @@ export default function AppScreen({
           </span>
         </button>
         <div className="gw-api-sidebar-label">
-          {worker
-            ? copy('WORKER WORKSPACE', 'ورکر کی ورک اسپیس')
-            : copy('YOUR WORKSPACE', 'آپ کی ورک اسپیس')}
+          {workspaceLabel(user, copy)}
         </div>
         <nav
           className="gw-api-sidebar-nav"
@@ -254,14 +202,14 @@ export default function AppScreen({
             {copy('Your account. Connected.', 'آپ کا اکاؤنٹ۔ منسلک۔')}
           </strong>
           <p>
-            {PROPOSALS_ENABLED
+            {worker
               ? copy(
-                  'Your jobs, proposals and bookings, all in one place.',
-                  'آپ کے کام، تجاویز اور بکنگ ایک ہی جگہ۔'
+                  'Your services, customer jobs and chats, all in one place.',
+                  'آپ کی سروسز، کسٹمر کے کام اور چیٹ ایک ہی جگہ۔'
                 )
               : copy(
-                  'Your jobs and bookings, all in one place.',
-                  'آپ کے کام اور بکنگ ایک ہی جگہ۔'
+                  'Find professionals, post jobs and chat, all in one place.',
+                  'ماہرین تلاش کریں، کام پوسٹ کریں اور چیٹ کریں، سب ایک جگہ۔'
                 )}
           </p>
           <span className="gw-api-badge">
@@ -334,28 +282,19 @@ export default function AppScreen({
           <div className="gw-page-enter" key={tab}>
             <Suspense fallback={<PageSkeleton />}>
               {tab === 'home' && !worker && (
-                <Dashboard
-                  user={user}
+                <CustomerHome
                   profile={profile}
-                  onAccount={() => (user ? navigate('account') : onSignIn())}
-                  onPost={(id) => user?.role_key === 'CUSTOMER' ? navigate(id ? `jobs/new/${id}` : 'jobs/new') : user ? navigate('jobs') : onSignIn()}
+                  onNavigate={(next) => (user ? navigate(next) : onSignIn())}
                 />
               )}
               {tab === 'home' && worker && (
-                <WorkerHome
-                  user={user}
-                  profile={profile}
-                  onNavigate={navigate}
-                />
+                <WorkerDashboard profile={profile} newJobs={newJobs} onNavigate={navigate} />
+              )}
+              {tab.startsWith('browse/') && (
+                <CategoryPage categoryId={tab.split('/')[1]} profile={profile} onNavigate={navigate} />
               )}
               {tab === 'services' && worker && (
-                <WorkerServices
-                  user={user}
-                  profile={profile}
-                  onProfile={onProfile}
-                  onNavigate={navigate}
-                  onMissing={onDeleted}
-                />
+                <MyServicesPage profile={profile} onNavigate={navigate} />
               )}
               {tab === 'verification' && worker && (
                 <WorkerVerification
@@ -377,14 +316,19 @@ export default function AppScreen({
                   focusPhone={tab === 'contact'}
                 />
               )}
-              {selectedTab === 'jobs' && user && <Jobs user={user} profile={profile} onProfile={onProfile} onNavigate={navigate} id={/^jobs\/[1-9]\d*$/.test(tab) ? tab.split('/')[1] : undefined} create={tab.startsWith('jobs/new')} categoryId={tab.split('/')[2]} />}
-              {PROPOSALS_ENABLED && tab === 'proposals' && worker && <Proposals />}
+              {tab === 'jobs' && worker && <JobMarketPage user={user} profile={profile} onNavigate={navigate} />}
+              {selectedTab === 'jobs' && worker && tab !== 'jobs' && (
+                <JobMarketDetail id={tab.split('/')[1]} profile={profile} onNavigate={navigate} />
+              )}
+              {selectedTab === 'jobs' && user && !worker && <Jobs user={user} profile={profile} onProfile={onProfile} onNavigate={navigate} id={/^jobs\/[1-9]\d*$/.test(tab) ? tab.split('/')[1] : undefined} create={tab.startsWith('jobs/new')} categoryId={tab.split('/')[2]} />}
               {selectedTab === 'messages' && ['CUSTOMER', 'WORKER'].includes(user?.role_key) && <Messages user={user} profile={profile} bookingId={tab.split('/')[1]} onNavigate={navigate} {...chat} />}
               {selectedTab === 'bookings' && user && <Bookings user={user} onProfile={onProfile} onNavigate={navigate} id={tab.split('/')[1]} />}
               {tab.startsWith('worker/') && (
-                <PublicWorker
+                <WorkerProfilePage
                   id={tab.split('/')[1]}
-                  onBack={() => navigate('home')}
+                  user={user}
+                  onNavigate={navigate}
+                  onBack={() => (history.state?.gwPosition > 0 ? history.back() : navigate('home'))}
                 />
               )}
               {tab === 'settings' && (

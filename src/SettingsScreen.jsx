@@ -127,7 +127,7 @@ function CheckIc() {
 function Mastercard() {
   return (
     <svg viewBox="0 0 36 24" width="34" height="22" aria-hidden="true">
-      <rect width="36" height="24" rx="4" fill="#f7f7fb" />
+      <rect width="36" height="24" rx="4" fill="#f7fbf9" />
       <circle cx="15" cy="12" r="6.5" fill="#eb001b" />
       <circle cx="21" cy="12" r="6.5" fill="#f79e1b" fillOpacity="0.9" />
     </svg>

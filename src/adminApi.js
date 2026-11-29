@@ -59,4 +59,8 @@ export const createCategory = (service_name) => mutate('/admin/categories/', { s
 export const updateCategory = (id, changes) =>
   mutate(recordPath('/admin/categories/', id), changes, 'PATCH')
 
+export const listChatReports = (params, signal) => list('/admin/chat-reports/', params, signal)
+export const resolveChatReport = (id, resolved) =>
+  mutate(recordPath('/admin/chat-reports/', id, 'resolve/'), { resolved })
+
 export const listAuditLogs = (params, signal) => list('/admin/audit-logs/', params, signal)

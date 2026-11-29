@@ -19,6 +19,8 @@
     "prepare:backend-tests": "node scripts/prepare-backend-tests.mjs",
     "test:admin": "node scripts/admin-browser.mjs",
     "admin:demo": "node scripts/admin-demo.mjs",
+    "market:demo": "node scripts/prepare-backend-tests.mjs && node scripts/market-demo.mjs",
+    "test:market": "node scripts/market-browser.mjs",
     "admin:live": "node scripts/admin-live.mjs"
   },
   "dependencies": {

@@ -19,6 +19,11 @@ import './signin.css'
 import './signin-methods.css'
 import './roles.css'
 import './shadcn.css'
+import './styles/luxe/tokens.css'
+import './styles/luxe/shell.css'
+import './styles/luxe/controls.css'
+import './styles/luxe/motion.css'
+import './styles/luxe/effects.css'
 
 const AdminPortal = lazy(() => import('./AdminPortal.jsx'))
 const isAdminRoute = location.pathname.replace(/\/+$/, '') === '/admin'

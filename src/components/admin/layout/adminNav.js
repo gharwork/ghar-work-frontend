@@ -2,6 +2,7 @@ import {
   BadgeCheck,
   Briefcase,
   CalendarCheck,
+  Flag,
   LayoutDashboard,
   ScrollText,
   Tags,
@@ -42,6 +43,7 @@ export const NAV_GROUPS = [
       },
       { key: 'jobs', icon: Briefcase, label: ['Job listings', 'کام کی فہرست'] },
       { key: 'categories', icon: Tags, label: ['Categories', 'زمرے'] },
+      { key: 'reports', icon: Flag, label: ['Chat reports', 'چیٹ رپورٹس'] },
     ],
   },
   {

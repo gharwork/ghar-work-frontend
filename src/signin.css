@@ -6,8 +6,8 @@
   border-radius: 26px;
   background: var(--gw-surface);
   box-shadow:
-    0 1px 2px #1a132e0a,
-    0 24px 60px -24px #1a132e33;
+    0 1px 2px #162b230a,
+    0 24px 60px -24px #162b2333;
   animation: gw-page-enter 0.5s var(--gw-ease) 0.08s both;
 }
 .gw-signin-head {

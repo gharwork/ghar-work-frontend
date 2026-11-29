@@ -1,0 +1,132 @@
+@keyframes lx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lx-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lx-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+@keyframes lx-sheen {
+  from {
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  to {
+    transform: translateX(230%) skewX(-18deg);
+  }
+}
+
+@keyframes lx-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.lx-rise {
+  animation: lx-rise 0.6s var(--gw-ease) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+.lx-fade {
+  animation: lx-fade 0.5s ease both;
+}
+
+.lx-lift {
+  transition:
+    transform 0.35s var(--gw-ease),
+    box-shadow 0.35s var(--gw-ease),
+    border-color 0.25s ease;
+}
+
+.lx-lift:hover,
+.lx-lift:focus-visible {
+  transform: translateY(-4px);
+  box-shadow: var(--gw-shadow-lift);
+  border-color: var(--gw-gold);
+}
+
+.lx-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.lx-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, #ffffff2e, transparent);
+  transform: translateX(-130%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.lx-sheen:hover::after {
+  animation: lx-sheen 0.9s var(--gw-ease);
+}
+
+.lx-hairline {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gw-gold), transparent);
+}
+
+.lx-grain {
+  background-image:
+    radial-gradient(90% 70% at 85% 0%, var(--gw-gold-soft), transparent 60%),
+    radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--gw-gold) 10%, transparent), transparent 60%);
+}
+
+.lx-zoom img {
+  transition: transform 0.9s var(--gw-ease);
+}
+
+.lx-zoom:hover img {
+  transform: scale(1.06);
+}
+
+.lx-float {
+  animation: lx-float 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lx-rise,
+  .lx-fade,
+  .lx-float,
+  .gw-page-enter,
+  .gw-skeleton {
+    animation: none !important;
+  }
+
+  .lx-lift,
+  .lx-zoom img,
+  .gw-primary::after {
+    transition: none !important;
+  }
+
+  .lx-lift:hover {
+    transform: none;
+  }
+}
