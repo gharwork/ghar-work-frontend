@@ -302,3 +302,5 @@ not validate this new API integration.
   test fonts are under ignored `artifacts/ui/`, not in the shipped application.
 - Backend develop source is unchanged, and no main-branch merge or deployment
   is part of this frontend-only work.
+
+Local marketplace demo with an isolated database: `npm run market:demo`. Browser test: `npm run test:market`.
