@@ -2463,6 +2463,13 @@ body:has(.gw-messages-shell) { overflow: hidden; }
 #root[data-short-chat] .msg-quick-actions { padding-bottom: 3px; }
 #root[data-short-chat] .msg-quick-actions button { padding-block: 3px; }
 #root[data-short-chat] .gw-messages-shell:has(.has-thread) .gw-topbar { display: none; }
+.msg-locate-button, .msg-pin-selected { display: flex; align-items: center; gap: 12px; text-align: start; }
+.msg-locate-button { padding: 14px; border: 1px solid var(--gw-border); border-radius: 10px; background: var(--gw-lilac); color: var(--gw-accent); font: inherit; font-weight: 650; }
+.msg-pin-selected { flex-wrap: wrap; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.msg-pin-selected button, .msg-open-map { font: inherit; font-weight: 650; color: var(--gw-accent); }
+.msg-pin-selected button { border: 0; background: none; }
+.msg-open-map { display: inline-flex; gap: 8px; align-items: center; margin-top: 6px; text-decoration: underline; }
+.msg-bubble-location > svg { vertical-align: middle; margin-inline-end: 6px; }
 @media (min-width: 761px) and (max-width: 1000px) {
   .gw-messages-shell .msg-workbench, .gw-messages-shell .msg-workbench.has-details {
     grid-template-columns: minmax(155px, 30%) minmax(0, 1fr);

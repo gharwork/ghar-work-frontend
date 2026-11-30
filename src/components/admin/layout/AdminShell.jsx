@@ -1,14 +1,14 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { WifiOff } from 'lucide-react'
+import { Menu, WifiOff } from 'lucide-react'
 import { useRemote } from '@/ApiUi.jsx'
 import { getStats } from '@/adminApi.js'
 import { useCopy } from '@/Ui.jsx'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { fullName } from '../shared/format.js'
-import AdminHeader from './AdminHeader.jsx'
+import WorkspaceSettings from '@/WorkspaceSettings.jsx'
 import AdminSidebar from './AdminSidebar.jsx'
-import { NAV_ITEMS, resolveSection } from './adminNav.js'
+import { resolveSection } from './adminNav.js'
 
 const SECTIONS = {
   settings: lazy(() => import('../settings/ThemeSettings.jsx')),
@@ -55,7 +55,6 @@ export default function AdminShell({ user, section, onNavigate, onLogout, signin
   const stats = useRemote(getStats)
   const active = resolveSection(section)
   const Section = SECTIONS[active]
-  const title = copy(...NAV_ITEMS.find((item) => item.key === active).label)
   const sidebar = (
     <AdminSidebar
       section={active}
@@ -81,12 +80,8 @@ export default function AdminShell({ user, section, onNavigate, onLogout, signin
         </DialogContent>
       </Dialog>
       <div className="flex min-w-0 flex-1 flex-col">
-        <AdminHeader
-          title={title}
-          signingOut={signingOut}
-          onLogout={onLogout}
-          onMenu={() => setMenuOpen(true)}
-        />
+        <button className="mx-4 mt-3 inline-flex w-fit items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-semibold lg:hidden"
+          aria-label={copy('Open admin menu', 'ایڈمن مینو کھولیں')} onClick={() => setMenuOpen(true)}><Menu size={17} />{copy('Menu', 'مینو')}</button>
         {!online && (
           <p role="status" className="flex items-center gap-2 bg-warning-soft px-4 py-2 text-sm font-semibold text-warning lg:px-8">
             <WifiOff className="size-4" aria-hidden="true" />
@@ -103,6 +98,7 @@ export default function AdminShell({ user, section, onNavigate, onLogout, signin
               onNavigate={onNavigate}
               onChanged={stats.retry}
             />
+            {active === 'settings' && <WorkspaceSettings embedded user={user} onSession={onLogout} signingOut={signingOut} />}
           </Suspense>
         </main>
       </div>

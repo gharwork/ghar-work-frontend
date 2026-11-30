@@ -13,6 +13,7 @@ export async function chatBootstrap(signal) {
     conversations.push(...result.conversations)
     after = result.next
   } while (after)
+  conversations.sort((a, b) => (Date.parse(b.lastActivity) || 0) - (Date.parse(a.lastActivity) || 0))
   return { ...result, conversations }
 }
 export function deviceScope(config, savedId) {
@@ -27,12 +28,21 @@ export function deviceScope(config, savedId) {
 }
 
 // This is a GharWork payload inside documented SDK text, not a Muvlk endpoint.
-export const encodeMessage = ({ text, reply }) => JSON.stringify({ kind: 'gharwork-text', version: 1, text, reply: reply || null })
+export const encodeMessage = ({ text, reply, type, point }) => JSON.stringify({ kind: 'gharwork-text', version: 1, text, reply: reply || null,
+  ...(type === 'location' && { type, point }) })
 export function decodeMessage(text) {
   try {
     const value = JSON.parse(text)
     if (value.kind === 'gharwork-text' && value.version === 1 && typeof value.text === 'string' &&
-      (value.reply === null || typeof value.reply === 'string')) return { text: value.text, reply: value.reply }
+      (value.reply === null || typeof value.reply === 'string')) {
+      const result = { text: value.text, reply: value.reply }
+      if (value.type === 'location') {
+        result.type = 'location'
+        if (Number.isFinite(value.point?.lat) && Math.abs(value.point.lat) <= 90 &&
+            Number.isFinite(value.point?.lng) && Math.abs(value.point.lng) <= 180) result.point = { lat: value.point.lat, lng: value.point.lng }
+      }
+      return result
+    }
   } catch { /* Plain SDK text remains readable. */ }
   return { text }
 }

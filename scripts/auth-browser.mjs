@@ -139,6 +139,7 @@ try {
       await page.reload()
       const saved = await details(page, worker)
       const id = (await account(page)).id
+      await page.goto(base + '/#settings')
       await button(page, 'Sign out').click()
       await page.evaluate(() => { for (const key of Object.keys(localStorage)) if (key.startsWith('gw_profile_')) localStorage.removeItem(key) })
       await google(page, worker); await home(page, worker)

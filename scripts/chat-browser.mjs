@@ -441,8 +441,10 @@ try {
       })
       await button(mobile.page, 'Close dialog').click()
       await button(mobile.page, 'Back to chats').click()
-      await button(mobile.page, 'Change theme').click()
-      await button(mobile.page, 'اردو').click()
+      await mobile.page.evaluate(() => { location.hash = 'settings' })
+      await mobile.page.getByRole('radio', { name: 'Dark', exact: true }).check()
+      await mobile.page.getByLabel('Language', { exact: true }).selectOption('ur')
+      await mobile.page.evaluate(() => { location.hash = 'messages' })
       await mobile.page.locator('.msg-conversation').first().click()
       assert.equal(await mobile.page.locator('html').getAttribute('lang'), 'ur')
       assert.equal(

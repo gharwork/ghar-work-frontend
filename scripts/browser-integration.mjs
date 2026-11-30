@@ -211,13 +211,17 @@ try {
   })
   await check('Unsaved profile edits guard navigation and Urdu dark layouts fit mobile', async () => {
     const { page, state } = await fixture({ user: userFor(), profile: profileFor(), hash: '#account' }); await button(page, 'Edit profile').click(); await page.getByLabel('First name').fill('Edited'); await nav(page, 'Overview'); await shown(page.getByRole('dialog', { name: 'Discard unsaved changes?' })); await button(page, 'Keep editing').click(); assert.equal(await page.getByLabel('First name').inputValue(), 'Edited')
-    await nav(page, 'Overview'); await button(page, 'Discard changes').click(); await shown(page.getByRole('heading', { name: 'Welcome home, Ali.' })); await button(page, 'Change theme').click(); await button(page, 'اردو').click(); await page.setViewportSize({ width: 320, height: 1000 }); await pause(120)
+    await nav(page, 'Overview'); await button(page, 'Discard changes').click(); await shown(page.getByRole('heading', { name: 'Welcome home, Ali.' }))
+    await page.goto(base + '/#settings')
+    await page.getByRole('radio', { name: 'Dark', exact: true }).check()
+    await page.getByLabel('Language', { exact: true }).selectOption('ur')
+    await page.goto(base + '/#home'); await page.setViewportSize({ width: 320, height: 1000 }); await pause(120)
     assert.equal(await page.locator('html').getAttribute('lang'), 'ur'); assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark'); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false); assert.deepEqual(state.unexpected, [])
     await page.screenshot({ path: 'artifacts/ui/integration-urdu-mobile.png', fullPage: true })
   })
   await check('Cross-tab sign-out removes the other tab account screen', async () => {
     const { page, context } = await fixture({ user: userFor(), profile: profileFor() }); await shown(page.getByRole('heading', { name: 'Welcome home, Ali.' })); const other = await context.newPage(); await other.goto(base); await shown(other.getByRole('heading', { name: 'Welcome home, Ali.' }))
-    await button(page, 'Sign out').click(); await shown(other.getByRole('button', { name: /Sign in with phone/ })); assert.equal(await other.evaluate(() => localStorage.getItem('gw_refresh')), null)
+    await page.goto(base + '/#settings'); await button(page, 'Sign out').click(); await shown(other.getByRole('button', { name: /Sign in with phone/ })); assert.equal(await other.evaluate(() => localStorage.getItem('gw_refresh')), null)
   })
   await check('No uncaught browser errors', async () => assert.deepEqual(browserErrors, []))
 } finally {

@@ -245,6 +245,7 @@ try {
       body: JSON.stringify({ decision: 'APPROVE', updated_at: job.updated_at }),
     })
     assert.equal(review.status, 200)
+    await studio.goto(base + '/#settings')
     await studio.getByRole('button', { name: /^Job alerts/ }).click()
     const alert = dialog(studio).getByRole('button', { name: /Test nearby plumbing request/ })
     await alert.click()

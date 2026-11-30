@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { ArrowLeft, Clock3, MapPin, MessagesSquare } from 'lucide-react'
 import * as jobs from './jobsApi.js'
 import { BookingLocationPanel } from './BookingLocation.jsx'
 import { PROPOSALS_ENABLED } from './config.js'
@@ -14,7 +15,7 @@ export default function ConnectedBookings({ user, id, onNavigate, onProfile }) {
 function BookingChatButton({ user, booking, onNavigate }) {
   const copy = useCopy()
   if (!['CUSTOMER', 'WORKER'].includes(user.role_key) || !['IN_PROGRESS', 'CANCEL_REQUESTED', 'DONE', 'CANCELLED'].includes(booking.status)) return null
-  return <button className="gw-button gw-secondary" onClick={() => onNavigate(`messages/${booking.id}`)}>{copy('Open messages', 'پیغامات کھولیں')}</button>
+  return <button className="gw-button gw-secondary" onClick={() => onNavigate(`messages/${booking.id}`)}><MessagesSquare size={16} aria-hidden="true" />{copy('Open messages', 'پیغامات کھولیں')}</button>
 }
 function BookingList({ user, onNavigate }) {
   const copy = useCopy()
@@ -85,16 +86,34 @@ function BookingDetail({ id, user, onNavigate, onProfile }) {
     : action === 'resolve_cancel_request' ? copy('Approve to release this worker and reopen the job, or reject to continue the work.', 'منظور کرنے سے کام دوبارہ کھلے گا۔ مسترد کرنے سے کام جاری رہے گا۔')
     : user.role_key === 'WORKER' ? copy('Your request needs a customer or admin decision. The booking stays active until resolved.', 'آپ کی درخواست پر کسٹمر یا منتظم کا فیصلہ ضروری ہے۔')
     : copy('Choose whether to find a different worker or cancel the entire job.', 'دوسرا ورکر تلاش کریں یا پورا کام منسوخ کریں۔')
-  return <><PageHeading eyebrow={`BOOKING #${booking.id}`} title={copy('Booking details', 'بکنگ کی تفصیل')} description={booking.formatted_address}><button className="gw-button gw-secondary" onClick={() => onNavigate('bookings')}>{copy('Back to bookings', 'بکنگ پر واپس جائیں')}</button></PageHeading>
-    {booking.status === 'IN_PROGRESS' && ['WORKER', 'CUSTOMER'].includes(user.role_key) && <BookingLocationPanel key={booking.id} booking={booking} worker={user.role_key === 'WORKER'} />}
-    <section className="gw-panel gw-padded-panel gw-api-stack"><div className="gw-api-section-head"><StatusBadge status={booking.status} /><strong className="gw-job-price">{money(booking.price_snapshot)}</strong></div>
-      <dl className="gw-profile-details"><div><dt>{copy('Customer', 'کسٹمر')}</dt><dd>{fullName(booking.customer_profile)}</dd></div><div><dt>{copy('Worker', 'ورکر')}</dt><dd>{fullName(booking.worker_profile)}</dd></div><div><dt>{copy('Job listing', 'کام')}</dt><dd>#{booking.job_listing_id}</dd></div><div><dt>{copy('Confirmed', 'تصدیق')}</dt><dd>{dateTime(booking.confirmed_at)}</dd></div><div><dt>{copy('Completed', 'مکمل')}</dt><dd>{dateTime(booking.completed_at)} {booking.completed_by && `(${booking.completed_by})`}</dd></div></dl>
+  return <><div className="gw-hire-page">
+    <button className="gw-hire-back" onClick={() => onNavigate('bookings')}><ArrowLeft size={16} />{copy('Back to bookings', 'بکنگ پر واپس جائیں')}</button>
+    <header className="gw-hire-heading"><h1>{copy('Booking details', 'بکنگ کی تفصیل')}</h1><span>#{booking.id}</span></header>
+    <div className="gw-hire-columns">
+    <section className="gw-panel gw-padded-panel gw-api-stack gw-hire-summary">
+      <div className="gw-api-section-head"><div><span className="gw-hire-label">{copy('Agreed price', 'طے شدہ قیمت')}</span><strong className="gw-job-price">{money(booking.price_snapshot)}</strong></div><StatusBadge status={booking.status} /></div>
+      {booking.formatted_address && <p className="gw-hire-address"><MapPin size={17} />{booking.formatted_address}</p>}
+      <dl className="gw-hire-facts">
+        <div><dt>{copy('Customer', 'کسٹمر')}</dt><dd>{fullName(booking.customer_profile)}</dd></div>
+        <div><dt>{copy('Worker', 'ورکر')}</dt><dd>{fullName(booking.worker_profile)}</dd></div>
+        <div><dt>{copy('Job listing', 'کام')}</dt><dd>#{booking.job_listing_id}</dd></div>
+        {booking.confirmed_at && <div><dt>{copy('Confirmed', 'تصدیق')}</dt><dd>{dateTime(booking.confirmed_at)}</dd></div>}
+        {booking.completed_at && <div><dt>{copy('Completed', 'مکمل')}</dt><dd>{dateTime(booking.completed_at)} {booking.completed_by && `(${booking.completed_by})`}</dd></div>}
+      </dl>
       {booking.waiting_hours != null && <p className="gw-job-waiting">{Number(booking.waiting_hours).toFixed(1)} {copy('hours awaiting a cancellation decision', 'گھنٹے سے منسوخی کا فیصلہ زیر انتظار')}</p>}
       <div className="gw-api-actions"><BookingChatButton user={user} booking={booking} onNavigate={onNavigate} /><button className="gw-button gw-secondary" onClick={refresh}>{copy('Refresh booking', 'بکنگ تازہ کریں')}</button>{user.role_key === 'CUSTOMER' && <button className="gw-button gw-secondary" onClick={() => onNavigate(`jobs/${booking.job_listing_id}`)}>{PROPOSALS_ENABLED ? copy('View job & proposals', 'کام اور تجاویز دیکھیں') : copy('View job', 'کام دیکھیں')}</button>}</div>
       <ErrorNotice error={actions.error} onRetry={actions.retry} />
       {actions.loading ? <p role="status">{copy('Loading available actions...', 'اقدامات لوڈ ہو رہے ہیں...')}</p> : actions.data && <div className="gw-api-actions">{actions.data.map((key) => <button key={key} className={`gw-button ${['cancel', 'decline'].includes(key) ? 'gw-danger-outline' : 'gw-primary'}`} onClick={() => { setError(null); setReason(''); setNote(''); setReopen('true'); setDecision('APPROVE'); setAction(key) }}>{labels[key]}</button>)}{!actions.data.length && <p className="gw-api-muted">{copy('No actions are available for this booking.', 'اس بکنگ پر کوئی اقدام دستیاب نہیں۔')}</p>}</div>}
     </section>
-    <section className="gw-panel gw-padded-panel"><h2>{copy('Status history', 'حالت کی تاریخ')}</h2><ol className="gw-booking-timeline">{(booking.status_events || []).map((event) => <li key={event.id}><div>{event.from_status && <><StatusBadge status={event.from_status} /><span aria-hidden="true"> &rarr; </span></>}<StatusBadge status={event.to_status} /></div><time dateTime={event.created_at}>{dateTime(event.created_at)}</time>{event.note && <p>{event.note}</p>}</li>)}</ol>{!booking.status_events?.length && <p>{copy('No status history available.', 'حالت کی تاریخ دستیاب نہیں۔')}</p>}</section>
+    <div className="gw-hire-aside">
+      {booking.status === 'IN_PROGRESS' && ['WORKER', 'CUSTOMER'].includes(user.role_key) && <BookingLocationPanel key={booking.id} booking={booking} worker={user.role_key === 'WORKER'} />}
+      <section className="gw-panel gw-padded-panel"><h2><Clock3 size={19} />{copy('Status history', 'حالت کی تاریخ')}</h2>
+        <ol className="gw-booking-timeline">{(booking.status_events || []).map((event) => <li key={event.id}>
+          <div>{event.from_status && <><StatusBadge status={event.from_status} /><span aria-hidden="true"> &rarr; </span></>}<StatusBadge status={event.to_status} /></div>
+          <time dateTime={event.created_at}>{dateTime(event.created_at)}</time>{event.note && <p>{event.note}</p>}
+        </li>)}</ol>{!booking.status_events?.length && <p>{copy('No status history available.', 'حالت کی تاریخ دستیاب نہیں۔')}</p>}
+      </section>
+    </div></div></div>
     {action && <Modal title={labels[action]} onClose={() => { if (!busy) setAction(null) }}><form className="gw-padded-panel gw-api-form" onSubmit={execute}><p>{explanation}</p>
       {action === 'cancel' && <><Field label={copy('Reason', 'وجہ')} multiline rows={3} required={user.role_key === 'WORKER'} value={reason} disabled={busy} onChange={(event) => setReason(event.target.value)} />{user.role_key === 'CUSTOMER' && <fieldset className="gw-booking-options" disabled={busy}><legend>{copy('What happens to the job?', 'کام کے ساتھ کیا ہوگا؟')}</legend><label><input type="radio" name="reopen_listing" value="true" checked={reopen === 'true'} onChange={(event) => setReopen(event.target.value)} />{copy('Find another worker - reopen the job', 'دوسرا ورکر تلاش کریں - کام دوبارہ کھولیں')}</label><label><input type="radio" name="reopen_listing" value="false" checked={reopen === 'false'} onChange={(event) => setReopen(event.target.value)} />{copy('Cancel the entire job - counts as a cancelled job', 'پورا کام منسوخ کریں - منسوخ کام میں شمار')}</label></fieldset>}</>}
       {action === 'resolve_cancel_request' && <label className="gw-field"><span>{copy('Decision', 'فیصلہ')}</span><select value={decision} disabled={busy} onChange={(event) => setDecision(event.target.value)}><option value="APPROVE">{copy('Approve cancellation & reopen job', 'منسوخی منظور اور کام دوبارہ کھولیں')}</option><option value="REJECT">{copy('Reject cancellation & continue work', 'منسوخی مسترد اور کام جاری رکھیں')}</option></select></label>}

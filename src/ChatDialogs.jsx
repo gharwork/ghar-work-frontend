@@ -252,25 +252,50 @@ export function ScheduleDialog({ onClose, onSubmit }) {
   )
 }
 
-export function LocationDialog({ onClose, onSubmit }) {
+export function LocationDialog({ onClose, onSubmit, disabled = false }) {
   const copy = useCopy()
   const [address, setAddress] = useState('')
+  const [point, setPoint] = useState(null)
+  const [locating, setLocating] = useState(false)
+  const [feedback, setFeedback] = useState('')
+  const [sending, setSending] = useState(false)
+  const locate = () => {
+    if (!navigator.geolocation) {
+      setFeedback(copy('Location is unavailable. Enter an address below.', 'مقام دستیاب نہیں۔ نیچے پتہ لکھیں۔'))
+      return
+    }
+    setLocating(true); setFeedback('')
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      setPoint({ lat: Number(coords.latitude.toFixed(6)), lng: Number(coords.longitude.toFixed(6)) })
+      setLocating(false)
+    }, error => {
+      setLocating(false)
+      setFeedback(error.code === 1
+        ? copy('Location permission is off. You can still send an address.', 'مقام کی اجازت بند ہے۔ آپ پتہ لکھ کر بھیج سکتے ہیں۔')
+        : copy('Could not find your location. Try again or type an address.', 'مقام نہیں ملا۔ دوبارہ کوشش کریں یا پتہ لکھیں۔'))
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 })
+  }
   return (
-    <Modal title={copy('Share a location', 'مقام بھیجیں')} onClose={onClose}>
+    <Modal title={copy('Share a location', 'مقام بھیجیں')} onClose={() => { if (!sending) onClose() }}>
       <form
         className="msg-dialog-body"
-        onSubmit={(event) => {
+        onSubmit={async (event) => {
           event.preventDefault()
-          if (address.trim())
-            onSubmit({ type: 'location', text: address.trim() })
+          if ((!address.trim() && !point) || disabled || sending || locating) return
+          setSending(true); setFeedback('')
+          try { await onSubmit({ type: 'location', text: address.trim() || `${point.lat}, ${point.lng}`, ...(point && { point }) }) }
+          catch { setFeedback(copy('Could not send this location. Try again.', 'مقام بھیجا نہیں جا سکا۔ دوبارہ کوشش کریں۔')) }
+          finally { setSending(false) }
         }}
       >
-        <div className="msg-location-art">
-          <Icon name="pin" size={32} />
-        </div>
+        <button type="button" className="msg-locate-button" onClick={locate} disabled={locating || sending}>
+          <Icon name="pin" size={22} /><span>{locating ? copy('Finding your location…', 'مقام تلاش ہو رہا ہے…') : copy('Use current location', 'موجودہ مقام استعمال کریں')}</span>
+        </button>
+        {point && <div className="msg-pin-selected"><span>{point.lat}, {point.lng}</span><button type="button" disabled={sending} onClick={() => setPoint(null)}>{copy('Remove pin', 'پن ہٹائیں')}</button></div>}
+        {feedback && <p role="status">{feedback}</p>}
         <Field
           label={copy('Area or address', 'علاقہ یا پتہ')}
-          required
+          required={!point}
           maxLength="300"
           value={address}
           onChange={(e) => setAddress(e.target.value)}
@@ -285,7 +310,7 @@ export function LocationDialog({ onClose, onSubmit }) {
             'صرف وزٹ کے لیے ضروری تفصیلات بھیجیں۔'
           )}
         </p>
-        <button className="gw-button gw-primary" disabled={!address.trim()}>
+        <button className="gw-button gw-primary" disabled={disabled || locating || sending || (!point && !address.trim())}>
           {copy('Share location', 'مقام بھیجیں')}
           <Icon name="send" size={17} />
         </button>

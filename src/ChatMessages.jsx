@@ -196,11 +196,12 @@ export default function Message({
               </>
             ) : message.type === 'location' ? (
               <>
-                <div className="msg-location-art">
-                  <Icon name="pin" size={26} />
-                </div>
+                <Icon name="pin" size={20} />
                 <strong>{copy('Shared location', 'شیئر کردہ مقام')}</strong>
                 <p>{message.text}</p>
+                <a className="msg-open-map" target="_blank" rel="noreferrer" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(message.point ? `${message.point.lat},${message.point.lng}` : message.text)}>
+                  {copy('Open in Maps', 'نقشے میں کھولیں')} <span aria-hidden="true">↗</span>
+                </a>
               </>
             ) : message.type === 'schedule' ? (
               <div className="msg-schedule-message">

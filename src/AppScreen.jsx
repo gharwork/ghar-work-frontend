@@ -1,12 +1,12 @@
 import { BadgeCheck, BriefcaseBusiness, CalendarCheck, Ellipsis, House, MessagesSquare, Settings, UserRound, Wrench } from 'lucide-react'
 import BrandMark from './BrandMark.jsx'
-import JobAlerts from './components/worker/JobAlerts.jsx'
+
 import { getMe } from './api.js'
 import ChatLoading from './components/chat/ChatLoading.jsx'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { useLang } from './i18n.jsx'
+
 import { useTheme } from './theme.jsx'
-import { Modal, PageHeading, PageSkeleton, useCopy } from './Ui.jsx'
+import { Modal, PageSkeleton, useCopy } from './Ui.jsx'
 import Icon from './Icons.jsx'
 import { requestNavigation } from './navigation.js'
 import { useChatWorkspace } from './chatModel.js'
@@ -27,6 +27,7 @@ function NavIcon({ item }) {
   return <Glyph size={20} strokeWidth={1.8} aria-hidden="true" />
 }
 
+const WorkspaceSettings = lazy(() => import('./WorkspaceSettings.jsx'))
 const Profile = lazy(() => import('./ProfilePage.jsx'))
 const Jobs = lazy(() => import('./JobsScreen.jsx'))
 const Bookings = lazy(() => import('./ConnectedBookings.jsx'))
@@ -56,8 +57,8 @@ export default function AppScreen({
   onSignIn,
 }) {
   const copy = useCopy()
-  const { lang, toggle: toggleLanguage } = useLang()
-  const { isDark, toggle: toggleTheme, colors } = useTheme()
+
+  const { colors } = useTheme()
   const [tab, setTab] = useState(() =>
     normalizeTab(location.hash.slice(1), user?.role_key)
   )
@@ -269,39 +270,6 @@ export default function AppScreen({
         </button>
       </aside>
       <div className="gw-workspace">
-        <header className="gw-topbar">
-          <strong className="gw-api-top-title">{title}</strong>
-          <div className="gw-header-tools">
-            {worker && <JobAlerts user={user} profile={profile} onNavigate={navigate} />}
-            {profile?.formatted_address && (
-              <span className="gw-location-button">
-                <Icon name="pin" size={16} />
-                <span>{profile.formatted_address}</span>
-              </span>
-            )}
-            <button
-              className="gw-icon-button"
-              aria-label={copy('Change theme', 'تھیم تبدیل کریں')}
-              onClick={toggleTheme}
-            >
-              <Icon name={isDark ? 'sun' : 'moon'} />
-            </button>
-            <button className="gw-welcome-language" onClick={toggleLanguage}>
-              {lang === 'en' ? 'اردو' : 'English'}
-            </button>
-            <button
-              className="gw-button gw-secondary"
-              onClick={() => requestNavigation(user ? onLogout : onSignIn)}
-              disabled={signingOut}
-            >
-              {signingOut && <span className="gw-spinner" />}
-              {copy(
-                user ? 'Sign out' : 'Sign in',
-                user ? 'سائن آؤٹ' : 'سائن ان'
-              )}
-            </button>
-          </div>
-        </header>
         {!online && (
           <div className="gw-offline" role="status">
             <Icon name="wifi" size={16} />
@@ -370,66 +338,11 @@ export default function AppScreen({
                   onBack={() => (history.state?.gwPosition > 0 ? history.back() : navigate('home'))}
                 />
               )}
-              {tab === 'settings' && (
-                <>
-                  <PageHeading
-                    eyebrow={copy('MAKE IT YOURS', 'اپنی پسند بنائیں')}
-                    title={copy(
-                      'A space that suits you.',
-                      'آپ کی پسند کی جگہ۔'
-                    )}
-                    description={copy(
-                      'Display preferences stay on this device.',
-                      'نمائش کی ترجیحات اس ڈیوائس پر محفوظ ہوتی ہیں۔'
-                    )}
-                  />
-                  <div className="gw-panel gw-padded-panel gw-api-stack">
-                    <div className="gw-api-section-head">
-                      <div>
-                        <h2>{copy('Appearance', 'ظاہری انداز')}</h2>
-                        <p className="gw-api-muted">
-                          {copy(
-                            isDark ? 'Dark theme' : 'Light theme',
-                            isDark ? 'ڈارک تھیم' : 'لائٹ تھیم'
-                          )}
-                        </p>
-                      </div>
-                      <button
-                        className="gw-button gw-secondary"
-                        onClick={toggleTheme}
-                      >
-                        {copy('Change theme', 'تھیم تبدیل کریں')}
-                      </button>
-                    </div>
-                    <div className="gw-api-section-head">
-                      <div>
-                        <h2>{copy('Language', 'زبان')}</h2>
-                        <p className="gw-api-muted">
-                          {lang === 'en' ? 'English' : 'اردو'}
-                        </p>
-                      </div>
-                      <button
-                        className="gw-button gw-secondary"
-                        onClick={toggleLanguage}
-                      >
-                        {lang === 'en' ? 'اردو' : 'English'}
-                      </button>
-                    </div>
-                    <div className="gw-notice">
-                      <Icon name="info" />
-                      <p>
-                        {copy(
-                          'Manage your account and follow jobs and bookings in your workspace.',
-                          'اپنے اکاؤنٹ، کام اور بکنگ کا انتظام اپنی ورک اسپیس میں کریں۔'
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                </>
-              )}
+              {tab === 'settings' && <WorkspaceSettings user={user} profile={profile} onNavigate={navigate} onSession={() => requestNavigation(user ? onLogout : onSignIn)} signingOut={signingOut} />}
             </Suspense>
           </div>
           <footer className="gw-workspace-footer">
+            {hidden.includes('settings') && <button onClick={() => navigate('settings')}>{copy('Settings', 'ترتیبات')}</button>}
             <span>
               GharWork /{' '}
               {copy('A little help. A better home.', 'تھوڑی مدد، بہتر گھر۔')}

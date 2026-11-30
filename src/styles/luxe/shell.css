@@ -87,8 +87,52 @@ html[lang='en'] :is(h1,h2,h3,.font-display) { font-family: var(--gw-display); }
 }
 .gw-sidebar .gw-nav-item.active { font-weight: 650 !important; }
 
+.gw-preferences, .gw-hire-page { display: grid; gap: 20px; width: 100%; min-width: 0; }
+.gw-preferences { max-width: 780px; }
+.gw-preference-group, .gw-language-choice { min-width: 0; padding: clamp(16px, 3vw, 28px); border: 1px solid var(--gw-border); border-radius: 16px; background: var(--gw-surface); }
+.gw-preference-group legend, .gw-language-choice label { padding-inline: 4px; color: var(--gw-text); font: 700 19px/1.4 var(--gw-display); }
+.gw-theme-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.gw-theme-choice { position: relative; min-width: 0; overflow: hidden; border: 1px solid var(--gw-border); border-radius: 12px; cursor: pointer; }
+.gw-theme-choice:has(:checked) { border-color: var(--gw-accent); box-shadow: 0 0 0 1px var(--gw-accent); }
+.gw-theme-choice:has(:focus-visible) { outline: 3px solid var(--gw-accent); outline-offset: 4px; }
+.gw-theme-choice input { position: absolute; opacity: 0; }
+.gw-theme-sample { display: grid; grid-template-columns: 23% 1fr; gap: 10px; height: 88px; padding: 12px; background: #f4f1fb; }
+.gw-theme-sample > i, .gw-theme-sample > span { background: white; border: 1px solid #dedbe7; border-radius: 5px; }
+.gw-theme-sample > span { display: grid; align-content: center; gap: 6px; padding: 9px; }
+.gw-theme-sample > span > * { height: 4px; background: #dcd8e4; border-radius: 2px; }
+.gw-theme-sample b { width: 42%; background: var(--gw-accent-solid); }
+.sample-dark { background: #211d29; }
+.sample-dark > i, .sample-dark > span { background: #393442; border-color: #4a4454; }
+.sample-dark > span > i { background: #655e72; }
+.gw-choice-label, .gw-language-choice, .gw-hire-back, .gw-hire-address, .gw-hire-aside h2, .gw-hire-heading { display: flex; align-items: center; gap: 9px; }
+.gw-choice-label { padding: 12px; font-weight: 650; }
+.gw-choice-check { display: grid; place-items: center; margin-inline-start: auto; width: 18px; height: 18px; border: 1px solid var(--gw-border); border-radius: 50%; }
+.gw-theme-choice:has(:checked) .gw-choice-check { background: var(--gw-accent-solid); color: white; }
+.gw-language-choice { flex-wrap: wrap; gap: 12px; }
+.gw-language-choice > svg, .gw-hire-aside h2 svg, .gw-hire-address svg { color: var(--gw-accent); }
+.gw-session-setting { justify-self: start; gap: 8px; }
+.gw-language-choice > div { min-width: 0; overflow-wrap: anywhere; }
+.gw-language-choice .gw-job-alert-button, .gw-language-choice > button { margin-inline-start: auto; }
+.gw-language-choice select { margin-inline-start: auto; padding: 8px 12px; min-height: 42px; border: 1px solid var(--gw-border); border-radius: 8px; background: var(--gw-surface); color: var(--gw-text); font: inherit; }
+.gw-hire-page { max-width: 1140px; }
+.gw-hire-back { justify-self: start; background: none; color: var(--gw-muted); padding: 6px 0; border: 0; font: inherit; cursor: pointer; }
+.gw-hire-heading { flex-wrap: wrap; }
+.gw-hire-heading h1 { font-family: var(--gw-display); font-size: clamp(28px, 3vw, 40px); line-height: 1.18; }
+.gw-hire-heading span { font-size: 18px; color: var(--gw-muted); }
+.gw-hire-columns { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.gw-hire-summary, .gw-hire-aside > section { padding: clamp(18px, 2.5vw, 30px); min-width: 0; }
+.gw-hire-summary .gw-job-price { display: block; color: var(--gw-text); font: 750 clamp(27px, 3vw, 38px)/1.25 var(--gw-display); }
+.gw-hire-label, .gw-hire-facts dt { color: var(--gw-muted); font-size: 13px; }
+.gw-hire-facts { margin: 0; display: grid; gap: 15px 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block: 18px; border-block: 1px solid var(--gw-border); }
+.gw-hire-facts dd { margin: 4px 0 0; font-weight: 650; overflow-wrap: anywhere; }
+.gw-hire-aside { min-width: 0; display: grid; gap: 18px; }
+.gw-hire-aside h2 { font-size: 18px; }
+.gw-hire-address { color: var(--gw-muted); overflow-wrap: anywhere; }
+.gw-hire-page .gw-booking-timeline { margin-inline-start: 8px; }
+@media (max-width: 1050px) { .gw-hire-columns { grid-template-columns: minmax(0, 1fr); } }
+
 .gw-home-directory { display: grid; gap: clamp(24px, 4vw, 48px); padding-bottom: 32px; }
-.gw-home-directory, .gw-home-sections, .gw-home-section { min-width: 0; }
+.gw-home-directory, .gw-home-sections, .gw-home-section { min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .gw-home-sections { display: grid; gap: clamp(26px, 4vw, 44px); }
 .gw-home-section { display: grid; gap: 14px; scroll-margin-top: 90px; }
 .gw-category-strip { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; padding: 3px 3px 9px; scrollbar-width: thin; scrollbar-color: var(--gw-border) transparent; }
