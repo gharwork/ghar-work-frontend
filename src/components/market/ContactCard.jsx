@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Lock, MessageCircle, Phone } from 'lucide-react'
 import { useCopy, useUi } from '@/Ui.jsx'
+import { customerErrorMessage } from '@/ApiUi.jsx'
 import { Button } from '@/components/ui/button'
 import { revealWorkerPhone } from '@/marketApi.js'
 
@@ -17,7 +18,7 @@ export default function ContactCard({ worker, canContact, busy, onChat }) {
       setPhone(await revealWorkerPhone(worker.id))
     } catch (error) {
       notify(
-        error.message || copy('The number could not be shown. Please use chat.', 'نمبر نہیں دکھایا جا سکا۔ چیٹ استعمال کریں۔'),
+        customerErrorMessage(error, copy),
         'error'
       )
     } finally {

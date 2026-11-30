@@ -153,6 +153,16 @@
 .gw-form-error {
   overflow-wrap: anywhere;
 }
+.gw-retry-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  color: var(--gw-text);
+  background: var(--gw-subtle);
+  border-radius: 12px;
+}
 .gw-form-error ul {
   padding-inline-start: 20px;
   margin-block: 8px;

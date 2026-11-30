@@ -7,9 +7,10 @@ const hostedApis = {
 }
 export const BASE_URL = (hostedApis[globalThis.location?.hostname] ||
   import.meta.env.VITE_API_BASE_URL || developmentApi).replace(/\/$/, '')
+export const PRODUCTION_API = BASE_URL === productionApi
 export const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || ''
 // Select a contract explicitly; writes never retry under a different route/schema.
-export const DOCUMENTED_API = import.meta.env.VITE_API_CONTRACT === 'documented'
+export const DOCUMENTED_API = !PRODUCTION_API && import.meta.env.VITE_API_CONTRACT === 'documented'
 export const API_PATHS = {
   roles: DOCUMENTED_API ? '/roles/roles/' : '/roles/',
   categories: DOCUMENTED_API ? '/categories/service-categories/' : '/categories/',

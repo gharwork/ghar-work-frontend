@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, Award, BriefcaseBusiness } from 'lucide-react'
 import { useRemote, ErrorNotice } from '@/ApiUi.jsx'
-import { request } from '@/api.js'
+import { isMissingRoute, listCategories, request } from '@/api.js'
 import { useCopy } from '@/Ui.jsx'
 import Pagination from '@/components/admin/shared/Pagination.jsx'
 import { SectionHeading } from '@/components/luxe/Hero.jsx'
@@ -13,8 +13,14 @@ export default function HomeDirectory({ signedIn, worker = false, onNavigate }) 
   const copy = useCopy()
   const [page, setPage] = useState(1)
   const [category, setCategory] = useState('')
-  const feed = useRemote(signal => request('/directory/home/?page_size=5&page=' + page + '&category=' + category,
-    { auth: signedIn, signal }), [page, category, signedIn])
+  const feed = useRemote(async signal => {
+    try {
+      return await request('/directory/home/?page_size=5&page=' + page + '&category=' + category, { auth: signedIn, signal })
+    } catch (error) {
+      if (!isMissingRoute(error)) throw error
+      return { catalogueOnly: true, categories: await listCategories(signal) }
+    }
+  }, [page, category, signedIn])
   const [previous, setPrevious] = useState(null)
   // Keep navigation and the category strip mounted while paging through jobs.
   if (feed.data && previous !== feed.data) setPrevious(feed.data)
@@ -30,10 +36,10 @@ export default function HomeDirectory({ signedIn, worker = false, onNavigate }) 
       {result && !categories.length && <p>{copy('Services will appear here as they are added.', 'نئی سروسز یہاں دکھائی دیں گی۔')}</p>}
       <div className="gw-category-strip" aria-label={copy('Service categories', 'سروس کی اقسام')}>
         {categories.map((item, index) => <CategoryCard key={item.id} category={item} index={index}
-          onOpen={() => worker ? select(item.id) : onNavigate('browse/' + item.id)} />)}
+          onOpen={result.catalogueOnly ? undefined : () => worker ? select(item.id) : onNavigate('browse/' + item.id)} />)}
       </div>
     </section>
-    <section className="gw-home-section" aria-busy={feed.loading}>
+    {result && !result.catalogueOnly && <><section className="gw-home-section" aria-busy={feed.loading}>
       <SectionHeading title={copy('Open jobs', 'دستیاب کام')}>
         <select className="gw-home-filter" aria-label={copy('Filter home jobs', 'کام کی قسم منتخب کریں')} value={category} onChange={event => select(event.target.value)}>
           <option value="">{copy('All categories', 'تمام سروسز')}</option>
@@ -56,6 +62,6 @@ export default function HomeDirectory({ signedIn, worker = false, onNavigate }) 
           <Avatar name={name} /><span><strong>{name}</strong><small>{person.city}</small></span><Award className="gw-award" size={20} aria-label={copy('Best Worker award', 'بہترین ورکر کا اعزاز')} />
         </button>
       })}</div> : result && <p className="gw-api-muted">{copy('Workers selected by the GharWork team will appear here.', 'گھر ورک کی ٹیم کے منتخب ورکرز یہاں دکھائی دیں گے۔')}</p>}
-    </section>
+    </section></>}
   </div>
 }

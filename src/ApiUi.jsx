@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { useCopy } from './Ui.jsx'
+import { isMissingRoute } from './api.js'
 
 export function useRemote(loader, dependencies = []) {
   const [revision, setRevision] = useState(0)
@@ -33,26 +34,35 @@ export function useRemote(loader, dependencies = []) {
   return { ...current, retry: () => setRevision((value) => value + 1) }
 }
 
-export function ErrorNotice({ error, onRetry }) {
-  const copy = useCopy()
-  if (!error) return null
+export function customerErrorMessage(error, copy) {
   let message = error.message
   if (error.status === 0) {
     message = copy('Check your internet connection and try again.', 'انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔')
   } else if (error.message === 'We could not send the verification code. Please try again.') {
     message = copy('The code could not be sent. Please try again shortly.', 'کوڈ نہیں بھیجا جا سکا۔ کچھ دیر بعد دوبارہ کوشش کریں۔')
-  } else if (error.code === 'invalid_response' || error.status >= 500 || /^Request failed/.test(message || '')) {
-    message = copy('GharWork could not complete this request. Please try again shortly.', 'درخواست مکمل نہیں ہو سکی۔ کچھ دیر بعد دوبارہ کوشش کریں۔')
   } else if (error.status === 429) {
     message = copy('Please wait a moment before trying again.', 'دوبارہ کوشش کرنے سے پہلے تھوڑا انتظار کریں۔')
+  } else if (isMissingRoute(error)) {
+    message = copy('This feature is currently unavailable.', 'یہ سہولت فی الحال دستیاب نہیں ہے۔')
+  } else if (error.code === 'invalid_response' || error.status >= 500 || /^Request failed/.test(message || '')) {
+    message = error.diagnostics?.method === 'GET'
+      ? copy('This information is temporarily unavailable.', 'یہ معلومات فی الحال دستیاب نہیں ہیں۔')
+      : copy('We couldn’t confirm the result. Check before trying again.', 'نتیجے کی تصدیق نہیں ہو سکی۔ دوبارہ کوشش کرنے سے پہلے چیک کریں۔')
   } else if (message === 'Validation failed.') {
     message = copy('Check the highlighted fields and try again.', 'نشان زدہ خانے چیک کریں اور دوبارہ کوشش کریں۔')
   } else if (/Invalid Google token|Google ID is missing/.test(message || '')) {
     message = copy('Please sign in with Google again, or continue with your phone.', 'گوگل سے دوبارہ سائن ان کریں یا فون استعمال کریں۔')
   }
+  return message || copy('Please try again.', 'دوبارہ کوشش کریں۔')
+}
+
+export function ErrorNotice({ error, onRetry }) {
+  const copy = useCopy()
+  if (!error) return null
+  const unavailable = onRetry && (isMissingRoute(error) || error.status >= 500 || error.status === 0)
   return (
-    <div className="gw-form-error" role="alert">
-      <p>{message}</p>
+    <div className={unavailable ? 'gw-retry-notice' : 'gw-form-error'} role={unavailable ? 'status' : 'alert'}>
+      <p>{customerErrorMessage(error, copy)}</p>
       {error.status === 400 && error.fields && typeof error.fields === 'object' && (
         <ul>
           {Object.entries(error.fields).map(([field, messages]) => (

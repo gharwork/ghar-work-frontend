@@ -7,7 +7,6 @@ import ModeScreen from './ModeScreen.jsx'
 import AuthLayout from './AuthLayout.jsx'
 import AppScreen from './AppScreen.jsx'
 import ProfileForm from './ProfileForm.jsx'
-import { ErrorNotice } from './ApiUi.jsx'
 import { useCopy, useUi } from './Ui.jsx'
 import * as api from './api.js'
 import { turnOffJobPush } from './jobPush.js'
@@ -63,12 +62,12 @@ export default function App() {
     setScreen('app')
   }, [])
 
-  const restore = useCallback(async () => {
+  const restore = useCallback(async (signedInAccount = null) => {
     const attempt = ++epoch.current
     setScreen('loading')
     setError(null)
     try {
-      let account = await api.getMe()
+      let account = signedInAccount || await api.getMe()
       if (attempt !== epoch.current) return
       const wanted = signupRoleRef.current
       if (wanted) {
@@ -191,9 +190,9 @@ export default function App() {
     setBusy(true)
     setError(null)
     try {
-      await api.googleSignIn(credential, signupRoleRef.current)
+      const { account } = await api.googleSignIn(credential, signupRoleRef.current)
       homeAfterRestore.current = true
-      await restore()
+      await restore(account)
     } catch (failure) {
       setError(failure)
     } finally {
@@ -206,16 +205,20 @@ export default function App() {
     return (
       <AuthLayout screen="session-error">
         <h1 className="ps-title">
-          {copy('Unable to load your account', 'اکاؤنٹ لوڈ نہیں ہو سکا')}
+          {copy('Reconnect to your account', 'اپنے اکاؤنٹ سے دوبارہ جڑیں')}
         </h1>
-        <ErrorNotice error={error} onRetry={restore} />
-        <button
-          className="gw-button gw-secondary"
-          disabled={busy}
-          onClick={signOut}
-        >
-          {copy('Sign out on this device', 'اس ڈیوائس سے سائن آؤٹ کریں')}
-        </button>
+        <p className="ps-sub" role="status">{copy(
+          'You’re still signed in. Try again to open your profile.',
+          'آپ سائن ان ہیں۔ اپنا پروفائل کھولنے کے لیے دوبارہ کوشش کریں۔'
+        )}</p>
+        <div className="gw-api-actions">
+          <button type="button" className="gw-button gw-primary" disabled={busy} onClick={() => restore()}>
+            {copy('Try again', 'دوبارہ کوشش کریں')}
+          </button>
+          <button className="gw-button gw-secondary" disabled={busy} onClick={signOut}>
+            {copy('Sign out on this device', 'اس ڈیوائس سے سائن آؤٹ کریں')}
+          </button>
+        </div>
       </AuthLayout>
     )
   if (screen === 'phone')
@@ -238,9 +241,9 @@ export default function App() {
         onBack={() => setScreen('phone')}
         onResend={() => api.requestPhone(phone)}
         onVerify={async (code) => {
-          await api.verifyPhone(phone, code, signupRoleRef.current)
+          const { account } = await api.verifyPhone(phone, code, signupRoleRef.current)
           homeAfterRestore.current = true
-          await restore()
+          await restore(account)
         }}
       />
     )

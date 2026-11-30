@@ -12,7 +12,7 @@ const ok = (data, extra = {}) => new Response(JSON.stringify({ success: true, me
 const fail = (status, data = null) => new Response(JSON.stringify({ success: false, message: 'Fixture failure', data }), { status, headers: { 'Content-Type': 'application/json' } })
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-async function setup(handler, { documented = false, locks, storage = new Map(), reset = true } = {}) {
+async function setup(handler, { documented = false, production = false, locks, storage = new Map(), reset = true } = {}) {
   if (reset) {
     globalThis.window = new EventTarget()
     Object.defineProperty(globalThis, 'navigator', { value: { locks }, configurable: true })
@@ -26,7 +26,7 @@ async function setup(handler, { documented = false, locks, storage = new Map(), 
   }
   const config = `const BASE_URL = 'https://fixture.invalid'; const DOCUMENTED_API = ${documented}; const API_PATHS = ${JSON.stringify({ roles: documented ? '/roles/roles/' : '/roles/', categories: documented ? '/categories/service-categories/' : '/categories/', phone: documented ? '/phone/' : '/auth/phone/', customers: documented ? '/profiles/customer/' : '/profiles/customers/', workers: documented ? '/profiles/worker/' : '/profiles/workers/' })}; const SELF_PROFILE_PATHS = ${JSON.stringify(documented ? { CUSTOMER: '/profiles/customer/', WORKER: '/profiles/worker/' } : {})};`
   const source = original.replace(/^import .* from '\.\/config\.js'$/m, config)
-  const api = await import(`data:text/javascript;base64,${Buffer.from(source + `\nvoid ${++sequence}`).toString('base64')}`)
+  const api = await import(`data:text/javascript;base64,${Buffer.from(`const PRODUCTION_API = ${production};\n` + source + `\nvoid ${++sequence}`).toString('base64')}`)
   return { api, calls, storage }
 }
 
@@ -93,6 +93,47 @@ test('Documented self-profile route works without an account profile ID', async 
   const { api, calls } = await setup((call) => ok(call.path.endsWith('/me/') ? { id: 7, role_key: 'CUSTOMER' } : profile), { documented: true })
   api.setTokens({ access: 'a', refresh: 'r' }); await api.getMe(); await api.getProfile('CUSTOMER')
   assert.equal(calls[1].path, '/api/v1/profiles/customer/')
+})
+
+for (const role of ['CUSTOMER', 'WORKER']) {
+  test(`Production restores, creates and edits the signed-in ${role} at its deployed profile URL`, async () => {
+    const base = '/api/v1/profiles/' + role.toLowerCase() + '/'
+    let exists = false
+    const { api, calls } = await setup(call => {
+      if (call.path.endsWith('/auth/me/')) return ok({ id: 7, role_key: role })
+      assert.equal(call.headers.Authorization, 'Bearer a')
+      if (call.method === 'POST') exists = true
+      return exists ? ok(profile) : new Response(JSON.stringify({ success: false, data: null, message: 'Customer Profile does not exist.'.replace('Customer', role) }), { status: 404 })
+    }, { production: true })
+    api.setTokens({ access: 'a', refresh: 'r' })
+    await api.getMe()
+    await assert.rejects(api.getProfile(role), api.isMissingProfile)
+    await api.saveProfile(role, {})
+    await api.getProfile(role)
+    await api.saveProfile(role, { city: 'Lahore' }, 3)
+    assert.deepEqual(calls.slice(1).map(call => [call.method, call.path]), [
+      ['GET', base], ['POST', base], ['GET', base], ['PATCH', base + '3/'],
+    ])
+  })
+}
+
+test('Production uses the published category catalogue and accepts the newer route after rollout', async () => {
+  let upgraded = false
+  const { api, calls } = await setup(call => upgraded && call.path.includes('service-categories')
+    ? new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/html' } })
+    : ok([{ id: 2 }]), { production: true })
+  assert.deepEqual(await api.listCategories(), [{ id: 2 }])
+  upgraded = true
+  assert.deepEqual(await api.listCategories(), [{ id: 2 }])
+  assert.deepEqual(calls.map(call => call.path), ['/api/v1/categories/service-categories/', '/api/v1/categories/service-categories/', '/api/v1/categories/'])
+})
+
+test('Production does not treat an absent route or another owner as a missing profile', async () => {
+  for (const response of [() => new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/html' } }), () => fail(404), () => ok({ ...profile, user: 8 })]) {
+    const { api } = await setup(call => call.path.endsWith('/me/') ? ok({ id: 7, role_key: 'CUSTOMER' }) : response(), { production: true })
+    api.setTokens({ access: 'a', refresh: 'r' }); await api.getMe()
+    await assert.rejects(api.getProfile('CUSTOMER'), error => !api.isMissingProfile(error))
+  }
 })
 
 for (const role of ['CUSTOMER', 'WORKER']) {

@@ -219,7 +219,7 @@ summary:focus-visible {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: hsl(from var(--site-light, #6821f7) h 50% 88%);
+  background: var(--gw-accent);
   display: inline-block;
   margin-left: 1px;
 }
@@ -2718,7 +2718,7 @@ html[lang='ur'] .gw-nav-item {
 }
 .gw-auth-story h2 em {
   font-style: normal;
-  color: hsl(from var(--site-light, #6821f7) h 22% 68%);
+  color: var(--gw-accent);
 }
 .gw-auth-story > p {
   color: var(--gw-muted);

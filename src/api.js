@@ -1,4 +1,4 @@
-import { BASE_URL, SELF_PROFILE_PATHS, API_PATHS, DOCUMENTED_API } from './config.js'
+import { BASE_URL, SELF_PROFILE_PATHS, API_PATHS, DOCUMENTED_API, PRODUCTION_API } from './config.js'
 
 const ACCESS_KEY = 'gw_access'
 const REFRESH_KEY = 'gw_refresh'
@@ -87,6 +87,9 @@ export class ApiError extends Error {
 
 export const isMissingProfile = (error) =>
   error?.code === 'profile_missing'
+
+export const isMissingRoute = (error) =>
+  error?.status === 404 && error.code === 'invalid_response' && error.diagnostics?.contentType === 'text/html'
 
 function expire() {
   clearTokens()
@@ -269,9 +272,13 @@ async function signIn(path, body) {
   const session = generation
   const { data } = await request(path, { method: 'POST', body })
   if (session !== generation) throw new ApiError('The session has changed. Please sign in again.', 401)
-  if (!data?.user || !Number.isInteger(data.user.id)) throw new ApiError('Invalid sign-in response. Please try again.', 502)
+  if (!Number.isInteger(data?.user?.id) || data.user.id <= 0) throw new ApiError('Invalid sign-in response. Please try again.', 502)
   setTokens(data?.tokens || {})
-  return data
+  if (validAccount(data.user) && (data.user.role_key == null || data.user.role_key === 'ADMIN' ||
+      Object.hasOwn(data.user, data.user.role_key === 'CUSTOMER' ? 'customer_profile_id' : 'worker_profile_id'))) {
+    currentAccount = data.user
+  }
+  return { ...data, account: currentAccount }
 }
 
 export const googleSignIn = (idToken, role_key) =>
@@ -302,9 +309,13 @@ export const linkPhone = async (phone, code) =>
       body: { phone: normalizePhone(phone), code, purpose: 'phone_link' },
     })
   ).data
+function validAccount(data) {
+  return Number.isInteger(data?.id) && data.id > 0 && Object.hasOwn(data, 'role_key') &&
+    (data.role_key === null || ['CUSTOMER', 'WORKER', 'ADMIN'].includes(data.role_key))
+}
 export const getMe = async () => {
   const data = (await request('/auth/me/', { auth: true })).data
-  if (!data || !Number.isInteger(data.id) || data.id <= 0 || !Object.hasOwn(data, 'role_key') || (data.role_key != null && !['CUSTOMER', 'WORKER', 'ADMIN'].includes(data.role_key)))
+  if (!validAccount(data))
     throw new ApiError('The server returned invalid account details. Please try again.', 502)
   currentAccount = data
   return currentAccount
@@ -360,23 +371,40 @@ async function allPages(path, signal) {
       )
   }
 }
-export const listRoles = (signal) => allPages(API_PATHS.roles, signal)
-export const listCategories = (signal) =>
-  allPages(API_PATHS.categories, signal)
+async function catalogue(path, productionPath, signal) {
+  if (!PRODUCTION_API) return allPages(path, signal)
+  try {
+    return await allPages(productionPath, signal)
+  } catch (error) {
+    if (!isMissingRoute(error)) throw error
+    return allPages(path, signal)
+  }
+}
+export const listRoles = (signal) => catalogue(API_PATHS.roles, '/roles/roles/', signal)
+export const listCategories = (signal) => catalogue(API_PATHS.categories, '/categories/service-categories/', signal)
+
+// Older production accounts have no profile references. Their singular endpoint
+// resolves the owner from the JWT and uses the same base path for profile edits.
+function productionSelfPath(role) {
+  if (!PRODUCTION_API || currentAccount?.role_key !== role) return ''
+  const field = role === 'CUSTOMER' ? 'customer_profile_id' : 'worker_profile_id'
+  return Object.hasOwn(currentAccount, field) ? '' : `/profiles/${role.toLowerCase()}/`
+}
 
 function profilePath(role, id) {
   if (!['CUSTOMER', 'WORKER'].includes(role))
     throw new Error('Unsupported profile role.')
   if (id != null && !/^[1-9]\d*$/.test(String(id)))
     throw new Error('Invalid profile ID.')
-  return `${role === 'CUSTOMER' ? API_PATHS.customers : API_PATHS.workers}${id == null ? '' : `${id}/`}`
+  const base = productionSelfPath(role) || (role === 'CUSTOMER' ? API_PATHS.customers : API_PATHS.workers)
+  return `${base}${id == null ? '' : `${id}/`}`
 }
 function profileReferenceKey(role) {
   return `gw_profile_${currentAccount?.id}_${role}`
 }
 export function rememberProfile(role, profile) {
   if (!currentAccount || currentAccount.role_key !== role || (profile?.user?.id ?? profile?.user) !== currentAccount.id || !Number.isInteger(profile?.id)) return profile
-  currentAccount[role === 'CUSTOMER' ? 'customer_profile_id' : 'worker_profile_id'] = profile.id
+  if (!productionSelfPath(role)) currentAccount[role === 'CUSTOMER' ? 'customer_profile_id' : 'worker_profile_id'] = profile.id
   currentAccount.onboarding_step = 'ready'
   profileReferences.set(profileReferenceKey(role), profile.id)
   try { localStorage.setItem(profileReferenceKey(role), String(profile.id)) } catch {}
@@ -389,7 +417,7 @@ export const getProfile = async (role, id, signal) => {
   if (own) {
     if (!currentAccount) throw new ApiError('Load your account before loading your profile.', 401)
     if (currentAccount.role_key !== role) throw new ApiError('This profile does not match your account role.', 403)
-    path = SELF_PROFILE_PATHS[role]
+    path = productionSelfPath(role) || SELF_PROFILE_PATHS[role]
     if (path && !/^\/profiles\/(customer|worker|customers|workers)\/(?:[a-z-]+\/)?$/.test(path)) throw new ApiError('Invalid self-profile configuration.')
     const reference = role === 'CUSTOMER' ? 'customer_profile_id' : 'worker_profile_id'
     if (Object.hasOwn(currentAccount, reference)) {
@@ -407,7 +435,8 @@ export const getProfile = async (role, id, signal) => {
     data = (await request(path, { auth: role === 'CUSTOMER' || !!getAccess(), signal })).data
   } catch (error) {
     // Only an explicitly configured self-profile endpoint can confirm absence via 404.
-    if (own && path === SELF_PROFILE_PATHS[role] && error.status === 404 && error.code === 'api_error')
+    if (own && (path === SELF_PROFILE_PATHS[role] || path === productionSelfPath(role)) && error.status === 404 && error.code === 'api_error' &&
+        (!productionSelfPath(role) || /profile (does not exist|not found)/i.test(error.message)))
       throw new ApiError('Complete your profile to continue.', 404, null, { code: 'profile_missing' })
     throw error
   }
@@ -446,7 +475,7 @@ export const deleteProfile = async (role, id) => {
   try { localStorage.removeItem(profileReferenceKey(role)) } catch {}
   profileReferences.delete(profileReferenceKey(role))
   if (currentAccount?.role_key === role) {
-    currentAccount[role === 'CUSTOMER' ? 'customer_profile_id' : 'worker_profile_id'] = null
+    if (!productionSelfPath(role)) currentAccount[role === 'CUSTOMER' ? 'customer_profile_id' : 'worker_profile_id'] = null
     currentAccount.onboarding_step = 'complete_profile'
   }
   return result

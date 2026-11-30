@@ -9,15 +9,16 @@ export default function CategoryCard({ category, index = 0, onOpen }) {
   const count = category.worker_count
   const { colors } = useTheme()
   const image = colors?.appearance?.category_images?.[category.service_key] || categoryImage(category)
+  const Card = onOpen ? 'button' : 'div'
   return (
-    <button type="button" onClick={onOpen} className="gw-service-link lx-rise" style={{ '--i': Math.min(index, 5) }}>
+    <Card type={onOpen ? 'button' : undefined} onClick={onOpen} className="gw-service-link lx-rise" style={{ '--i': Math.min(index, 5) }}>
       {image ? <Cover key={image} src={image} icon={categoryIcon(category)} className="gw-service-thumb" /> :
         <span className="gw-service-thumb" aria-hidden="true">{category.service_name.slice(0, 1).toUpperCase()}</span>}
       <span className="gw-service-label"><strong>{category.service_name}</strong>
-        <small>{count ? copy(`${count} professional${count === 1 ? '' : 's'}`, `${count} ماہرین`)
-          : copy('No professionals yet', 'ابھی کوئی ماہر دستیاب نہیں')}</small>
+        {count != null && <small>{count ? copy(`${count} professional${count === 1 ? '' : 's'}`, `${count} ماہرین`)
+          : copy('No professionals yet', 'ابھی کوئی ماہر دستیاب نہیں')}</small>}
       </span>
-      <ArrowUpRight size={16} aria-hidden="true" />
-    </button>
+      {onOpen && <ArrowUpRight size={16} aria-hidden="true" />}
+    </Card>
   )
 }

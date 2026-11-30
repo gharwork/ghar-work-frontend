@@ -1,4 +1,4 @@
-import { RotateCcw } from 'lucide-react'
+import { ErrorNotice } from '@/ApiUi.jsx'
 import Icon from '@/Icons.jsx'
 import { useCopy } from '@/Ui.jsx'
 import { Button } from '@/components/ui/button'
@@ -49,22 +49,7 @@ export function EmptyPanel({ icon = 'search', title, description, action, onActi
 }
 
 export function ErrorPanel({ error, onRetry }) {
-  const copy = useCopy()
-  if (!error) return null
-  return (
-    <div
-      role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-destructive/30 bg-destructive-soft px-5 py-4 text-sm text-destructive"
-    >
-      <p>{error.message || copy('Something went wrong. Please try again.', 'کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔')}</p>
-      {onRetry && (
-        <Button variant="destructive-outline" size="sm" onClick={onRetry}>
-          <RotateCcw aria-hidden="true" />
-          {copy('Try again', 'دوبارہ کوشش کریں')}
-        </Button>
-      )}
-    </div>
-  )
+  return <ErrorNotice error={error} onRetry={onRetry} />
 }
 
 export function Chip({ active, className, ...props }) {

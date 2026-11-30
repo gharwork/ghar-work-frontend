@@ -185,7 +185,7 @@ html[lang='en'] :is(h1,h2,h3,.font-display) { font-family: var(--gw-display); }
   border: 1px solid var(--gw-border);
   border-radius: 12px;
 }
-.gw-service-link:hover { border-color: var(--gw-accent); }
+button.gw-service-link:hover { border-color: var(--gw-accent); }
 .gw-service-link > svg { margin-inline-start: auto; color: var(--gw-accent); flex: none; }
 .gw-service-thumb {
   display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 10px;

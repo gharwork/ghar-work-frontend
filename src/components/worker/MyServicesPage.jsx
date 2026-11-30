@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { listCategories } from '@/api.js'
-import { useRemote } from '@/ApiUi.jsx'
+import { customerErrorMessage, useRemote } from '@/ApiUi.jsx'
 import { useCopy, useUi } from '@/Ui.jsx'
 import { Button } from '@/components/ui/button'
 import ConfirmDialog from '@/components/admin/shared/ConfirmDialog.jsx'
@@ -34,7 +34,7 @@ export default function MyServicesPage({ profile, onNavigate }) {
       services.retry()
       return true
     } catch (error) {
-      notify(error.message || copy('That did not work. Please try again.', 'یہ نہیں ہو سکا۔ دوبارہ کوشش کریں۔'), 'error')
+      notify(customerErrorMessage(error, copy), 'error')
       return false
     } finally {
       setBusyId(null)

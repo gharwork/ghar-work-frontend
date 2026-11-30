@@ -206,7 +206,7 @@ try {
     state.unhealthy = false; await button(page, 'Check again').click(); await page.getByText('GharWork is temporarily unavailable. Please try again shortly.', { exact: true }).waitFor({ state: 'hidden' }); assert.deepEqual(state.unexpected, [])
   })
   await check('Account server errors retain tokens and recover on retry', async () => {
-    const { page, state } = await fixture({ user: userFor(), profile: profileFor(), meFailure: true }); await shown(page.getByRole('heading', { name: 'Unable to load your account' })); assert.equal(await page.evaluate(() => localStorage.getItem('gw_refresh')), 'fixture-refresh'); assert.doesNotMatch(await page.locator('body').innerText(), /private traceback/)
+    const { page, state } = await fixture({ user: userFor(), profile: profileFor(), meFailure: true }); await shown(page.getByRole('heading', { name: 'Reconnect to your account' })); assert.equal(await page.evaluate(() => localStorage.getItem('gw_refresh')), 'fixture-refresh'); assert.doesNotMatch(await page.locator('body').innerText(), /private traceback/)
     state.meFailure = false; await button(page, 'Try again').click(); await shown(page.getByRole('heading', { name: 'Welcome home, Ali.' })); assert.deepEqual(state.unexpected, [])
   })
   await check('Unsaved profile edits guard navigation and Urdu dark layouts fit mobile', async () => {
