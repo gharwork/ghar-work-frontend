@@ -263,7 +263,7 @@ try {
   })
 
   await check('Desktop and mobile message shells stay within the viewport', async () => {
-    for (const viewport of [{ width: 1280, height: 640 }, { width: 390, height: 660 }]) {
+    for (const viewport of [{ width: 1280, height: 640 }, { width: 768, height: 480 }, { width: 390, height: 660 }, { width: 320, height: 275 }]) {
       const page = await openAs(browser, customer, '#messages', errors, viewport)
       await page.locator('.msg-conversation-list').waitFor()
       assert.equal(await page.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight + 1), true)
@@ -271,7 +271,11 @@ try {
       await page.getByLabel('Message history').waitFor()
       assert.equal(await page.evaluate(() => {
         const history = document.querySelector('.msg-timeline')
+        const send = document.querySelector('.msg-send').getBoundingClientRect()
+        const input = document.querySelector('.msg-composer textarea').getBoundingClientRect()
         return document.scrollingElement.scrollHeight <= innerHeight + 1 &&
+          send.bottom <= innerHeight && send.right <= innerWidth && send.top >= 0 &&
+          input.left >= 0 && input.width >= 40 && input.bottom <= innerHeight &&
           getComputedStyle(history).overflowY === 'auto' && history.clientHeight > 30
       }), true)
       await shot(page, 'fixed-messages-' + viewport.width)

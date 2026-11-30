@@ -91,6 +91,26 @@ export default function AppScreen({
   const chat = useChatWorkspace(user, previewChat)
   const chatDevice = useChatDevice(!previewChat && ['CUSTOMER', 'WORKER'].includes(user?.role_key) ? user.id : null)
   const selectedTab = selectedSection(tab)
+  useEffect(() => {
+    if (selectedTab !== 'messages') return
+    const root = document.getElementById('root')
+    const viewport = window.visualViewport
+    const resize = () => {
+      // Some mobile keyboards shrink only the visual viewport. Preserve pinch zoom.
+      const height = viewport && viewport.scale === 1 ? viewport.height : window.innerHeight
+      root.style.setProperty('--gw-chat-height', height + 'px')
+      root.toggleAttribute('data-short-chat', height < 520)
+    }
+    resize()
+    viewport?.addEventListener('resize', resize)
+    window.addEventListener('resize', resize)
+    return () => {
+      viewport?.removeEventListener('resize', resize)
+      window.removeEventListener('resize', resize)
+      root.style.removeProperty('--gw-chat-height')
+      root.removeAttribute('data-short-chat')
+    }
+  }, [selectedTab])
   const newJobs = useNewJobCount(user)
   const name =
     [

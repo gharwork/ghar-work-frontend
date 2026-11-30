@@ -2426,7 +2426,7 @@ html[lang='ur'] .msg-composer textarea {
 
 /* Keep the conversation, composer and headers in one viewport. */
 body:has(.gw-messages-shell) { overflow: hidden; }
-#root:has(.gw-messages-shell) { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+#root:has(.gw-messages-shell) { display: flex; flex-direction: column; height: min(100dvh, var(--gw-chat-height, 100dvh)); overflow: hidden; }
 .gw-shell.gw-messages-shell { flex: 1; min-height: 0; overflow: hidden; }
 .gw-messages-shell .gw-workspace,
 .gw-messages-shell .gw-content,
@@ -2440,10 +2440,31 @@ body:has(.gw-messages-shell) { overflow: hidden; }
 .gw-messages-shell .msg-page { gap: 6px; }
 .gw-messages-shell .msg-page .msg-workbench { flex: 1; min-height: 0; max-height: none; height: auto; grid-template-rows: minmax(0, 1fr); }
 .gw-messages-shell .msg-inbox, .gw-messages-shell .msg-thread { min-height: 0; overflow: hidden; }
+.gw-messages-shell .msg-compose-area { flex: none; }
+.gw-messages-shell .msg-bubble { font-size: 14px; line-height: 1.55; }
+.gw-messages-shell .msg-peer-button strong { display: block; overflow: hidden; text-overflow: ellipsis; }
+.gw-messages-shell .msg-page > .gw-api-error {
+  display: flex; align-items: center; gap: 10px; justify-content: space-between;
+  max-height: 25%; overflow: auto; margin: 0; padding: 6px 12px; font-size: 13px;
+}
+.gw-messages-shell .msg-page > .gw-api-error button { flex: none; margin: 0; }
+.gw-messages-shell .msg-composer textarea { max-height: min(110px, calc(var(--gw-chat-height, 100dvh) * .18)); }
 .gw-messages-shell .msg-conversation-list, .gw-messages-shell .msg-timeline { overflow-y: auto; overscroll-behavior: contain; }
 @media (max-width: 760px) {
   .gw-messages-shell .gw-content { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
   .gw-messages-shell:has(.msg-page.has-thread) .gw-topbar { display: none; }
   .gw-messages-shell:has(.msg-page.has-thread) .gw-content { padding: 0; }
   .gw-messages-shell .msg-page.has-thread .msg-workbench { position: relative; inset: auto; height: auto; }
+}
+#root[data-short-chat] .msg-thread-header { min-height: 48px; padding-block: 5px; }
+#root[data-short-chat] .msg-timeline { padding-block: 5px; }
+#root[data-short-chat] .msg-compose-area { padding-block: 4px max(4px, env(safe-area-inset-bottom)); }
+#root[data-short-chat] .msg-composer-foot { display: none; }
+#root[data-short-chat] .msg-quick-actions { padding-bottom: 3px; }
+#root[data-short-chat] .msg-quick-actions button { padding-block: 3px; }
+#root[data-short-chat] .gw-messages-shell:has(.has-thread) .gw-topbar { display: none; }
+@media (min-width: 761px) and (max-width: 1000px) {
+  .gw-messages-shell .msg-workbench, .gw-messages-shell .msg-workbench.has-details {
+    grid-template-columns: minmax(155px, 30%) minmax(0, 1fr);
+  }
 }
