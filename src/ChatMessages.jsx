@@ -54,7 +54,7 @@ export default function Message({
     superseded: copy('Revised offer below', 'نئی پیشکش نیچے ہے'),
   }
   return (
-    <div className={`msg-message ${own ? 'is-own' : ''}`}>
+    <div className={`msg-message ${own ? 'is-own' : ''}`} data-incoming-id={message.liveMode && !own ? message.id : undefined}>
       {!own && (
         <span className="msg-message-avatar">
           <ChatAvatar person={person} />

@@ -157,8 +157,9 @@ try {
   const text = 'Private synthetic repair message 2026'
   await check('Encrypted text, device delivery, human read receipt and ciphertext persistence', async () => {
     await a.getByLabel('Message', { exact: true }).fill(text); await button(a, 'Send message').click()
+    await b.bringToFront()
     await b.getByText(text, { exact: true }).waitFor()
-    await until(async () => await a.locator('.msg-message-meta[data-delivery="read"][data-persistence="synced"]').count() > 0)
+    await a.locator('.msg-message').filter({ hasText: text }).locator('[data-delivery="read"][data-persistence="synced"]').waitFor()
     const scan = start(python, ['-c', 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); rows=c.execute("select envelope from chat_ciphertext").fetchall(); assert len(rows)==4; assert not any(sys.argv[2] in r[0] for r in rows); print("ciphertext-only rows verified")', output + '/test.sqlite3', text])
     assert.equal(await new Promise(r => scan.on('exit', r)), 0, logs)
   })
@@ -267,8 +268,101 @@ try {
     await a.setViewportSize({ width: 1440, height: 1000 })
     await a.screenshot({ path: output + '/desktop-customer-chat.png', fullPage: true })
   })
+  if (!remote) {
+    const buyer = await pageFor(accounts.buyer), professional = await pageFor(accounts.electrician)
+    const messageField = page => page.getByLabel('Message', { exact: true })
+    const sendTo = async (sender, recipient, message) => {
+      await messageField(sender).fill(message)
+      await button(sender, 'Send message').click()
+      await recipient.bringToFront()
+      await recipient.getByText(message, { exact: true }).waitFor()
+    }
+    const question = 'Can you repair the ceiling fan today?'
+    const quote = 'Yes. I can come at 4 pm for Rs 2200.'
+    const draft = 'Please bring a ladder.'
+    let directHash, hireHash
+    await check('Customer opens an electrician profile, sends a repair request, and receives a quote in the same chat', async () => {
+      await buyer.goto(base + '/#worker/' + accounts.other.profile)
+      await button(buyer, 'Ask about this service').click()
+      await buyer.waitForURL(/#messages\/t\d+$/)
+      await buyer.goto(base + '/#worker/' + accounts.electrician.profile)
+      await button(buyer, 'Ask about this service').click()
+      await buyer.waitForURL(/#messages\/t\d+$/)
+      directHash = new URL(buyer.url()).hash
+      await professional.goto(base + '/#messages')
+      await professional.locator('.msg-conversation').filter({ hasText: 'Ayesha Customer' }).click()
+      await professional.waitForURL(base + '/' + directHash)
+      await until(async () => await button(buyer, 'Video call').isEnabled() && await button(professional, 'Video call').isEnabled())
+      await sendTo(buyer, professional, question)
+      await sendTo(professional, buyer, quote)
+    })
+    await check('Mobile inbox keeps drafts per contact and only acknowledges a message when its thread is visible', async () => {
+      await buyer.setViewportSize({ width: 390, height: 844 })
+      await messageField(buyer).fill(draft)
+      await button(buyer, 'Back to chats').click()
+      await buyer.waitForURL(base + '/#messages')
+      const update = 'I will bring the spare part too.'
+      await messageField(professional).fill(update)
+      await button(professional, 'Send message').click()
+      const delivered = professional.locator('.msg-message').filter({ hasText: update })
+      await delivered.locator('[data-delivery="delivered"]').waitFor()
+      await buyer.bringToFront()
+      await buyer.locator('.msg-inbox').waitFor()
+      assert.equal(await delivered.locator('[data-delivery="read"]').count(), 0)
+      await buyer.locator('.msg-conversation').filter({ hasText: 'Bilal Worker' }).click()
+      await delivered.locator('[data-delivery="read"]').waitFor()
+      await button(buyer, 'Back to chats').click()
+      await buyer.locator('.msg-conversation').filter({ hasText: 'Omar Worker' }).click()
+      await ready(buyer)
+      assert.equal(await messageField(buyer).inputValue(), '')
+      await messageField(buyer).fill('Different booking draft')
+      await buyer.goBack()
+      await buyer.locator('.msg-inbox').waitFor()
+      await buyer.goForward()
+      await messageField(buyer).waitFor()
+      assert.equal(await messageField(buyer).inputValue(), 'Different booking draft')
+      await button(buyer, 'Back to chats').click()
+      await buyer.locator('.msg-conversation').filter({ hasText: 'Bilal Worker' }).click()
+      assert.equal(await messageField(buyer).inputValue(), draft)
+      await buyer.getByText(update, { exact: true }).waitFor()
+      await buyer.setViewportSize({ width: 1440, height: 1000 })
+      await buyer.bringToFront()
+      await sendTo(buyer, professional, draft)
+    })
+    await check('Customer hires at the agreed price, worker accepts, and both reopen the conversation from the new booking', async () => {
+      await button(buyer, 'Hire this professional').click()
+      const form = buyer.getByRole('dialog')
+      await form.getByLabel('Agreed price (Rs) *').fill('2200')
+      await button(form, 'Send hire request').click()
+      await buyer.waitForURL(/#bookings\/\d+$/)
+      hireHash = new URL(buyer.url()).hash
+      assert.notEqual(hireHash, '#bookings/' + bookingId)
+      const price = page => page.locator('.gw-job-price').filter({ hasText: /2,?200/ })
+      await price(buyer).waitFor()
+      await button(professional, 'Refresh conversations').click()
+      await professional.locator('.msg-conversation').getByText('Hire requested', { exact: true }).waitFor()
+      await button(professional, 'Open hire details').click()
+      await professional.waitForURL(base + '/' + hireHash)
+      await price(professional).waitFor()
+      await button(professional, 'Accept booking').click()
+      await button(professional.getByRole('dialog'), 'Confirm').click()
+      for (const page of [professional, buyer]) await page.getByText('In progress', { exact: true }).first().waitFor()
+      await buyer.screenshot({ path: output + '/customer-confirmed-hire.png' })
+      await professional.screenshot({ path: output + '/worker-accepted-hire.png' })
+      for (const page of [buyer, professional]) {
+        await button(page, 'Open messages').click()
+        await page.getByText(question, { exact: true }).waitFor()
+        await page.getByText(quote, { exact: true }).waitFor()
+        await page.getByText('Hired · work in progress', { exact: true }).waitFor()
+      }
+      await sendTo(professional, buyer, 'Booking confirmed. See you at 4 pm.')
+      await buyer.screenshot({ path: output + '/customer-chat-after-hire.png' })
+      await buyer.context().close()
+      await professional.context().close()
+    })
+  }
   await check('Existing passphrase vault migrates once and retains its original enrollment on reload', async () => {
-    const legacy = await pageFor(accounts.customer)
+    const legacy = await pageFor(accounts.legacy)
     await legacy.goto(base + '/favicon.svg')
     const password = 'Synthetic previous chat passphrase'
     const original = await legacy.evaluate(async ({ appId, id, password }) => {
@@ -279,20 +373,24 @@ try {
       const enrollment = { ...vault.identity.enrollment }
       vault.dispose()
       return enrollment
-    }, { appId, id: accounts.customer.id, password })
+    }, { appId, id: accounts.legacy.id, password })
     await legacy.goto(base + '/#messages')
     const field = legacy.getByLabel('Chat passphrase', { exact: true })
     await field.fill('incorrect synthetic passphrase')
     await button(legacy, 'Restore chats').click()
     await legacy.getByRole('alert').filter({ hasText: 'Unable to unlock' }).waitFor()
-    const publication = () => legacy.waitForRequest(r => r.url().endsWith('/chat/device/') && r.method() === 'POST')
+    const publication = () => legacy.waitForResponse(r => r.url().endsWith('/chat/device/') && r.request().method() === 'POST')
     const restored = publication()
     await field.fill(password)
     await button(legacy, 'Restore chats').click()
-    assert.deepEqual((await restored).postDataJSON().device, original)
+    const registered = await restored
+    assert.equal(registered.ok(), true)
+    assert.deepEqual(registered.request().postDataJSON().device, original)
     const reopened = publication()
     await legacy.reload()
-    assert.deepEqual((await reopened).postDataJSON().device, original)
+    const registeredAgain = await reopened
+    assert.equal(registeredAgain.ok(), true)
+    assert.deepEqual(registeredAgain.request().postDataJSON().device, original)
     assert.equal(await field.count(), 0)
     await legacy.context().close()
   })

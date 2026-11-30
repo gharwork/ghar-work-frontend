@@ -12,6 +12,7 @@ from django.conf import settings
 from django.core.management import call_command
 from rest_framework_simplejwt.tokens import RefreshToken
 from apps.chat.tests import fixture
+from apps.common import testing
 assert settings.DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3"
 call_command("migrate", verbosity=0)
 if os.environ.get('CHAT_TEST_HOSTED') == '1':
@@ -30,7 +31,14 @@ for profile in (customer.customer_profile, worker.worker_profile):
     profile.latitude, profile.longitude = 31.5, 74.3
     profile.save(update_fields=["latitude", "longitude"])
 records = {}
-for name, user in (("customer", customer), ("worker", worker), ("outsider", outsider)):
+accounts = [("customer", customer), ("worker", worker), ("outsider", outsider), ("legacy", testing.customer("Legacy"))]
+if os.environ.get("CHAT_TEST_HOSTED") != "1":
+    electrician = testing.worker("Bilal")
+    testing.offer(electrician, testing.category("Electrical"), price=1800)
+    other = testing.worker("Omar")
+    testing.offer(other, testing.category("Painting"))
+    accounts.extend([("electrician", electrician), ("other", other), ("buyer", testing.customer("Ayesha"))])
+for name, user in accounts:
     refresh = RefreshToken.for_user(user)
     records[name] = {"id": user.pk, "role": user.role.role_key, "access": str(refresh.access_token), "refresh": str(refresh),
                      "profile": getattr(getattr(user, "customer_profile", None) or getattr(user, "worker_profile", None), "pk", None)}

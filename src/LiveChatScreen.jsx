@@ -14,7 +14,8 @@ import './chat.css'
 import './live-chat.css'
 
 const routeKey = c => c.kind === 'direct' ? `t${c.threadId}` : String(c.bookingId)
-const matchesRoute = (c, key) => routeKey(c) === key || (c.bookingIds || []).includes(Number(key))
+const routedThread = (conversations, key) => conversations.find(c => routeKey(c) === key)
+  || conversations.find(c => c.bookingIds?.includes(Number(key)))
 const empty = { messages: [], transfers: [], status: 'idle', ready: false, connected: false, canSend: false, pending: 0 }
 
 export default function LiveChatScreen({ user, device, bookingId, onNavigate }) {
@@ -23,7 +24,6 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [activeId, setActiveId] = useState(null)
-  const [threadOpen, setThreadOpen] = useState(Boolean(bookingId))
   const [query, setQuery] = useState('')
   const { vault } = device
   const [state, setState] = useState(empty)
@@ -38,6 +38,7 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
   const [loadingOlder, setLoadingOlder] = useState(false)
   requestedBooking.current = bookingId
   const active = config?.conversations.find(c => c.id === activeId)
+  const threadOpen = Boolean(bookingId && active)
   const draft = drafts[activeId] || ''
   const person = active && { ...active, initials: active.name.split(' ').map(s => s[0]).join(''), color: 'lavender', online: state.connected }
   const media = state.media
@@ -53,7 +54,7 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
     const value = await chatBootstrap(signal)
     if (signal?.aborted || version !== reloadVersion.current) return
     setConfig(value)
-    setActiveId(id => requestedBooking.current ? value.conversations.find(c => matchesRoute(c, requestedBooking.current))?.id || null
+    setActiveId(id => requestedBooking.current ? routedThread(value.conversations, requestedBooking.current)?.id || null
       : value.conversations.some(c => c.id === id) ? id : value.conversations[0]?.id || null)
     setError('')
   }
@@ -67,14 +68,14 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
       reloadVersion.current++; clearInterval(timer); abort.abort(); connection.current?.close()
     }
   }, [user.id])
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!config || !bookingId) return
-    setActiveId(config.conversations.find(c => matchesRoute(c, bookingId))?.id || null)
-    setThreadOpen(true)
-  }, [bookingId, config?.appId])
-  useEffect(() => {
-    setState(empty); setReply(null); setDialog(null); setDialogText('')
-    if (!vault) { setDrafts({}); return }
+    setActiveId(routedThread(config.conversations, bookingId)?.id || null)
+  }, [bookingId, config])
+  useLayoutEffect(() => { setDrafts({}) }, [vault])
+  useLayoutEffect(() => {
+    setState(empty); setReply(null); setDialog(null); setDialogText(''); setLoadingOlder(false); setBusy(false)
+    if (!vault) return
     if (!active || config.accountId !== vault.scope.accountId || config.appId !== vault.scope.appId) return
     const current = new GharworkChat(config, { ...active }, vault, patch => {
       setState(old => ({ ...old, ...patch, ...(patch.media ? { media: old.media?.id === patch.media.id ? { ...old.media, ...patch.media } : patch.media } : {}) }))
@@ -94,9 +95,30 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
     } else if (followHistory.current) element.scrollTop = element.scrollHeight
   }, [state.messages.length, activeId, threadOpen])
   useEffect(() => {
-    if (document.visibilityState === 'visible' && (threadOpen || matchMedia('(min-width: 769px)').matches))
-      state.messages.forEach(m => { if (m.from === 'them') connection.current?.read(m.id) })
-  }, [state.messages.length, activeId, threadOpen])
+    const root = timeline.current, current = connection.current
+    if (!root || !current || !state.connected) return
+    const visible = new Set()
+    const acknowledge = () => {
+      if (document.hidden || !document.hasFocus() || current !== connection.current) return
+      for (const id of visible) current.read(id)
+    }
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const id = entry.target.dataset.incomingId
+        if (entry.isIntersecting && entry.intersectionRect.height > 0) visible.add(id)
+        else visible.delete(id)
+      }
+      acknowledge()
+    }, { root })
+    root.querySelectorAll('[data-incoming-id]').forEach(node => observer.observe(node))
+    document.addEventListener('visibilitychange', acknowledge)
+    window.addEventListener('focus', acknowledge)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', acknowledge)
+      window.removeEventListener('focus', acknowledge)
+    }
+  }, [state.messages, state.connected, activeId, threadOpen])
   const loadOlder = async () => {
     if (loadingOlder || !connection.current) return
     const current = connection.current
@@ -105,7 +127,7 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
     setLoadingOlder(true)
     try { await current.synchronize(true) }
     catch (e) { if (connection.current === current) { olderScroll.current = null; setError(friendlyChatError(e)) } }
-    finally { setLoadingOlder(false) }
+    finally { if (connection.current === current) setLoadingOlder(false) }
   }
   const send = async event => {
     event?.preventDefault()
@@ -116,10 +138,10 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
     setBusy(true)
     try {
       await current.send({ text, reply: reply?.text })
-      setDrafts(old => ({ ...old, [target]: '' }))
+      setDrafts(old => old[target]?.trim() === text ? { ...old, [target]: '' } : old)
       if (connection.current === current) { followHistory.current = true; setReply(null); setError('') }
     } catch (e) { if (connection.current === current) setError(friendlyChatError(e)) }
-    finally { setBusy(false) }
+    finally { if (connection.current === current) setBusy(false) }
   }
   const chooseFile = async event => {
     const file = event.target.files?.[0]
@@ -135,12 +157,15 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
   })
   const submitDetail = async e => {
     e.preventDefault()
-    if (busy || !dialogText.trim() || !state.canSend || !connection.current) return
+    const current = connection.current
+    if (busy || !dialogText.trim() || !state.canSend || !(state.peerEnrolled || state.connected) || !current) return
     const prefix = dialog === 'location' ? 'Shared location' : dialog === 'schedule' ? 'Suggested visit time' : 'Fare discussion (booking price unchanged)'
     setBusy(true)
-    try { await connection.current.send({ text: `${prefix}: ${dialogText.trim()}` }); setDialog(null); setDialogText(''); setError('') }
-    catch (e) { setError(friendlyChatError(e)) }
-    finally { setBusy(false) }
+    try {
+      await current.send({ text: `${prefix}: ${dialogText.trim()}` })
+      if (connection.current === current) { setDialog(null); setDialogText(''); setError('') }
+    } catch (e) { if (connection.current === current) setError(friendlyChatError(e)) }
+    finally { if (connection.current === current) setBusy(false) }
   }
   return <div className={`msg-page ${threadOpen ? 'has-thread' : ''}`}>
     <PageHeading eyebrow={copy('A LITTLE CLOSER. A LOT EASIER.', 'رابطہ آسان، کام آسان۔')}
@@ -166,9 +191,9 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
           <div className="msg-conversation-list">
             {config.conversations.filter(c => `${c.name} ${c.job}`.toLowerCase().includes(query.toLowerCase())).map(c => <button key={c.id}
               aria-current={activeId === c.id ? 'true' : undefined}
-              className={`msg-conversation ${activeId === c.id ? 'is-active' : ''}`} onClick={() => { setActiveId(c.id); setThreadOpen(true); onNavigate?.(`messages/${routeKey(c)}`) }}>
+              className={`msg-conversation ${activeId === c.id ? 'is-active' : ''}`} onClick={() => onNavigate?.(`messages/${routeKey(c)}`)}>
               <ChatAvatar person={{ initials: c.name.split(' ').map(s => s[0]).join(''), color: 'lavender' }} />
-              <span className="msg-conversation-copy"><span className="msg-conversation-top"><strong>{c.name}</strong>{c.kind === 'direct' ? (c.hire?.active && <small>{copy('Hired', 'ہائر')}</small>) : <small>#{c.bookingId}</small>}</span>
+              <span className="msg-conversation-copy"><span className="msg-conversation-top"><strong>{c.name}</strong>{c.kind === 'direct' ? (c.hire?.active && <small>{c.hire.status === 'PENDING_CONFIRMATION' ? copy('Hire requested', 'ہائر کی درخواست') : copy('Hired', 'ہائر')}</small>) : <small>#{c.bookingId}</small>}</span>
                 <span className="msg-conversation-service">{c.service}</span><span className="msg-conversation-preview">{c.job}</span></span>
             </button>)}
             {config.conversations.length > 0 && !config.conversations.some(c => `${c.name} ${c.job}`.toLowerCase().includes(query.toLowerCase())) && <p className="gw-live-empty">{copy('No conversations match your search', 'کوئی گفتگو نہیں ملی')}</p>}
@@ -179,8 +204,8 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
         {active ? <>
           <section className="msg-thread" aria-label={`Conversation with ${active.name}`}>
             <header className="msg-thread-header">
-              <button className="msg-square msg-mobile-back" aria-label="Back to chats" onClick={() => setThreadOpen(false)}><Icon name="back" /></button>
-              <button className="msg-peer-button" onClick={() => setDetails(!details)}><ChatAvatar person={person} /><span><strong>{active.name}</strong>
+              <button className="msg-square msg-mobile-back" aria-label={copy('Back to chats', 'گفتگو کی فہرست')} onClick={() => onNavigate?.('messages')}><Icon name="back" /></button>
+              <button className="msg-peer-button" aria-expanded={details} aria-label={copy(`Conversation details for ${active.name}`, `${active.name} سے گفتگو کی تفصیل`)} onClick={() => setDetails(!details)}><ChatAvatar person={person} /><span><strong>{active.name}</strong>
                 <small>{!active.canSend ? copy('Read-only history', 'پرانے پیغامات') : state.connected ? copy('Connected', 'منسلک') : state.ready && state.peerEnrolled ? copy('Messages saved when offline', 'پیغامات محفوظ ہوں گے') : active.service}</small></span></button>
               <div className="msg-thread-tools">
                 <button className="msg-square" disabled={!state.connected || !active.canSend || !state.canSend} aria-label="Audio call" onClick={() => run(() => connection.current.startCall(false))}><Icon name="phone" /></button>
@@ -211,7 +236,7 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
           </section>
           {details && <aside className="msg-details"><header>{copy('Details', 'تفصیلات')}<button className="msg-square" aria-label="Close booking details" onClick={() => setDetails(false)}><Icon name="close" /></button></header><div className="msg-details-scroll">
             <div className="msg-details-person"><ChatAvatar person={person} /><h3>{active.name}</h3><p>{active.service}</p></div>
-            {active.kind === 'direct' ? <ThreadPanel thread={active} user={user} onNavigate={onNavigate} onChanged={() => reload()} /> : <div className="gw-live-booking"><strong>{active.job}</strong><p>Booking #{active.bookingId}</p><p>{active.status}</p><p>Rs {active.price}</p>
+            {active.kind === 'direct' ? <ThreadPanel key={active.id} thread={active} user={user} onNavigate={onNavigate} onChanged={() => reload()} /> : <div className="gw-live-booking"><strong>{active.job}</strong><p>Booking #{active.bookingId}</p><p>{active.status}</p><p>Rs {active.price}</p>
               <p>{copy('Fare and time messages are suggestions. Manage booking changes from Bookings.', 'قیمت اور وقت کے پیغامات تجاویز ہیں۔ بکنگ کی تبدیلی بکنگ والے صفحے سے کریں۔')}</p>
               {onNavigate && <button className="gw-button gw-secondary" onClick={() => onNavigate(`bookings/${active.bookingId}`)}>{copy('View booking', 'بکنگ دیکھیں')}</button>}
             </div>}</div></aside>}
@@ -220,7 +245,7 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
     </>}
     {dialog && <Modal title={dialog === 'location' ? 'Share location' : dialog === 'schedule' ? 'Suggest a time' : 'Discuss fare'} onClose={() => setDialog(null)}>
       <form onSubmit={submitDetail}><label>{copy('Message', 'پیغام')}<textarea required maxLength={3000} value={dialogText} onChange={e => setDialogText(e.target.value)} /></label>
-        <p>{copy('This message does not change the booking.', 'یہ پیغام بکنگ تبدیل نہیں کرتا۔')}</p><button className="gw-button gw-primary" disabled={busy || !state.canSend}>{busy ? 'Sending...' : 'Send suggestion'}</button></form>
+        <p>{copy('This message does not change the booking.', 'یہ پیغام بکنگ تبدیل نہیں کرتا۔')}</p><button className="gw-button gw-primary" disabled={busy || !dialogText.trim() || !state.canSend || !(state.peerEnrolled || state.connected)}>{busy ? copy('Sending...', 'بھیجا جا رہا ہے') : copy('Send suggestion', 'تجویز بھیجیں')}</button></form>
     </Modal>}
     {media && <LiveCallModal key={media.id} media={media} name={active?.name} connection={connection} run={run}
       onDismiss={() => setState(s => ({ ...s, media: null }))} />}

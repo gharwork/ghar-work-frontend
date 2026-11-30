@@ -12,12 +12,16 @@ export class GharworkChat {
   }
   emit(value) { if (!this.closed) this.update(value) }
   setConversation(conversation) {
+    const previouslyAllowed = this.conversation.canSend
     this.conversation = { ...conversation }
     if (!conversation.canSend) {
       clearTimeout(this.retry)
       this.client?.disconnect()
       this.emit({ connected: false, canSend: false, status: 'read-only', typing: false })
-    } else this.emit({ canSend: true })
+    } else {
+      this.emit({ canSend: true })
+      if (!previouslyAllowed && this.client) this.reconnect().then(() => this.synchronize()).catch(e => this.error(e))
+    }
   }
   publish() { this.emit({ messages: [...this.messages.values()].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id)) }) }
   merge(message, extra = {}) {
@@ -170,7 +174,7 @@ export class GharworkChat {
     } finally { this.syncing = false }
   }
   peer(connected = false) {
-    const peers = (connected ? this.client.participants : this.session?.devices || []).filter(p => p.participantId === this.conversation.peerParticipantId)
+    const peers = ((connected ? this.client?.participants : this.session?.devices) || []).filter(p => p.participantId === this.conversation.peerParticipantId)
     return peers.find(p => !connected || this.client.connectedPeerIds.includes(p.peerId))?.peerId
   }
   async send(payload) {

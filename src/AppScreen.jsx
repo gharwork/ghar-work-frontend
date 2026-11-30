@@ -297,7 +297,7 @@ export default function AppScreen({
           ref={content}
           tabIndex={-1}
         >
-          <div className="gw-page-enter" key={tab}>
+          <div className="gw-page-enter" key={selectedTab === 'messages' ? `messages-${user?.id}` : tab}>
             <Suspense fallback={selectedTab === 'messages' ? <ChatLoading /> : <PageSkeleton />}>
               {tab === 'home' && !worker && (
                 <CustomerHome
