@@ -32,9 +32,9 @@ async function setup(handler, { documented = false, locks, storage = new Map(), 
 
 test('Google exchanges the ID token and stores both session tokens', async () => {
   const { api, calls } = await setup(() => ok({ user: account, tokens: { access: 'a', refresh: 'r' } }))
-  await api.googleSignIn('google-fixture')
+  await api.googleSignIn('google-fixture', 'CUSTOMER')
   assert.equal(calls[0].path, '/api/v1/auth/google/')
-  assert.deepEqual(calls[0].body, { id_token: 'google-fixture' })
+  assert.deepEqual(calls[0].body, { id_token: 'google-fixture', role_key: 'CUSTOMER' })
   assert.equal(api.getAccess(), 'a'); assert.equal(api.getRefresh(), 'r')
 })
 
@@ -49,7 +49,8 @@ for (const documented of [false, true]) {
   test(`Phone sign-in uses the explicitly selected ${documented ? 'documented' : 'develop'} contract`, async () => {
     const { api, calls } = await setup((call) => call.path.includes('verify-otp') ? ok({ user: account, tokens: { access: 'a', refresh: 'r' } }) : ok({ expires_in: 300 }, { message: 'OTP 123456' }), { documented })
     assert.deepEqual(await api.requestPhone('03001234567'), { expires_in: 300 })
-    await api.verifyPhone('03001234567', '123456')
+    await api.verifyPhone('03001234567', '123456', 'WORKER')
+    assert.deepEqual(calls[1].body, { phone: '03001234567', code: '123456', role_key: 'WORKER' })
     assert.equal(calls[0].path, `/api/v1/${documented ? 'phone' : 'auth/phone'}/request-otp/`)
     assert.equal(calls[1].headers.Authorization, undefined)
   })

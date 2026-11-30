@@ -62,6 +62,6 @@ export function navItems(user, copy, badges = {}) {
 }
 
 export function workspaceLabel(user, copy) {
-  if (user?.role_key === 'WORKER') return copy('WORKER STUDIO', 'ورکر اسٹوڈیو')
-  return copy('YOUR HOME', 'آپ کا گھر')
+  if (user?.role_key === 'WORKER') return copy('Worker workspace', 'ورکر اسٹوڈیو')
+  return copy('Your workspace', 'آپ کی ورک اسپیس')
 }

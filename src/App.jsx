@@ -163,7 +163,7 @@ export default function App() {
       await api.logout()
     } catch {
       notify(
-        'Signed out on this device. The server could not confirm token revocation.',
+        'You are signed out on this device.',
         'info'
       )
     } finally {
@@ -183,12 +183,12 @@ export default function App() {
     }
   }
   const google = async (credential) => {
-    if (signing.current || !credential) return
+    if (signing.current || !credential || !signupRoleRef.current) return
     signing.current = true
     setBusy(true)
     setError(null)
     try {
-      await api.googleSignIn(credential)
+      await api.googleSignIn(credential, signupRoleRef.current)
       homeAfterRestore.current = true
       await restore()
     } catch (failure) {
@@ -235,7 +235,7 @@ export default function App() {
         onBack={() => setScreen('phone')}
         onResend={() => api.requestPhone(phone)}
         onVerify={async (code) => {
-          await api.verifyPhone(phone, code)
+          await api.verifyPhone(phone, code, signupRoleRef.current)
           homeAfterRestore.current = true
           await restore()
         }}
@@ -324,6 +324,7 @@ export default function App() {
   return (
     <OnboardingScreen
       onPhone={() => {
+        if (!signupRoleRef.current) return
         setError(null)
         setScreen('phone')
       }}
@@ -336,7 +337,7 @@ export default function App() {
       role={signupRole}
       onRole={setSignupRole}
       busy={busy}
-      error={error?.message}
+      error={error}
     />
   )
 }

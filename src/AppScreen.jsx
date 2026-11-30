@@ -1,9 +1,10 @@
+import { BadgeCheck, BriefcaseBusiness, CalendarCheck, Ellipsis, House, MessagesSquare, Settings, UserRound, Wrench } from 'lucide-react'
 import BrandMark from './BrandMark.jsx'
 import ChatLoading from './components/chat/ChatLoading.jsx'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useLang } from './i18n.jsx'
 import { useTheme } from './theme.jsx'
-import { PageHeading, PageSkeleton, useCopy } from './Ui.jsx'
+import { Modal, PageHeading, PageSkeleton, useCopy } from './Ui.jsx'
 import Icon from './Icons.jsx'
 import { requestNavigation } from './navigation.js'
 import { useChatWorkspace } from './chatModel.js'
@@ -15,6 +16,14 @@ import {
   workspaceLabel,
 } from './components/layout/navigation.js'
 import { useNewJobCount } from './components/worker/newJobs.js'
+
+const navIcons = { home: House, jobs: BriefcaseBusiness, services: Wrench, bookings: CalendarCheck,
+  messages: MessagesSquare, verification: BadgeCheck, account: UserRound, settings: Settings }
+
+function NavIcon({ item }) {
+  const Glyph = navIcons[item.key]
+  return <Glyph size={20} strokeWidth={1.8} aria-hidden="true" />
+}
 
 const Profile = lazy(() => import('./ProfilePage.jsx'))
 const Jobs = lazy(() => import('./JobsScreen.jsx'))
@@ -71,6 +80,9 @@ export default function AppScreen({
       .join(' ') ||
     copy(user ? 'My account' : 'Guest', user ? 'میرا اکاؤنٹ' : 'مہمان')
   const items = navItems(user, copy, { jobs: newJobs })
+  const [moreOpen, setMoreOpen] = useState(false)
+  const visibleOnMobile = items.length > 5 ? items.slice(0, 4) : items
+  const moreItems = items.slice(visibleOnMobile.length)
   const title =
     (tab === 'contact'
       ? copy('Contact details', 'رابطے کی تفصیلات')
@@ -95,6 +107,7 @@ export default function AppScreen({
     [user?.role_key]
   )
   const navigate = (next) => {
+    setMoreOpen(false)
     if (normalizeTab(next, user?.role_key) !== activeTab.current)
       requestNavigation(() => commitTab(next))
   }
@@ -158,7 +171,7 @@ export default function AppScreen({
       aria-current={selectedTab === item.key ? 'page' : undefined}
       onClick={() => navigate(item.key)}
     >
-      <Icon name={item.icon} />
+      <NavIcon item={item} />
       <span>{item.label}</span>
       {item.badge > 0 && <b>{item.badge > 99 ? '99+' : item.badge}</b>}
     </button>
@@ -198,31 +211,11 @@ export default function AppScreen({
         >
           {items.map(navButton)}
         </nav>
-        <div className="gw-api-sidebar-note">
-          <Icon name="shield" />
-          <strong>
-            {copy('Your account. Connected.', 'آپ کا اکاؤنٹ۔ منسلک۔')}
-          </strong>
-          <p>
-            {worker
-              ? copy(
-                  'Your services, customer jobs and chats, all in one place.',
-                  'آپ کی سروسز، کسٹمر کے کام اور چیٹ ایک ہی جگہ۔'
-                )
-              : copy(
-                  'Find professionals, post jobs and chat, all in one place.',
-                  'ماہرین تلاش کریں، کام پوسٹ کریں اور چیٹ کریں، سب ایک جگہ۔'
-                )}
-          </p>
-          <span className="gw-api-badge">
-            {copy('Development environment', 'ڈیولپمنٹ ماحول')}
-          </span>
-        </div>
         <button
           className="gw-sidebar-profile"
           onClick={() => navigate('account')}
         >
-          <span className="gw-avatar">{name.slice(0, 2).toUpperCase()}</span>
+          <span className="gw-avatar">{name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}</span>
           <span>
             <strong>{name}</strong>
             <small>
@@ -397,7 +390,6 @@ export default function AppScreen({
               GharWork /{' '}
               {copy('A little help. A better home.', 'تھوڑی مدد، بہتر گھر۔')}
             </span>
-            <span>{copy('Develop environment', 'ڈیولپ ماحول')}</span>
           </footer>
         </main>
       </div>
@@ -405,18 +397,25 @@ export default function AppScreen({
         className="gw-mobile-nav"
         aria-label={copy('Mobile navigation', 'موبائل نیویگیشن')}
       >
-        {items.map((item) => (
+        {visibleOnMobile.map((item) => (
           <button
             key={item.key}
             className={selectedTab === item.key ? 'active' : ''}
             aria-current={selectedTab === item.key ? 'page' : undefined}
             onClick={() => navigate(item.key)}
           >
-            <Icon name={item.icon} size={20} />
+            <NavIcon item={item} />
             <span>{item.mobileLabel || item.label}</span>
           </button>
         ))}
+        {moreItems.length > 0 && <button type="button" aria-haspopup="dialog" aria-expanded={moreOpen}
+          className={moreItems.some(item => selectedTab === item.key) ? 'active' : ''}
+          onClick={() => setMoreOpen(true)}><Ellipsis size={20} aria-hidden="true" />
+          <span>{copy('More', 'مزید')}</span></button>}
       </nav>
+      {moreOpen && <Modal title={copy('More', 'مزید')} onClose={() => setMoreOpen(false)}>
+        <nav className="gw-more-nav" aria-label={copy('More pages', 'مزید صفحات')}>{moreItems.map(navButton)}</nav>
+      </Modal>}
     </div>
   )
 }

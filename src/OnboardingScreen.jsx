@@ -53,19 +53,10 @@ export default function OnboardingScreen(props) {
           <div className="gw-help-body">
             <p>
               {copy(
-                'Google and phone sign-in use the GharWork development authentication service. Profile changes are saved to your account.',
-                'گوگل اور فون سائن ان گھر ورک کی ڈیولپمنٹ سروس استعمال کرتے ہیں۔ پروفائل کی تبدیلیاں اکاؤنٹ میں محفوظ ہوتی ہیں۔'
+                'Choose Customer to find help or Worker to offer services. Then continue with your phone or Google account.',
+                'مدد لینے کے لیے کسٹمر اور خدمات دینے کے لیے ورکر چنیں۔ پھر فون یا گوگل سے جاری رکھیں۔'
               )}
             </p>
-            <div className="gw-notice">
-              <Icon name="info" />
-              <p>
-                {copy(
-                  'Passkeys, bookings, provider search, payments and messaging are not available in this release. Only implemented backend features are enabled.',
-                  'پاس کی، بکنگ، ورکر تلاش، ادائیگیاں اور پیغامات اس ریلیز میں دستیاب نہیں۔ صرف موجودہ بیک اینڈ کی سہولتیں فعال ہیں۔'
-                )}
-              </p>
-            </div>
           </div>
         </Modal>
       )}

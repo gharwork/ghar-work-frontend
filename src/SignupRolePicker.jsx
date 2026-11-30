@@ -35,13 +35,13 @@ export default function SignupRolePicker({ role = '', onRole, busy }) {
       'سائن ان کے بعد آپ نام اور پتہ درج کریں گے۔ یہ انتخاب مستقل ہے۔'
     ),
     '': copy(
-      'Already have an account? Skip this and sign in below.',
-      'پہلے سے اکاؤنٹ ہے؟ یہ چھوڑ کر نیچے سائن ان کریں۔'
+      'Choose how you use GharWork to continue.',
+      'آگے بڑھنے کے لیے اپنا کردار منتخب کریں۔'
     ),
   }
   const pick = (key) => {
     if (busy || !onRole) return
-    onRole(role === key ? '' : key)
+    onRole(key)
   }
   return (
     <fieldset
@@ -50,8 +50,7 @@ export default function SignupRolePicker({ role = '', onRole, busy }) {
       aria-describedby="gw-roles-hint"
     >
       <legend>
-        <span>{copy('New here?', 'نئے ہیں؟')}</span>
-        {copy('Tell us what brings you in', 'بتائیں آپ کیا چاہتے ہیں')}
+        {copy('Choose your account type', 'اپنے اکاؤنٹ کی قسم منتخب کریں')}
       </legend>
       <div className="gw-roles-list">
         {options.map((option) => (
@@ -61,11 +60,11 @@ export default function SignupRolePicker({ role = '', onRole, busy }) {
           >
             <input
               type="radio"
+              required
               name="signup-role"
               value={option.key}
               checked={role === option.key}
               onChange={() => pick(option.key)}
-              onClick={() => role === option.key && pick(option.key)}
             />
             <span className="gw-role-icon" aria-hidden="true">
               <Icon name={option.icon} size={19} />

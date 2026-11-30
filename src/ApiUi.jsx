@@ -36,20 +36,24 @@ export function useRemote(loader, dependencies = []) {
 export function ErrorNotice({ error, onRetry }) {
   const copy = useCopy()
   if (!error) return null
-  const diagnostics = error.diagnostics
-  const message =
-    error.code === 'invalid_response'
-      ? copy(
-          error.message,
-          error.status >= 500
-            ? `گھر ورک فی الحال دستیاب نہیں ہے (HTTP ${error.status})۔ کچھ دیر بعد دوبارہ کوشش کریں۔`
-            : `سرور سے درست جواب موصول نہیں ہوا (HTTP ${error.status})۔ دوبارہ کوشش کریں۔`
-        )
-      : error.message || String(error)
+  let message = error.message
+  if (error.status === 0) {
+    message = copy('Check your internet connection and try again.', 'انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔')
+  } else if (error.message === 'We could not send the verification code. Please try again.') {
+    message = copy('The code could not be sent. Please try again shortly.', 'کوڈ نہیں بھیجا جا سکا۔ کچھ دیر بعد دوبارہ کوشش کریں۔')
+  } else if (error.code === 'invalid_response' || error.status >= 500 || /^Request failed/.test(message || '')) {
+    message = copy('GharWork could not complete this request. Please try again shortly.', 'درخواست مکمل نہیں ہو سکی۔ کچھ دیر بعد دوبارہ کوشش کریں۔')
+  } else if (error.status === 429) {
+    message = copy('Please wait a moment before trying again.', 'دوبارہ کوشش کرنے سے پہلے تھوڑا انتظار کریں۔')
+  } else if (message === 'Validation failed.') {
+    message = copy('Check the highlighted fields and try again.', 'نشان زدہ خانے چیک کریں اور دوبارہ کوشش کریں۔')
+  } else if (/Invalid Google token|Google ID is missing/.test(message || '')) {
+    message = copy('Please sign in with Google again, or continue with your phone.', 'گوگل سے دوبارہ سائن ان کریں یا فون استعمال کریں۔')
+  }
   return (
     <div className="gw-form-error" role="alert">
       <p>{message}</p>
-      {error.fields && typeof error.fields === 'object' && (
+      {error.status === 400 && error.fields && typeof error.fields === 'object' && (
         <ul>
           {Object.entries(error.fields).map(([field, messages]) => (
             <li key={field}>
@@ -58,43 +62,6 @@ export function ErrorNotice({ error, onRetry }) {
             </li>
           ))}
         </ul>
-      )}
-      {diagnostics && (
-        <details className="gw-error-details">
-          <summary>{copy('Request details', 'درخواست کی تفصیل')}</summary>
-          <dl>
-            <div>
-              <dt>{copy('Request', 'درخواست')}</dt>
-              <dd dir="ltr">
-                <code>{`${diagnostics.method} ${diagnostics.path}`}</code>
-              </dd>
-            </div>
-            <div>
-              <dt>{copy('Response', 'جواب')}</dt>
-              <dd dir="ltr">
-                {error.status ? (
-                  <code>{`HTTP ${error.status} / ${diagnostics.contentType || 'unknown'}`}</code>
-                ) : (
-                  copy('No response', 'جواب موصول نہیں ہوا')
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt>{copy('Time (UTC)', 'وقت (UTC)')}</dt>
-              <dd dir="ltr">
-                <code>{diagnostics.occurredAt}</code>
-              </dd>
-            </div>
-            {diagnostics.requestId && (
-              <div>
-                <dt>{copy('Request ID', 'درخواست کا حوالہ')}</dt>
-                <dd dir="ltr">
-                  <code>{diagnostics.requestId}</code>
-                </dd>
-              </div>
-            )}
-          </dl>
-        </details>
       )}
       {onRetry && (
         <button

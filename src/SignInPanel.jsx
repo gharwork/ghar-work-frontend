@@ -1,5 +1,6 @@
 import BrandMark from './BrandMark.jsx'
 import GoogleOverlay from './GoogleOverlay.jsx'
+import { ErrorNotice } from './ApiUi.jsx'
 import SignupRolePicker from './SignupRolePicker.jsx'
 import { useCopy } from './Ui.jsx'
 import Icon from './Icons.jsx'
@@ -39,16 +40,16 @@ export default function SignInPanel({
               <span className="gw-spinner" />
               {copy('Signing you in securely...', 'آپ سائن ان ہو رہے ہیں...')}
             </div>
+          ) : !role ? (
+            <button type="button" className="gw-button gw-secondary gw-signin-google-disabled" disabled>
+              {copy('Continue with Google', 'گوگل سے جاری رکھیں')}
+            </button>
           ) : (
             <GoogleOverlay onCredential={onGoogle} />
           )}
-          {error && (
-            <p className="gw-form-error" role="alert">
-              {error}
-            </p>
-          )}
+          <ErrorNotice error={error} />
           <span className="gw-signin-or">{copy('or', 'یا')}</span>
-          <button className="gw-signin-phone" onClick={onPhone} disabled={busy}>
+          <button className="gw-signin-phone" onClick={onPhone} disabled={busy || !role}>
             <span>
               <Icon name="phone" size={16} />
             </span>

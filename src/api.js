@@ -274,13 +274,13 @@ async function signIn(path, body) {
   return data
 }
 
-export const googleSignIn = (idToken) =>
-  signIn('/auth/google/', { id_token: idToken })
+export const googleSignIn = (idToken, role_key) =>
+  signIn('/auth/google/', { id_token: idToken, role_key })
 export const adminSignIn = (username, password) =>
   signIn('/admin/auth/login/', { username, password })
 export const getHealth = (signal) => transport('/', { signal, health: true })
-export const verifyPhone = (phone, code) =>
-  signIn(`${API_PATHS.phone}verify-otp/`, { phone, code })
+export const verifyPhone = (phone, code, role_key) =>
+  signIn(`${API_PATHS.phone}verify-otp/`, { phone, code, role_key })
 export const requestPhone = async (phone, link = false) => {
   const { data } = await request(`${link ? '/auth/phone/' : API_PATHS.phone}request-otp/`, {
     method: 'POST',

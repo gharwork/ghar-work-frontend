@@ -1,6 +1,10 @@
 .gw-signin-methods {
   margin-top: 16px;
 }
+.gw-signin-google-disabled {
+  width: 100%;
+  min-height: 44px;
+}
 .gw-signin-or {
   display: flex;
   align-items: center;
