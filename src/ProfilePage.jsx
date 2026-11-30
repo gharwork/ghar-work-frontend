@@ -78,7 +78,8 @@ function PhoneLink({ onUser, onClose }) {
               required
               maxLength={20}
               value={phone}
-              onChange={(event) => setPhone(event.target.value)}
+              dir="ltr"
+              onChange={(event) => setPhone(api.normalizePhone(event.target.value))}
               placeholder="03001234567"
               disabled={busy}
               error={error?.fields?.phone}

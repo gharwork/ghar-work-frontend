@@ -8,10 +8,10 @@
 
   /* Surfaces */
   --page-bg: #ffffff;        /* screen background */
-  --tint: #eefdf7;           /* soft violet card behind illustrations */
+  --tint: hsl(from var(--site-light, #6821f7) h 79% 99%);           /* soft violet card behind illustrations */
 
   /* Text */
-  --text: #0e1210;           /* headings / primary text */
+  --text: hsl(from var(--site-light, #6821f7) h 12% 7%);           /* headings / primary text */
   --text-muted: #5b5b63;     /* sub text */
   --link: #111114;           /* underlined links */
 
@@ -35,33 +35,33 @@
   color-scheme: dark;
 
   /* Brand — slightly lifted violet reads better on a dark surface */
-  --brand: #6eedbe;
+  --brand: hsl(from var(--site-light, #6821f7) h 78% 90%);
   --on-brand: #ffffff;
 
   /* Surfaces */
-  --page-bg: #101513;
-  --tint: #1d3029;
+  --page-bg: hsl(from var(--site-light, #6821f7) h 14% 9%);
+  --tint: hsl(from var(--site-light, #6821f7) h 25% 21%);
 
   /* Text */
-  --text: #f3f6f5;
+  --text: hsl(from var(--site-light, #6821f7) h 14% 97%);
   --text-muted: #a2a1ae;
-  --link: #bef7e2;
+  --link: hsl(from var(--site-light, #6821f7) h 78% 95%);
 
   /* Buttons (the "dark" button inverts to light on a dark page) */
-  --btn-dark-bg: #f3f6f5;
+  --btn-dark-bg: hsl(from var(--site-light, #6821f7) h 14% 97%);
   --btn-dark-text: #151918;
-  --btn-light-bg: #1e2623;
-  --btn-light-text: #f3f6f5;
+  --btn-light-bg: hsl(from var(--site-light, #6821f7) h 12% 15%);
+  --btn-light-text: hsl(from var(--site-light, #6821f7) h 14% 97%);
 
   /* Carousel dots */
   --dot: #3a3a46;
-  --dot-active: #f3f6f5;
+  --dot-active: hsl(from var(--site-light, #6821f7) h 14% 97%);
 
   /* Dark-only helper surfaces (used by dark.css overrides) */
-  --d-surface: #1a211e;      /* cards, nav, top/tab bars */
-  --d-surface-2: #212a27;    /* raised / secondary chips */
-  --d-sunken: #131816;       /* threads, sunken panels */
-  --d-border: #2c3632;
-  --d-hover: #242e2a;
+  --d-surface: hsl(from var(--site-light, #6821f7) h 12% 13%);      /* cards, nav, top/tab bars */
+  --d-surface-2: hsl(from var(--site-light, #6821f7) h 12% 17%);    /* raised / secondary chips */
+  --d-sunken: hsl(from var(--site-light, #6821f7) h 12% 10%);       /* threads, sunken panels */
+  --d-border: hsl(from var(--site-light, #6821f7) h 10% 22%);
+  --d-hover: hsl(from var(--site-light, #6821f7) h 12% 19%);
 }
 

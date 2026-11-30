@@ -37,9 +37,12 @@ export async function getStats(signal) {
 }
 
 export const listUsers = (params, signal) => list('/users/', params, signal)
+export const setJobPosting = (id, enabled) =>
+  mutate(recordPath('/admin/users/', id, 'job-posting/'), { can_post_jobs: enabled }, 'PUT')
 export const setUserStatus = (id, is_active, reason) =>
   mutate(recordPath('/users/', id), { is_active, reason }, 'PATCH')
 
+export const setWorkerAward = (id, awarded) => mutate(recordPath('/admin/workers/', id, 'award/'), { awarded }, 'PUT')
 export const listWorkers = (params, signal) => list(PROFILE_PATHS.workers, params, signal)
 export const listCustomers = (params, signal) => list(PROFILE_PATHS.customers, params, signal)
 export const deleteProfile = (kind, id) => mutate(profilePath(kind, id), undefined, 'DELETE')

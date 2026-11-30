@@ -279,13 +279,18 @@ export const googleSignIn = (idToken, role_key) =>
 export const adminSignIn = (username, password) =>
   signIn('/admin/auth/login/', { username, password })
 export const getHealth = (signal) => transport('/', { signal, health: true })
+export function normalizePhone(number) {
+  const value = String(number ?? '').trim()
+  const compact = value.replace(/[\s()-]/g, '')
+  return /^03\d{9}$/.test(compact) ? '+92' + compact.slice(1) : value
+}
 export const verifyPhone = (phone, code, role_key) =>
-  signIn(`${API_PATHS.phone}verify-otp/`, { phone, code, role_key })
+  signIn(`${API_PATHS.phone}verify-otp/`, { phone: normalizePhone(phone), code, role_key })
 export const requestPhone = async (phone, link = false) => {
   const { data } = await request(`${link ? '/auth/phone/' : API_PATHS.phone}request-otp/`, {
     method: 'POST',
     auth: link,
-    body: { phone, ...(link ? { purpose: 'phone_link' } : {}) },
+    body: { phone: normalizePhone(phone), ...(link ? { purpose: 'phone_link' } : {}) },
   })
   return data
 }
@@ -294,7 +299,7 @@ export const linkPhone = async (phone, code) =>
     await request('/auth/phone/verify-otp/', {
       method: 'POST',
       auth: true,
-      body: { phone, code, purpose: 'phone_link' },
+      body: { phone: normalizePhone(phone), code, purpose: 'phone_link' },
     })
   ).data
 export const getMe = async () => {

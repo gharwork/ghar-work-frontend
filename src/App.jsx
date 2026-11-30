@@ -10,6 +10,8 @@ import ProfileForm from './ProfileForm.jsx'
 import { ErrorNotice } from './ApiUi.jsx'
 import { useCopy, useUi } from './Ui.jsx'
 import * as api from './api.js'
+import { turnOffJobPush } from './jobPush.js'
+import { BookingSharingProvider } from './BookingLocation.jsx'
 
 const SIGNUP_ROLE_KEY = 'gw_signup_role'
 const ROLE_LABELS = { CUSTOMER: 'Customer', WORKER: 'Worker', ADMIN: 'Administrator' }
@@ -160,6 +162,7 @@ export default function App() {
     epoch.current += 1
     setBusy(true)
     try {
+      if (user?.role_key === 'WORKER') await turnOffJobPush().catch(() => {})
       await api.logout()
     } catch {
       notify(
@@ -294,7 +297,7 @@ export default function App() {
     )
   if (screen === 'app')
     return (
-      <AppScreen
+      <BookingSharingProvider key={user?.id ?? 'guest'}><AppScreen
         key={user?.id ?? 'guest'}
         user={user}
         profile={profile}
@@ -319,7 +322,7 @@ export default function App() {
           setError(null)
           setScreen('login')
         }}
-      />
+      /></BookingSharingProvider>
     )
   return (
     <OnboardingScreen

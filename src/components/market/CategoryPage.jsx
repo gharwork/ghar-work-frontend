@@ -18,7 +18,7 @@ import WorkerCard from './WorkerCard.jsx'
 
 const DEFAULTS = { city: '', radius_km: '', min_price: '', max_price: '', sort: 'recommended' }
 
-export default function CategoryPage({ categoryId, profile, onNavigate }) {
+export default function CategoryPage({ categoryId, profile, canPost, onNavigate }) {
   const copy = useCopy()
   const hasLocation = profile?.latitude != null && profile?.longitude != null
   const origin = hasLocation ? { latitude: profile.latitude, longitude: profile.longitude } : {}
@@ -105,10 +105,10 @@ export default function CategoryPage({ categoryId, profile, onNavigate }) {
           icon="search"
           title={copy('No professionals match yet', 'ابھی کوئی ماہر نہیں ملا')}
           description={copy(
-            'Try a wider area or price range, or post a job and let professionals contact you.',
-            'علاقہ یا قیمت کی حد بڑھائیں، یا کام پوسٹ کریں تاکہ ماہرین خود رابطہ کریں۔'
+            'Try a wider area or price range.',
+            'علاقہ یا قیمت کی حد بڑھائیں۔'
           )}
-          action={copy('Post a job', 'کام پوسٹ کریں')}
+          action={canPost && copy('Post a job', 'کام پوسٹ کریں')}
           onAction={() => onNavigate(`jobs/new/${categoryId}`)}
         />
       )}

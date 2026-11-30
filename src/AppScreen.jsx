@@ -1,5 +1,7 @@
 import { BadgeCheck, BriefcaseBusiness, CalendarCheck, Ellipsis, House, MessagesSquare, Settings, UserRound, Wrench } from 'lucide-react'
 import BrandMark from './BrandMark.jsx'
+import JobAlerts from './components/worker/JobAlerts.jsx'
+import { getMe } from './api.js'
 import ChatLoading from './components/chat/ChatLoading.jsx'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useLang } from './i18n.jsx'
@@ -55,7 +57,7 @@ export default function AppScreen({
 }) {
   const copy = useCopy()
   const { lang, toggle: toggleLanguage } = useLang()
-  const { isDark, toggle: toggleTheme } = useTheme()
+  const { isDark, toggle: toggleTheme, colors } = useTheme()
   const [tab, setTab] = useState(() =>
     normalizeTab(location.hash.slice(1), user?.role_key)
   )
@@ -67,6 +69,25 @@ export default function AppScreen({
   )
   const rollback = useRef(null)
   const worker = user?.role_key === 'WORKER'
+  const canPost = user?.role_key === 'CUSTOMER' && user.can_post_jobs === true
+  useEffect(() => {
+    if (user?.role_key !== 'CUSTOMER') return
+    let mounted = true
+    let pending = false
+    const refresh = async () => {
+      if (pending || document.hidden) return
+      pending = true
+      try {
+        const next = await getMe()
+        if (mounted && next.id === user.id) onUser(current =>
+          current?.id === next.id && current.can_post_jobs !== next.can_post_jobs
+            ? { ...current, can_post_jobs: next.can_post_jobs } : current)
+      } catch {} finally { pending = false }
+    }
+    const timer = setInterval(refresh, 15000)
+    window.addEventListener('focus', refresh)
+    return () => { mounted = false; clearInterval(timer); window.removeEventListener('focus', refresh) }
+  }, [user?.id, user?.role_key, onUser])
   const chat = useChatWorkspace(user, previewChat)
   const chatDevice = useChatDevice(!previewChat && ['CUSTOMER', 'WORKER'].includes(user?.role_key) ? user.id : null)
   const selectedTab = selectedSection(tab)
@@ -79,7 +100,8 @@ export default function AppScreen({
       .filter(Boolean)
       .join(' ') ||
     copy(user ? 'My account' : 'Guest', user ? 'میرا اکاؤنٹ' : 'مہمان')
-  const items = navItems(user, copy, { jobs: newJobs })
+  const hidden = colors?.appearance?.[worker ? 'worker_hidden' : 'customer_hidden'] || []
+  const items = navItems(user, copy, { jobs: newJobs }).filter(item => !hidden.includes(item.key))
   const [moreOpen, setMoreOpen] = useState(false)
   const visibleOnMobile = items.length > 5 ? items.slice(0, 4) : items
   const moreItems = items.slice(visibleOnMobile.length)
@@ -230,6 +252,7 @@ export default function AppScreen({
         <header className="gw-topbar">
           <strong className="gw-api-top-title">{title}</strong>
           <div className="gw-header-tools">
+            {worker && <JobAlerts user={user} profile={profile} onNavigate={navigate} />}
             {profile?.formatted_address && (
               <span className="gw-location-button">
                 <Icon name="pin" size={16} />
@@ -278,6 +301,7 @@ export default function AppScreen({
             <Suspense fallback={selectedTab === 'messages' ? <ChatLoading /> : <PageSkeleton />}>
               {tab === 'home' && !worker && (
                 <CustomerHome
+                  canPost={canPost}
                   profile={profile}
                   onNavigate={(next) => (user ? navigate(next) : onSignIn())}
                 />
@@ -286,7 +310,7 @@ export default function AppScreen({
                 <WorkerDashboard profile={profile} newJobs={newJobs} onNavigate={navigate} />
               )}
               {tab.startsWith('browse/') && (
-                <CategoryPage categoryId={tab.split('/')[1]} profile={profile} onNavigate={navigate} />
+                <CategoryPage categoryId={tab.split('/')[1]} profile={profile} canPost={canPost} onNavigate={navigate} />
               )}
               {tab === 'services' && worker && (
                 <MyServicesPage profile={profile} onNavigate={navigate} />

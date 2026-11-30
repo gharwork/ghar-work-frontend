@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as jobs from './jobsApi.js'
+import { BookingLocationPanel } from './BookingLocation.jsx'
 import { PROPOSALS_ENABLED } from './config.js'
 import { ErrorNotice, Field, PendingButton, useRemote } from './ApiUi.jsx'
 import { EmptyState, Modal, PageHeading, PageSkeleton, useCopy, useUi } from './Ui.jsx'
@@ -42,6 +43,23 @@ function BookingDetail({ id, user, onNavigate, onProfile }) {
     resolve_cancel_request: copy('Resolve cancellation', 'منسوخی کا فیصلہ'), complete: copy('Mark completed', 'مکمل کریں'),
   }
   const refresh = () => { result.retry(); actions.retry() }
+  const status = result.data?.status
+  useEffect(() => {
+    if (!status || ['DONE', 'CANCELLED'].includes(status)) return
+    const controller = new AbortController()
+    let timer
+    const poll = async () => {
+      try {
+        if (!document.hidden) {
+          const next = await jobs.getBooking(id, controller.signal)
+          if (!controller.signal.aborted && next.status !== status) { refresh(); return }
+        }
+      } catch {}
+      if (!controller.signal.aborted) timer = setTimeout(poll, 6000)
+    }
+    timer = setTimeout(poll, 6000)
+    return () => { controller.abort(); clearTimeout(timer) }
+  }, [id, status])
   const execute = async (event) => {
     event.preventDefault()
     if (pending.current || !action) return
@@ -68,6 +86,7 @@ function BookingDetail({ id, user, onNavigate, onProfile }) {
     : user.role_key === 'WORKER' ? copy('Your request needs a customer or admin decision. The booking stays active until resolved.', 'آپ کی درخواست پر کسٹمر یا منتظم کا فیصلہ ضروری ہے۔')
     : copy('Choose whether to find a different worker or cancel the entire job.', 'دوسرا ورکر تلاش کریں یا پورا کام منسوخ کریں۔')
   return <><PageHeading eyebrow={`BOOKING #${booking.id}`} title={copy('Booking details', 'بکنگ کی تفصیل')} description={booking.formatted_address}><button className="gw-button gw-secondary" onClick={() => onNavigate('bookings')}>{copy('Back to bookings', 'بکنگ پر واپس جائیں')}</button></PageHeading>
+    {booking.status === 'IN_PROGRESS' && ['WORKER', 'CUSTOMER'].includes(user.role_key) && <BookingLocationPanel key={booking.id} booking={booking} worker={user.role_key === 'WORKER'} />}
     <section className="gw-panel gw-padded-panel gw-api-stack"><div className="gw-api-section-head"><StatusBadge status={booking.status} /><strong className="gw-job-price">{money(booking.price_snapshot)}</strong></div>
       <dl className="gw-profile-details"><div><dt>{copy('Customer', 'کسٹمر')}</dt><dd>{fullName(booking.customer_profile)}</dd></div><div><dt>{copy('Worker', 'ورکر')}</dt><dd>{fullName(booking.worker_profile)}</dd></div><div><dt>{copy('Job listing', 'کام')}</dt><dd>#{booking.job_listing_id}</dd></div><div><dt>{copy('Confirmed', 'تصدیق')}</dt><dd>{dateTime(booking.confirmed_at)}</dd></div><div><dt>{copy('Completed', 'مکمل')}</dt><dd>{dateTime(booking.completed_at)} {booking.completed_by && `(${booking.completed_by})`}</dd></div></dl>
       {booking.waiting_hours != null && <p className="gw-job-waiting">{Number(booking.waiting_hours).toFixed(1)} {copy('hours awaiting a cancellation decision', 'گھنٹے سے منسوخی کا فیصلہ زیر انتظار')}</p>}

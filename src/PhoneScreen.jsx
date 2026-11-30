@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { normalizePhone } from './api.js'
 import AuthLayout from './AuthLayout.jsx'
 import { ErrorNotice, Field, PendingButton } from './ApiUi.jsx'
 import { useCopy } from './Ui.jsx'
@@ -16,7 +17,7 @@ export default function PhoneScreen({ onBack, onContinue }) {
     setBusy(true)
     setError(null)
     try {
-      await onContinue(phone.trim())
+      await onContinue(normalizePhone(phone))
     } catch (failure) {
       setError(failure)
     } finally {
@@ -50,7 +51,8 @@ export default function PhoneScreen({ onBack, onContinue }) {
           maxLength={20}
           placeholder="03001234567"
           value={phone}
-          onChange={(event) => setPhone(event.target.value)}
+          dir="ltr"
+          onChange={(event) => setPhone(normalizePhone(event.target.value))}
           error={error?.fields?.phone}
           disabled={busy}
         />

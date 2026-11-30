@@ -4,11 +4,11 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const { chromium } = await import(pathToFileURL(resolve(process.env.QA_PLAYWRIGHT_MODULE || 'D:/Chatting Website/node_modules/playwright/index.mjs')))
+const { chromium } = await import(pathToFileURL(resolve(process.env.QA_PLAYWRIGHT_MODULE || 'node_modules/playwright-core/index.mjs')))
 const output = resolve('artifacts/auth/run-' + Date.now())
 await mkdir(output, { recursive: true })
-const base = 'http://127.0.0.1:5188', api = 'http://127.0.0.1:5189'
-const env = { ...process.env, CHAT_TEST_DATABASE: output + '/test.sqlite3', VITE_API_BASE_URL: api, VITE_CHAT_MODE: 'preview', VITE_API_CONTRACT: 'develop', VITE_CUSTOMER_SELF_PROFILE_PATH: '', VITE_WORKER_SELF_PROFILE_PATH: '', PYTHONUNBUFFERED: '1' }
+const base = 'http://127.0.0.1:5186', api = 'http://127.0.0.1:5187'
+const env = { ...process.env, CHAT_TEST_DATABASE: output + '/test.sqlite3', CHAT_TEST_ORIGIN: base, VITE_API_BASE_URL: api, VITE_CHAT_MODE: 'preview', VITE_API_CONTRACT: 'develop', VITE_CUSTOMER_SELF_PROFILE_PATH: '', VITE_WORKER_SELF_PROFILE_PATH: '', PYTHONUNBUFFERED: '1' }
 const children = [], results = [], errors = []
 let browser, logs = ''
 function start(command, args) {
@@ -16,6 +16,7 @@ function start(command, args) {
   child.stdout.on('data', data => { logs = (logs + data).slice(-12000) })
   child.stderr.on('data', data => { logs = (logs + data).slice(-12000) })
   children.push(child)
+  return child
 }
 async function waitFor(url) {
   for (let i = 0; i < 100; i++) {
@@ -41,17 +42,31 @@ async function client(token = 'existing-customer', hash = '#account') {
   return page
 }
 async function home(page, worker = false) {
-  await page.getByRole('heading', { name: worker ? 'Welcome back, Synthetic.' : 'Welcome home, Synthetic.' }).waitFor()
+  await page.getByRole('heading', { name: worker ? /Good\s+to\s+see\s+you,\s+Synthetic/ : 'Welcome back, Synthetic.' }).waitFor()
   assert.equal(new URL(page.url()).hash, '#home')
   assert.equal(await page.getByLabel('Profile ID', { exact: true }).count(), 0)
 }
-async function account(page) {
-  return page.evaluate(async () => (await import('/src/api.js')).getMe())
+async function readOwn(page, path) {
+  return page.evaluate(async ({ api, path }) => {
+    const response = await fetch(api + '/api/v1' + path, { headers: { Authorization: 'Bearer ' + localStorage.getItem('gw_access') } })
+    if (!response.ok) throw new Error('Account lookup failed: ' + response.status)
+    return (await response.json()).data
+  }, { api, path })
+}
+const account = page => readOwn(page, '/auth/me/')
+async function ownProfile(page) {
+  const me = await account(page)
+  const worker = me.role_key === 'WORKER'
+  return readOwn(page, '/profiles/' + (worker ? 'workers/' + me.worker_profile_id : 'customers/' + me.customer_profile_id) + '/')
 }
 async function choose(page, worker) {
-  await page.getByRole('radio', { name: new RegExp(worker ? 'Worker' : 'Customer') }).check()
-  await button(page, 'Confirm permanent role').click()
-  await page.getByRole('heading', { name: worker ? 'Build your worker profile' : 'Complete your profile' }).waitFor()
+  assert.ok(await button(page, 'Continue with phone').isDisabled())
+  assert.ok(await button(page, 'Continue with Google').isDisabled())
+  await page.locator('label.gw-role').filter({ has: page.locator('input[value="' + (worker ? 'WORKER' : 'CUSTOMER') + '"]') }).click()
+}
+async function google(page, worker = false) {
+  await choose(page, worker)
+  await button(page, 'Continue with Google').click()
 }
 async function details(page, worker, cnic = '35202-2222222-2') {
   await page.getByLabel('First name').fill('Synthetic')
@@ -67,14 +82,16 @@ async function details(page, worker, cnic = '35202-2222222-2') {
   if (worker) await button(page, 'Continue').click()
   await button(page, worker ? 'Save worker profile' : 'Save profile').click()
   await home(page, worker)
-  const saved = await page.evaluate(async worker => (await import('/src/api.js')).getProfile(worker ? 'WORKER' : 'CUSTOMER'), worker)
+  const saved = await ownProfile(page)
   assert.equal(saved.city, 'Lahore'); assert.equal(saved.address_line, 'Gulberg')
   if (worker) { assert.equal(saved.is_verified_worker, false); assert.equal(saved.categories.length, 1) }
   return saved
 }
 async function phone(page, number, invalid = false) {
-  await page.getByRole('button', { name: /Sign in with phone/ }).click()
+  await choose(page, number.endsWith('68') || number.endsWith('70'))
+  await button(page, 'Continue with phone').click()
   await page.getByRole('textbox', { name: 'Phone number *', exact: true }).fill(number)
+  assert.equal(await page.getByLabel('Phone number').inputValue(), '+92' + number.slice(1))
   const requested = page.waitForResponse(r => r.url().endsWith('/auth/phone/request-otp/') && r.request().method() === 'POST')
   await button(page, 'Send verification code').click()
   const { data } = await (await requested).json()
@@ -90,14 +107,17 @@ async function phone(page, number, invalid = false) {
 
 try {
   start(resolve('artifacts/muvlk/venv/Scripts/python.exe'), ['scripts/auth-test-server.py'])
-  start(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5188', '--strictPort'])
+  const args = ['node_modules/vite/bin/vite.js']
+  const built = start(process.execPath, [...args, 'build', '--outDir', output + '/site'])
+  if (await new Promise(resolve => built.on('exit', resolve)) !== 0) throw new Error('Build failed')
+  start(process.execPath, [...args, 'preview', '--outDir', output + '/site', '--host', '127.0.0.1', '--port', '5186', '--strictPort'])
   await Promise.all([waitFor(api + '/'), waitFor(base + '/')])
   browser = await chromium.launch({ executablePath: process.env.QA_BROWSER_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true })
   for (const worker of [false, true]) {
     const role = worker ? 'worker' : 'customer'
     await check(`Returning ${role}: Google login fetches its profile with no cached ID and opens Home`, async () => {
       const page = await client('existing-' + role, '#jobs')
-      await button(page, 'Continue with Google').click(); await home(page, worker)
+      await google(page, worker); await home(page, worker)
       assert.equal((await account(page)).onboarding_step, 'ready')
       await page.goto(base + '/#account'); await button(page, 'Edit profile').waitFor()
       await page.reload(); await button(page, 'Edit profile').waitFor()
@@ -113,19 +133,17 @@ try {
     })
     await check(`New Google ${role}: role choice, incomplete-signup reload, details persistence, returning login`, async () => {
       const page = await client('new-' + role, '#messages')
-      await button(page, 'Continue with Google').click()
-      await page.getByRole('heading', { name: 'How will you use GharWork?' }).waitFor()
-      assert.equal((await account(page)).onboarding_step, 'choose_role')
-      await page.reload(); await choose(page, worker)
+      await google(page, worker)
+      await page.getByLabel('First name').waitFor()
       assert.equal((await account(page)).onboarding_step, 'complete_profile')
       await page.reload()
       const saved = await details(page, worker)
       const id = (await account(page)).id
       await button(page, 'Sign out').click()
       await page.evaluate(() => { for (const key of Object.keys(localStorage)) if (key.startsWith('gw_profile_')) localStorage.removeItem(key) })
-      await button(page, 'Continue with Google').click(); await home(page, worker)
+      await google(page, worker); await home(page, worker)
       assert.equal((await account(page)).id, id)
-      const again = await page.evaluate(async role => (await import('/src/api.js')).getProfile(role), role.toUpperCase())
+      const again = await ownProfile(page)
       assert.equal(again.id, saved.id); assert.equal(again.city, 'Lahore')
       await page.context().close()
     })
@@ -133,7 +151,7 @@ try {
   for (const worker of [false, true]) {
     await check(`New phone ${worker ? 'worker' : 'customer'} signup requires role and details and reloads Home`, async () => {
       const page = await client()
-      await phone(page, worker ? '03001234570' : '03001234569'); await choose(page, worker); await details(page, worker, '35202-3333333-2')
+      await phone(page, worker ? '03001234570' : '03001234569'); await details(page, worker, '35202-3333333-2')
       await page.reload(); await home(page, worker)
       await page.context().close()
     })
@@ -141,8 +159,9 @@ try {
   await check('Server failure after fresh login preserves tokens, retries to Home without offering duplicate signup', async () => {
     const page = await client('existing-customer', '#bookings')
     await page.route('**/api/v1/profiles/customers/*/', route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ success: false, message: 'Synthetic profile outage', data: null }) }))
-    await button(page, 'Continue with Google').click()
-    await page.getByRole('heading', { name: 'Unable to load your account' }).waitFor()
+    await google(page)
+    await page.getByRole('alert').filter({ hasText: 'GharWork could not complete this request' }).waitFor()
+    assert.equal(await page.getByText('Synthetic profile outage').count(), 0)
     assert.ok(await page.evaluate(() => localStorage.getItem('gw_refresh')))
     assert.equal(await button(page, 'Save profile').count(), 0)
     await page.unroute('**/api/v1/profiles/customers/*/')
@@ -151,11 +170,11 @@ try {
   })
   await check('Stale local profile ID cannot redirect to another account', async () => {
     const page = await client()
-    await button(page, 'Continue with Google').click(); await home(page)
+    await google(page); await home(page)
     const { id } = await account(page)
     await page.evaluate(id => localStorage.setItem(`gw_profile_${id}_CUSTOMER`, '999999'), id)
     await page.reload(); await home(page)
-    const profile = await page.evaluate(async () => (await import('/src/api.js')).getProfile('CUSTOMER'))
+    const profile = await ownProfile(page)
     assert.equal(profile.user, id); assert.notEqual(profile.id, 999999)
     await page.context().close()
   })

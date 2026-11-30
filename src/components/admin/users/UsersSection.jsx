@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { listUsers, setUserStatus } from '@/adminApi.js'
+import { listUsers, setJobPosting, setUserStatus } from '@/adminApi.js'
+import { ErrorNotice } from '@/ApiUi.jsx'
 import { useLang } from '@/i18n.jsx'
 import { useCopy } from '@/Ui.jsx'
 import { Badge } from '@/components/ui/badge'
@@ -20,6 +21,7 @@ export default function UsersSection({ user, onChanged }) {
   const { lang } = useLang()
   const list = useAdminList(listUsers, DEFAULTS)
   const action = useAdminAction()
+  const posting = useAdminAction()
   const [target, setTarget] = useState(null)
   const nameOf = (item) => fullName(item) || copy('Name not provided', 'نام درج نہیں')
   const close = () => {
@@ -68,6 +70,19 @@ export default function UsersSection({ user, onChanged }) {
       key: 'status',
       header: copy('Status', 'حالت'),
       cell: (item) => <StatusBadge status={item.is_active ? 'ACTIVE' : 'INACTIVE'} />,
+    },
+    {
+      key: 'posting',
+      header: copy('Job posting', 'کام پوسٹ کرنے کی اجازت'),
+      cell: (item) => item.role_key === 'CUSTOMER' ? (
+        <Button size="sm" variant="outline" disabled={posting.busy} onClick={async () => {
+          const saved = await posting.run(() => setJobPosting(item.id, !item.can_post_jobs),
+            copy('Job posting permission updated.', 'کام پوسٹ کرنے کی اجازت تبدیل ہو گئی۔'))
+          if (saved) { list.retry(); onChanged() }
+        }}>
+          {item.can_post_jobs ? copy('Revoke posting', 'اجازت واپس لیں') : copy('Allow posting', 'پوسٹ کی اجازت دیں')}
+        </Button>
+      ) : '—',
     },
     {
       key: 'actions',
@@ -123,6 +138,7 @@ export default function UsersSection({ user, onChanged }) {
         />
       </FilterBar>
       <DataTable label={copy('Users', 'صارفین')} columns={columns} list={list} />
+      <ErrorNotice error={posting.error} />
       {target && (
         <ConfirmDialog
           title={target.is_active ? copy('Deactivate this account?', 'یہ اکاؤنٹ غیر فعال کریں؟') : copy('Activate this account?', 'یہ اکاؤنٹ فعال کریں؟')}

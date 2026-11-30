@@ -31,15 +31,15 @@
   position: relative;
   height: 118px;
   background:
-    radial-gradient(120% 140% at 100% 0%, #d2f9eb 0%, transparent 55%),
-    radial-gradient(90% 120% at 0% 100%, #e9fcf5 0%, transparent 60%),
-    linear-gradient(120deg, var(--gw-lilac), #f4fefa);
+    radial-gradient(120% 140% at 100% 0%, hsl(from var(--site-light, #6821f7) h 76% 96%) 0%, transparent 55%),
+    radial-gradient(90% 120% at 0% 100%, hsl(from var(--site-light, #6821f7) h 76% 98%) 0%, transparent 60%),
+    linear-gradient(120deg, var(--gw-lilac), hsl(from var(--site-light, #6821f7) h 83% 99%));
 }
 .gw-profile-hero.is-worker .gw-profile-hero-band {
   background:
-    radial-gradient(120% 140% at 100% 0%, #c9e8dc 0%, transparent 55%),
-    radial-gradient(90% 120% at 0% 100%, #e9fcf5 0%, transparent 60%),
-    linear-gradient(120deg, var(--gw-lilac), #eef7f3);
+    radial-gradient(120% 140% at 100% 0%, hsl(from var(--site-light, #6821f7) h 40% 91%) 0%, transparent 55%),
+    radial-gradient(90% 120% at 0% 100%, hsl(from var(--site-light, #6821f7) h 76% 98%) 0%, transparent 60%),
+    linear-gradient(120deg, var(--gw-lilac), hsl(from var(--site-light, #6821f7) h 36% 97%));
 }
 .gw-profile-hero-band span {
   position: absolute;
@@ -98,8 +98,8 @@
   box-shadow: 0 12px 30px color-mix(in srgb, var(--gw-accent) 20%, transparent);
 }
 .gw-profile-hero.is-worker .gw-profile-avatar {
-  background: linear-gradient(135deg, var(--gw-green), #2a6a58);
-  box-shadow: 0 12px 30px #37836e33;
+  background: linear-gradient(135deg, var(--gw-green), hsl(from var(--site-light, #6821f7) h 43% 50%));
+  box-shadow: 0 12px 30px hsl(from var(--site-light, #6821f7) h 41% 57% / 0.2);
 }
 .gw-profile-avatar-check {
   position: absolute;
@@ -155,7 +155,7 @@
 }
 .gw-profile-chip.ok {
   color: var(--gw-green);
-  background: #e7f3ee;
+  background: hsl(from var(--site-light, #6821f7) h 33% 95%);
   border-color: transparent;
 }
 .gw-profile-chip.pending {
@@ -222,8 +222,8 @@
 }
 .gw-profile-stat:hover {
   transform: translateY(-2px);
-  border-color: #d3f1e6;
-  box-shadow: 0 14px 40px #23342e10;
+  border-color: hsl(from var(--site-light, #6821f7) h 52% 94%);
+  box-shadow: 0 14px 40px hsl(from var(--site-light, #6821f7) h 20% 22% / 0.063);
 }
 .gw-profile-stat-icon {
   width: 36px;
@@ -403,34 +403,34 @@
 /* ---- dark theme -------------------------------------------------------- */
 [data-theme='dark'] .gw-profile-hero-band {
   background:
-    radial-gradient(120% 140% at 100% 0%, #437261 0%, transparent 55%),
-    radial-gradient(90% 120% at 0% 100%, #283d35 0%, transparent 60%),
-    linear-gradient(120deg, var(--gw-lilac), #22312b);
+    radial-gradient(120% 140% at 100% 0%, hsl(from var(--site-light, #6821f7) h 26% 50%) 0%, transparent 55%),
+    radial-gradient(90% 120% at 0% 100%, hsl(from var(--site-light, #6821f7) h 21% 26%) 0%, transparent 60%),
+    linear-gradient(120deg, var(--gw-lilac), hsl(from var(--site-light, #6821f7) h 18% 20%));
 }
 [data-theme='dark'] .gw-profile-hero.is-worker .gw-profile-hero-band {
   background:
-    radial-gradient(120% 140% at 100% 0%, #2d5a4c 0%, transparent 55%),
-    radial-gradient(90% 120% at 0% 100%, #283d35 0%, transparent 60%),
-    linear-gradient(120deg, var(--gw-lilac), #1f2a27);
+    radial-gradient(120% 140% at 100% 0%, hsl(from var(--site-light, #6821f7) h 33% 41%) 0%, transparent 55%),
+    radial-gradient(90% 120% at 0% 100%, hsl(from var(--site-light, #6821f7) h 21% 26%) 0%, transparent 60%),
+    linear-gradient(120deg, var(--gw-lilac), hsl(from var(--site-light, #6821f7) h 15% 17%));
 }
 [data-theme='dark'] .gw-profile-hero-band span {
   border-color: #ffffff1a;
 }
 [data-theme='dark'] .gw-profile-avatar {
-  color: #131e1a;
+  color: hsl(from var(--site-light, #6821f7) h 22% 13%);
 }
 [data-theme='dark'] .gw-profile-avatar-check {
-  color: #131e1a;
+  color: hsl(from var(--site-light, #6821f7) h 22% 13%);
 }
 [data-theme='dark'] .gw-profile-chip.ok {
-  background: #1f3a32;
+  background: hsl(from var(--site-light, #6821f7) h 30% 26%);
 }
 [data-theme='dark'] .gw-profile-chip.pending {
   color: #f0c27a;
   background: #3b2f18;
 }
 [data-theme='dark'] .gw-profile-stat:hover {
-  border-color: #44695b;
+  border-color: hsl(from var(--site-light, #6821f7) h 21% 45%);
 }
 
 /* ---- responsive -------------------------------------------------------- */

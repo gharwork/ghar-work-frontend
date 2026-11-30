@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
-import { apiGet, base, launchBrowser, openAs, serverLogs, startStack, stopStack } from './admin-test-harness.mjs'
+import { api, apiGet, base, launchBrowser, openAs, serverLogs, startStack, stopStack } from './admin-test-harness.mjs'
 
 const checks = [], errors = []
 let browser, output
@@ -162,6 +162,16 @@ try {
     await button(studio.getByRole('dialog'), 'Confirm').click()
     assert.equal((await accepted).ok(), true)
     await studio.getByText('In progress').first().waitFor()
+    await studio.context().grantPermissions(['geolocation'], { origin: base })
+    await studio.context().setGeolocation({ latitude: 31.54, longitude: 74.35, accuracy: 10 })
+    const fix = studio.waitForResponse(r => r.request().method() === 'PUT' && r.url().endsWith('/live-location/'))
+    await button(studio, 'Share live location').click()
+    assert.equal((await fix).status(), 200)
+    await home.getByLabel('Worker and job location map').waitFor()
+    await home.getByText(/Rough arrival estimate/).waitFor()
+    const stopped = studio.waitForResponse(r => r.request().method() === 'DELETE' && r.url().endsWith('/live-location/'))
+    await button(studio, 'Stop sharing').click()
+    assert.equal((await stopped).status(), 200)
     const inbox = await apiGet('/chat/bootstrap/', customer)
     const thread = inbox.body.data.conversations[0]
     assert.equal(thread.hire.status, 'IN_PROGRESS')
@@ -212,6 +222,62 @@ try {
     await page.context().close()
   })
 
+  await check('Admin grant controls job posting, publication alerts nearby workers, and awards appear on home', async () => {
+    const customerHome = await openAs(browser, customer, '#home', errors)
+    await customerHome.getByRole('heading', { name: 'Services', exact: true }).waitFor()
+    assert.equal(await button(customerHome, 'Post a job').count(), 0)
+    const adminPage = await openAs(browser, admin, 'admin#users', errors)
+    await adminPage.getByLabel('Search users').fill('Ayesha')
+    const row = adminPage.getByRole('row').filter({ hasText: 'Ayesha' })
+    await button(row, 'Allow posting').click()
+    await button(row, 'Revoke posting').waitFor()
+    await customerHome.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await button(customerHome, 'Post a job').click()
+    const category = customerHome.getByLabel('Service category')
+    await category.selectOption({ label: 'Plumbing' })
+    await customerHome.getByLabel('Job title').fill('Test nearby plumbing request')
+    const submitted = customerHome.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/customer/job-listings/'))
+    await button(customerHome, 'Post job').click()
+    const job = (await (await submitted).json()).data
+    assert.equal(job.status, 'PENDING_REVIEW')
+    const review = await fetch(api + '/api/v1/admin/job-listings/' + job.id + '/review/', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + admin.access, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ decision: 'APPROVE', updated_at: job.updated_at }),
+    })
+    assert.equal(review.status, 200)
+    await studio.getByRole('button', { name: /^Job alerts/ }).click()
+    const alert = dialog(studio).getByRole('button', { name: /Test nearby plumbing request/ })
+    await alert.click()
+    await studio.waitForURL(new RegExp('#jobs/' + job.id + '$'))
+    await heading(studio, job.title)
+    await adminPage.goto(base + '/admin#workers')
+    await adminPage.getByLabel('Service category').selectOption({ label: 'Plumbing' })
+    const bilal = adminPage.getByRole('row').filter({ hasText: 'Bilal' })
+    await button(bilal, 'Award Best Worker').click()
+    await button(bilal, 'Remove award').waitFor()
+    await customerHome.goto(base + '/#home')
+    await button(customerHome, /Bilal Worker/).waitFor()
+    await shot(customerHome, 'home-with-award')
+    await customerHome.context().close()
+    await adminPage.context().close()
+  })
+
+  await check('Desktop and mobile message shells stay within the viewport', async () => {
+    for (const viewport of [{ width: 1280, height: 640 }, { width: 390, height: 660 }]) {
+      const page = await openAs(browser, customer, '#messages', errors, viewport)
+      await page.locator('.msg-conversation-list').waitFor()
+      assert.equal(await page.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight + 1), true)
+      await page.locator('.msg-conversation').first().click()
+      await page.getByLabel('Message history').waitFor()
+      assert.equal(await page.evaluate(() => {
+        const history = document.querySelector('.msg-timeline')
+        return document.scrollingElement.scrollHeight <= innerHeight + 1 &&
+          getComputedStyle(history).overflowY === 'auto' && history.clientHeight > 30
+      }), true)
+      await shot(page, 'fixed-messages-' + viewport.width)
+      await page.context().close()
+    }
+  })
   assert.deepEqual(errors, [])
   await writeFile(`${output}/result.json`, JSON.stringify({ passed: checks.length, checks }, null, 2))
   console.log(`\n${checks.length} checks passed. Screenshots: ${output}`)

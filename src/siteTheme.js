@@ -6,7 +6,8 @@ function parseColors({ data }) {
   if (!Object.keys(DEFAULT_COLORS).every(key => typeof data?.[key] === 'string' && /^#[0-9a-f]{6}$/i.test(data[key]))) {
     throw new Error('The server returned invalid site colors.')
   }
-  return { light_accent: data.light_accent.toLowerCase(), dark_accent: data.dark_accent.toLowerCase() }
+  return { light_accent: data.light_accent.toLowerCase(), dark_accent: data.dark_accent.toLowerCase(),
+    appearance: data.appearance || {} }
 }
 
 export const fetchSiteColors = signal => request('/site/theme/', { signal }).then(parseColors)

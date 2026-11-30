@@ -45,4 +45,4 @@ def synthetic_google(token, *args, **kwargs):
 
 
 with patch("apps.accounts.views.google_auth_view.id_token.verify_oauth2_token", side_effect=synthetic_google), patch("apps.accounts.views.phone_otp_view.SMSService.send_otp"):
-    call_command("runserver", "127.0.0.1:5189", use_reloader=False)
+    call_command("runserver", "127.0.0.1:5187", use_reloader=False)

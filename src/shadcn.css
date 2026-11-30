@@ -13,19 +13,19 @@
   --ui-primary-foreground: #ffffff;
   --ui-destructive: #c2364a;
   --ui-destructive-soft: #fdecef;
-  --ui-success: #2f7a64;
-  --ui-success-soft: #e5f4ee;
+  --ui-success: hsl(from var(--site-light, #6821f7) h 44% 55%);
+  --ui-success-soft: hsl(from var(--site-light, #6821f7) h 41% 96%);
   --ui-warning: #9a5b06;
   --ui-warning-soft: #fdf2df;
-  --ui-overlay: #1c292466;
+  --ui-overlay: hsl(from var(--site-light, #6821f7) h 19% 17% / 0.4);
 }
 
 :root[data-theme='dark'] {
-  --ui-primary-foreground: #152821;
+  --ui-primary-foreground: hsl(from var(--site-light, #6821f7) h 31% 18%);
   --ui-destructive: #ff8e9c;
   --ui-destructive-soft: #3b1f27;
-  --ui-success: #84ccb5;
-  --ui-success-soft: #1d342e;
+  --ui-success: hsl(from var(--site-light, #6821f7) h 41% 80%);
+  --ui-success-soft: hsl(from var(--site-light, #6821f7) h 28% 23%);
   --ui-warning: #f2c06b;
   --ui-warning-soft: #3a2e19;
   --ui-overlay: #000000a6;

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { DEFAULT_COLORS, readableAccent } from '@/siteTheme.js'
 import { useTheme } from '@/theme.jsx'
 import PageHeader from '../shared/PageHeader.jsx'
+import AppearanceFields from './AppearanceFields.jsx'
 
 function ColorField({ dark, label, value, onChange, disabled }) {
   const Icon = dark ? Moon : Sun
@@ -35,7 +36,8 @@ export default function ThemeSettings() {
   const [error, setError] = useState(null)
   const [saved, setSaved] = useState(false)
   const values = { ...colors, ...draft }
-  const dirty = colors && Object.keys(DEFAULT_COLORS).some(key => values[key] !== colors[key])
+  const dirty = colors && (Object.keys(DEFAULT_COLORS).some(key => values[key] !== colors[key])
+    || JSON.stringify(values.appearance) !== JSON.stringify(colors.appearance))
   function edit(changes) {
     setDraft(previous => ({ ...previous, ...changes }))
     setSaved(false)
@@ -58,8 +60,8 @@ export default function ThemeSettings() {
   }
   return (
     <>
-      <PageHeader title={copy('Site colors', 'ویب سائٹ کے رنگ')}
-        description={copy('Choose an accent for each mode. Saving updates the site for everyone.',
+      <PageHeader title={copy('Site appearance', 'ویب سائٹ کا انداز')}
+        description={copy('Manage site colors, fonts, images and navigation.',
           'ہر موڈ کے لیے ایک رنگ چنیں۔ محفوظ کرنے پر سب کو نئے رنگ نظر آئیں گے۔')} />
       {colorsError && <ErrorNotice error={colorsError} onRetry={refreshColors} />}
       {!colors && !colorsError && <p role="status">{copy('Loading colors…', 'رنگ لوڈ ہو رہے ہیں…')}</p>}
@@ -72,14 +74,15 @@ export default function ThemeSettings() {
         <p className="text-sm text-muted-foreground">{copy(
           'Text and buttons use a shade of each color that stays readable.',
           'تحریر اور بٹن کے لیے اسی رنگ کا واضح شیڈ استعمال ہوتا ہے۔')}</p>
+        <AppearanceFields value={values.appearance || {}} onChange={appearance => edit({ appearance })} busy={busy} />
         <ErrorNotice error={error} />
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" busy={busy} disabled={!dirty}>{copy('Save colors', 'رنگ محفوظ کریں')}</Button>
+          <Button type="submit" busy={busy} disabled={!dirty}>{copy('Publish changes', 'تبدیلیاں شائع کریں')}</Button>
           <Button variant="outline" disabled={busy} onClick={() => edit(DEFAULT_COLORS)}>
             {copy('Restore logo colors', 'لوگو کے رنگ بحال کریں')}
           </Button>
         </div>
-        {saved && <p role="status" className="text-sm">{copy('Site colors saved.', 'ویب سائٹ کے رنگ محفوظ ہو گئے۔')}</p>}
+        {saved && <p role="status" className="text-sm">{copy('Site appearance saved.', 'ویب سائٹ کا انداز محفوظ ہو گیا۔')}</p>}
       </form>}
     </>
   )

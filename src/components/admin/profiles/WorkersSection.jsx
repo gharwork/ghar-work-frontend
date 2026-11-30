@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { listWorkers } from '@/adminApi.js'
+import { listWorkers, setWorkerAward } from '@/adminApi.js'
 import { listCategories } from '@/api.js'
-import { useRemote } from '@/ApiUi.jsx'
+import { useAdminAction } from '../shared/useAdminAction.js'
+import { ErrorNotice, useRemote } from '@/ApiUi.jsx'
 import { useLang } from '@/i18n.jsx'
 import { useCopy } from '@/Ui.jsx'
 import { Button } from '@/components/ui/button'
@@ -25,6 +26,7 @@ export default function WorkersSection({ queue = false, onChanged }) {
   const categories = useRemote(listCategories)
   const profiles = useProfileActions('workers', list, onChanged)
   const [reviewing, setReviewing] = useState(null)
+  const award = useAdminAction()
   const columns = [
     {
       key: 'name',
@@ -58,6 +60,12 @@ export default function WorkersSection({ queue = false, onChanged }) {
       cell: (item) => <StatusBadge status={item.is_verified_worker ? 'VERIFIED' : item.verification_declined ? 'DECLINED' : 'UNVERIFIED'} />,
     },
     {
+      key: 'award', header: copy('Best Worker', 'بہترین ورکر'),
+      cell: item => (item.is_verified_worker || item.is_best_worker) && <Button size="sm" variant="outline" disabled={award.busy} onClick={async () => {
+        if (await award.run(() => setWorkerAward(item.id, !item.is_best_worker), copy('Recommendation updated.', 'سفارش تبدیل ہو گئی۔'))) list.retry()
+      }}>{item.is_best_worker ? copy('Remove award', 'اعزاز واپس لیں') : copy('Award Best Worker', 'بہترین ورکر کا اعزاز دیں')}</Button>,
+    },
+    {
       key: 'actions',
       header: copy('Actions', 'اقدامات'),
       className: 'text-end',
@@ -83,6 +91,7 @@ export default function WorkersSection({ queue = false, onChanged }) {
 
   return (
     <>
+      <ErrorNotice error={award.error} />
       <PageHeader
         title={queue ? copy('Verification queue', 'تصدیق کی قطار') : copy('Workers', 'ورکرز')}
         description={

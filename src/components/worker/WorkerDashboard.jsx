@@ -2,17 +2,17 @@ import { ArrowRight, BadgeCheck, BriefcaseBusiness, ListChecks, ShieldAlert } fr
 import { useRemote } from '@/ApiUi.jsx'
 import { useCopy } from '@/Ui.jsx'
 import { Button } from '@/components/ui/button'
-import Hero, { HeroStat, SectionHeading } from '@/components/luxe/Hero.jsx'
+import Hero, { HeroStat } from '@/components/luxe/Hero.jsx'
 import { CountUp } from '@/components/luxe/motion.jsx'
-import { CardGridSkeleton, EmptyPanel, ErrorPanel } from '@/components/luxe/States.jsx'
-import { listMyServices, searchMarketJobs } from '@/marketApi.js'
+import { listMyServices } from '@/marketApi.js'
 import { media } from '@/media.js'
-import JobMarketCard from './JobMarketCard.jsx'
+import { useTheme } from '@/theme.jsx'
+import HomeDirectory from '../market/HomeDirectory.jsx'
 
 export default function WorkerDashboard({ profile, newJobs, onNavigate }) {
   const copy = useCopy()
+  const { colors } = useTheme()
   const services = useRemote((signal) => listMyServices(signal), [])
-  const jobs = useRemote((signal) => searchMarketJobs({ mine: true, page_size: 3 }, signal), [])
   const live = (services.data || []).filter((service) => service.is_active && service.review_status === 'APPROVED' && profile?.is_verified_worker).length
   const verified = Boolean(profile?.is_verified_worker)
   const cards = [
@@ -48,7 +48,7 @@ export default function WorkerDashboard({ profile, newJobs, onNavigate }) {
           'Keep your services sharp, reply to customers quickly, and pick up new jobs near you.',
           'اپنی سروسز بہتر رکھیں، کسٹمر کو جلد جواب دیں اور قریب کے نئے کام حاصل کریں۔'
         )}
-        image={media.workerHero}
+        image={colors?.appearance?.worker_image || media.workerHero}
         icon="tool"
         aside={<HeroStat value={verified ? copy('Verified', 'تصدیق شدہ') : profile?.verification_declined ? copy('Declined', 'مسترد') : copy('Pending review', 'زیر جائزہ')} label={copy('Account status', 'اکاؤنٹ کی حیثیت')} />}
       >
@@ -105,32 +105,7 @@ export default function WorkerDashboard({ profile, newJobs, onNavigate }) {
         ))}
       </section>
 
-      <section className="lx-scroll grid gap-6">
-        <SectionHeading
-          eyebrow={copy('Fresh for you', 'آپ کے لیے تازہ')}
-          title={copy('Latest jobs in your services', 'آپ کی سروسز کے تازہ کام')}
-        >
-          <Button variant="outline" onClick={() => onNavigate('jobs')}>
-            {copy('See all jobs', 'تمام کام دیکھیں')}
-          </Button>
-        </SectionHeading>
-        <ErrorPanel error={jobs.error} onRetry={jobs.retry} />
-        {jobs.loading && <CardGridSkeleton count={3} />}
-        {!jobs.loading && !jobs.error && !jobs.data.rows.length && (
-          <EmptyPanel
-            icon="search"
-            title={copy('No new jobs in your services yet', 'آپ کی سروسز میں ابھی کوئی نیا کام نہیں')}
-            description={copy('Add more services to see more customer jobs.', 'مزید کام دیکھنے کے لیے مزید سروسز شامل کریں۔')}
-            action={copy('Add a service', 'سروس شامل کریں')}
-            onAction={() => onNavigate('services')}
-          />
-        )}
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {(jobs.data?.rows || []).map((job, index) => (
-            <JobMarketCard key={job.id} job={job} index={index} onOpen={() => onNavigate(`jobs/${job.id}`)} />
-          ))}
-        </div>
-      </section>
+      <HomeDirectory signedIn worker onNavigate={onNavigate} />
     </div>
   )
 }

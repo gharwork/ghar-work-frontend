@@ -9,5 +9,10 @@ export const media = {
   postJob: slot('POST_JOB', '/home-cleaning.webp'),
 }
 
-export const categoryImage = category => category?.service_key ? slot(`CATEGORY_${category.service_key}`) : ''
+const categoryPhotos = {
+  PLUMBING: '/home-repair.webp', PLUMBER: '/home-repair.webp', CLEANING: '/home-cleaning.webp',
+  ELECTRICIAN: '/category-electrician.webp', ELECTRICAL: '/category-electrician.webp', PAINTER: '/category-painter.webp',
+  PAINTING: '/category-painter.webp', CARPENTRY: '/home-repair.webp',
+}
+export const categoryImage = category => slot(`CATEGORY_${category?.service_key}`, categoryPhotos[category?.service_key] || '')
 export const categoryIcon = () => 'tool'

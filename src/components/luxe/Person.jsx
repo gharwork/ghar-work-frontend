@@ -14,7 +14,7 @@ export function Avatar({ name, size = 'md', className }) {
     <span
       aria-hidden="true"
       className={cn(
-        'inline-grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#d9f2e7] to-[#8fd9bc] font-display font-semibold text-[#0b5a40] ring-2 ring-card ring-offset-1 ring-offset-gold',
+        'inline-grid shrink-0 place-items-center rounded-full bg-accent font-display font-semibold text-primary ring-2 ring-card ring-offset-1 ring-offset-gold',
         sizes[size],
         className
       )}

@@ -9,7 +9,7 @@
 .gw-job-meta strong, .gw-job-price { color: var(--gw-text); font-size: 20px; }
 .gw-job-card > .gw-api-actions { margin-top: auto; padding-top: 6px; }
 .gw-job-status { display: inline-flex; align-self: flex-start; border-radius: 20px; padding: 7px 12px; font-size: 11px; line-height: 1.6; color: var(--gw-accent); background: var(--gw-lilac); }
-.status-done, .status-closed, .status-accepted { color: #14623d; background: #dcf3e6; }
+.status-done, .status-closed, .status-accepted { color: hsl(from var(--site-light, #6821f7) h 66% 50%); background: hsl(from var(--site-light, #6821f7) h 49% 95%); }
 .status-in_progress, .status-open { color: #245c92; background: #e5f1fc; }
 .status-cancel_requested, .status-pending_confirmation { color: #865618; background: #fff0d4; }
 .status-cancelled, .status-rejected, .status-withdrawn { color: #9f3535; background: #fce8e8; }

@@ -14,6 +14,7 @@ import { CardGridSkeleton, EmptyPanel, ErrorPanel } from '@/components/luxe/Stat
 import { useListing } from '@/components/luxe/useListing.js'
 import { searchMarketJobs } from '@/marketApi.js'
 import { media } from '@/media.js'
+import { useTheme } from '@/theme.jsx'
 import JobMarketCard from './JobMarketCard.jsx'
 import { markJobsSeen } from './newJobs.js'
 
@@ -21,6 +22,7 @@ const DEFAULTS = { category: '', city: '', radius_km: '', min_budget: '', sort: 
 
 export default function JobMarketPage({ user, profile, onNavigate }) {
   const copy = useCopy()
+  const { colors } = useTheme()
   const hasLocation = profile?.latitude != null && profile?.longitude != null
   const list = useListing(searchMarketJobs, { ...DEFAULTS, sort: hasLocation ? 'nearest' : DEFAULTS.sort })
   const total = list.pagination?.count ?? 0
@@ -40,7 +42,7 @@ export default function JobMarketPage({ user, profile, onNavigate }) {
           'Customers post what they need. Open a job and message the customer to win it.',
           'کسٹمر اپنی ضرورت پوسٹ کرتے ہیں۔ کام کھولیں اور کسٹمر کو پیغام بھیج کر حاصل کریں۔'
         )}
-        image={media.jobsHero}
+        image={colors?.appearance?.jobs_image || media.jobsHero}
         icon="tool"
       />
 

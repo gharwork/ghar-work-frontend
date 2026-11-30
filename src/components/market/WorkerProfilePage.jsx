@@ -74,6 +74,7 @@ export default function WorkerProfilePage({ id, user, onNavigate, onBack }) {
             <Avatar name={name} size="lg" />
             <div className="grid gap-2">
               <h1 className="font-display text-[32px] leading-tight font-bold tracking-tight sm:text-[38px]">{name}</h1>
+              {worker.is_best_worker && <strong className="gw-award">{copy('Best Worker', 'بہترین ورکر')}</strong>}
               <VerifiedBadge verified={worker.is_verified_worker} className="text-sm" />
             </div>
           </div>

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { DEFAULT_COLORS, fetchSiteColors, readableAccent, saveSiteColors } from './siteTheme.js'
+import { headingFonts, bodyFonts, cardShadows } from './appearance.js'
 
 const ThemeContext = createContext(null)
 
@@ -62,6 +63,11 @@ export function ThemeProvider({ children }) {
     root.style.setProperty('--site-light', readableAccent(palette.light_accent, false))
     root.style.setProperty('--site-dark', readableAccent(palette.dark_accent, true))
     root.dataset.theme = theme
+    const appearance = palette.appearance || {}
+    root.style.setProperty('--gw-display', headingFonts[appearance.heading_font] || headingFonts.brand)
+    root.style.setProperty('--gw-body-font', bodyFonts[appearance.body_font] || bodyFonts.brand)
+    root.style.setProperty('--gw-shadow', cardShadows[appearance.shadow] || cardShadows.soft)
+    root.dataset.headingStyle = appearance.heading_font || 'brand'
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.body).backgroundColor)
   }, [theme, colors])
 
