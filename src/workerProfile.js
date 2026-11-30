@@ -122,7 +122,7 @@ export function workerChecklist(user, profile) {
     },
     {
       key: 'location',
-      done: !!(profile?.address_line && profile?.city),
+      done: !!(profile?.address_line && profile?.city) || (profile?.latitude != null && profile?.longitude != null),
       destination: 'account',
     },
     {

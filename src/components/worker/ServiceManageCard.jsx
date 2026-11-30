@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { formatMoney, formatYears } from '@/components/luxe/format.js'
 import { categoryIcon } from '@/media.js'
 
-export default function ServiceManageCard({ service, index = 0, busy, onEdit, onToggle, onRemove }) {
+export default function ServiceManageCard({ service, index = 0, verified, busy, onEdit, onToggle, onRemove }) {
   const copy = useCopy()
   return (
     <article
@@ -21,8 +21,8 @@ export default function ServiceManageCard({ service, index = 0, busy, onEdit, on
         </span>
         <div className="grid min-w-0 gap-1.5">
           <h2 className="truncate font-display text-xl font-bold tracking-tight">{service.category.service_name}</h2>
-          <Badge variant={service.is_active ? 'success' : 'neutral'} className="justify-self-start">
-            {service.is_active ? copy('Live', 'فعال') : copy('Paused', 'رکی ہوئی')}
+          <Badge variant={service.review_status === 'PENDING_REVIEW' ? 'warning' : 'neutral'} className="justify-self-start">
+            {service.review_status === 'DECLINED' ? copy('Declined', 'مسترد') : service.review_status === 'PENDING_REVIEW' ? copy('Pending review', 'زیر جائزہ') : verified && service.is_active ? copy('Live', 'فعال') : copy('Paused', 'رکی ہوئی')}
           </Badge>
         </div>
       </div>
@@ -35,11 +35,11 @@ export default function ServiceManageCard({ service, index = 0, busy, onEdit, on
           copy('Add a short description so customers know what is included.', 'مختصر تفصیل شامل کریں تاکہ کسٹمر جان سکیں کہ کیا شامل ہے۔')}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" disabled={busy} onClick={onEdit}>
+        <Button variant="outline" size="sm" disabled={busy || !verified} onClick={onEdit}>
           <Pencil aria-hidden="true" />
           {copy('Edit', 'ترمیم')}
         </Button>
-        <Button variant="outline" size="sm" busy={busy} onClick={onToggle}>
+        <Button variant="outline" size="sm" busy={busy} disabled={!verified} onClick={onToggle}>
           {!busy && (service.is_active ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />)}
           {service.is_active ? copy('Pause', 'روکیں') : copy('Make live', 'فعال کریں')}
         </Button>

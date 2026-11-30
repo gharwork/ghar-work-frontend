@@ -20,6 +20,8 @@ export default function ChatComposer({
   onLocation,
   live = false,
   disabled = false,
+  sendDisabled = false,
+  filesDisabled = false,
 }) {
   const copy = useCopy()
   const fileInput = useRef(null)
@@ -41,18 +43,18 @@ export default function ChatComposer({
       }}
     >
       <div className="msg-quick-actions">
-        <button onClick={onOffer} disabled={disabled}>
+        <button onClick={onOffer} disabled={disabled || sendDisabled}>
           <Icon name="tag" size={14} />
           {copy(
             worker ? 'Send a quote' : 'Discuss fare',
             worker ? 'قیمت بھیجیں' : 'قیمت پر بات کریں'
           )}
         </button>
-        <button onClick={onSchedule} disabled={disabled}>
+        <button onClick={onSchedule} disabled={disabled || sendDisabled}>
           <Icon name="calendar" size={14} />
           {copy('Suggest a time', 'وقت تجویز کریں')}
         </button>
-        <button onClick={onLocation} disabled={disabled}>
+        <button onClick={onLocation} disabled={disabled || sendDisabled}>
           <Icon name="pin" size={14} />
           {copy('Share location', 'مقام بھیجیں')}
         </button>
@@ -113,7 +115,7 @@ export default function ChatComposer({
             type="button"
             className="msg-square"
             aria-label={copy('Add attachment', 'فائل منسلک کریں')}
-            disabled={disabled}
+            disabled={disabled || filesDisabled}
             aria-expanded={attachments}
             onClick={() => {
               setAttachments(!attachments)
@@ -177,7 +179,7 @@ export default function ChatComposer({
               !event.nativeEvent.isComposing
             ) {
               event.preventDefault()
-              onSend()
+              if (!sendDisabled) onSend()
               setEmoji(false)
             }
           }}
@@ -235,7 +237,7 @@ export default function ChatComposer({
         <button
           type="submit"
           className="msg-send"
-          disabled={disabled || (!active.draft.trim() && !pending)}
+          disabled={disabled || sendDisabled || (!active.draft.trim() && !pending)}
           aria-label={copy('Send message', 'پیغام بھیجیں')}
         >
           <Icon name="send" size={20} />

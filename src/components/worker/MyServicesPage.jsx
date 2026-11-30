@@ -24,7 +24,7 @@ export default function MyServicesPage({ profile, onNavigate }) {
   const rows = services.data || []
   const offered = new Set(rows.map((service) => service.category.id))
   const available = (categories.data || []).filter((category) => !offered.has(category.id))
-  const canAdd = rows.length < MAX_SERVICES && available.length > 0
+  const canAdd = profile?.is_verified_worker && rows.length < MAX_SERVICES && available.length > 0
 
   const act = async (id, task, message) => {
     setBusyId(id)
@@ -47,7 +47,7 @@ export default function MyServicesPage({ profile, onNavigate }) {
       () => updateService(service.id, { is_active: !service.is_active }),
       service.is_active
         ? copy('Service paused. Customers no longer see it.', 'سروس روک دی گئی۔ کسٹمر اب اسے نہیں دیکھیں گے۔')
-        : copy('Service is live again.', 'سروس دوبارہ فعال ہے۔')
+        : copy('Service resumed.', 'سروس دوبارہ فعال ہے۔')
     )
 
   return (
@@ -74,8 +74,8 @@ export default function MyServicesPage({ profile, onNavigate }) {
       {!profile?.is_verified_worker && (
         <p className="rounded-2xl border border-warning/30 bg-warning-soft px-5 py-4 text-sm text-warning">
           {copy(
-            'Your services are visible now. Get verified to earn the badge, rank higher and message customers on their jobs.',
-            'آپ کی سروسز نظر آ رہی ہیں۔ بیج، بہتر رینک اور کسٹمر کے کاموں پر پیغام کے لیے تصدیق کروائیں۔'
+            'An admin must approve your account before you can post services or contact customers about jobs.',
+            'سروس پوسٹ کرنے یا کسٹمر سے رابطے سے پہلے ایڈمن کی منظوری ضروری ہے۔'
           )}{' '}
           <button type="button" className="cursor-pointer font-semibold underline" onClick={() => onNavigate('verification')}>
             {copy('Open verification', 'تصدیق کھولیں')}
@@ -90,8 +90,8 @@ export default function MyServicesPage({ profile, onNavigate }) {
           icon="tool"
           title={copy('Add your first service', 'اپنی پہلی سروس شامل کریں')}
           description={copy(
-            'Choose a category and set your price. You will appear in that category straight away.',
-            'کیٹیگری منتخب کریں اور قیمت مقرر کریں۔ آپ فوراً اس کیٹیگری میں نظر آئیں گے۔'
+            'Choose a category and set your price. Your service appears after admin approval.',
+            'کیٹیگری منتخب کریں اور قیمت مقرر کریں۔ منظوری کے بعد آپ کی سروس نظر آئے گی۔'
           )}
           action={canAdd ? copy('Add new service', 'نئی سروس شامل کریں') : undefined}
           onAction={() => setEditing({})}
@@ -103,6 +103,7 @@ export default function MyServicesPage({ profile, onNavigate }) {
             key={service.id}
             service={service}
             index={index}
+            verified={Boolean(profile?.is_verified_worker)}
             busy={busyId === service.id}
             onEdit={() => setEditing(service)}
             onToggle={() => toggle(service)}

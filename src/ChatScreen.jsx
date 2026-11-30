@@ -1,3 +1,4 @@
+import BrandMark from './BrandMark.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { EmptyState, Modal, PageHeading, useCopy, useUi } from './Ui.jsx'
 import Icon from './ChatIcon.jsx'
@@ -515,9 +516,7 @@ export default function ChatScreen({
             </div>
           )}
           <div className="msg-inbox-footer">
-            <span className="msg-mini-brand">
-              <Icon name="home" size={17} />
-            </span>
+            <BrandMark className="msg-mini-brand" />
             <span>
               <strong>
                 {copy(

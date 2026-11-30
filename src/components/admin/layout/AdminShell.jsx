@@ -11,6 +11,7 @@ import AdminSidebar from './AdminSidebar.jsx'
 import { NAV_ITEMS, resolveSection } from './adminNav.js'
 
 const SECTIONS = {
+  settings: lazy(() => import('../settings/ThemeSettings.jsx')),
   dashboard: lazy(() => import('../dashboard/DashboardSection.jsx')),
   users: lazy(() => import('../users/UsersSection.jsx')),
   workers: lazy(() => import('../profiles/WorkersSection.jsx')),

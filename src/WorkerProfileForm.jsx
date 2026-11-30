@@ -421,10 +421,6 @@ export default function WorkerProfileForm({
         {step === 'location' && (
           <>
             <LocationField profileAddress value={values} onChange={(location) => { setValues((current) => ({ ...current, ...location })); setErrors({}); setFailure(null) }} disabled={busy} errors={errors} />
-            <div className="gw-form-grid">
-              {input('address_line', copy('Area / street address', 'علاقہ / گلی کا پتہ'), { required: true, maxLength: 255, autoComplete: 'address-line1', onChange: (event) => { setValues((current) => ({ ...current, address_line: event.target.value, ...{ formatted_address: '', latitude: null, longitude: null, place_id: '' } })); setErrors({}); setFailure(null) } })}
-              {input('city', copy('City', 'شہر'), { required: true, maxLength: 100, autoComplete: 'address-level2', onChange: (event) => { setValues((current) => ({ ...current, city: event.target.value, formatted_address: '', latitude: null, longitude: null, place_id: '' })); setErrors({}); setFailure(null) } })}
-            </div>
             <div className="gw-worker-note">
               <Icon name="pin" size={18} />
               <p>

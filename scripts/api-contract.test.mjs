@@ -243,6 +243,7 @@ test('Health failures expose only availability, never database error details', a
 })
 
 test('Profile validation requires area/city while Places metadata stays optional', () => {
+  assert.deepEqual(profileAddressErrors({ address_line: 'Model Town', city: 'Lahore', latitude: 31.48, longitude: 74.32 }), {})
   assert.deepEqual(profileAddressErrors({ address_line: 'Model Town', city: 'Lahore' }), {})
   assert.equal(Object.keys(profileAddressErrors({})).length, 2)
 })
@@ -253,4 +254,18 @@ test('Worker PATCH preserves unchanged CNIC and sends normalized changes only', 
   assert.deepEqual(workerPayload({ ...initial, starting_price: '100' }, initial, saved, 'services'), {})
   assert.deepEqual(workerPayload({ ...initial, bio: 'new bio' }, initial, saved, 'services'), { bio: 'new bio' })
   assert.ok(validateWorker({ ...initial, city: '' }, 'location').city)
+})
+
+test('Each published site keeps its own API even with a build-time override', async () => {
+  const source = await readFile(new URL('../src/config.js', import.meta.url), 'utf8')
+  const config = source.replaceAll('import.meta.env', '({VITE_API_BASE_URL:"https://custom.example/"})')
+  for (const [host, expected] of Object.entries({
+    'gharwork.vercel.app': 'https://ghar-work-backend.vercel.app',
+    'gharwork-dev.vercel.app': 'https://ghar-work-backend-develop.vercel.app',
+    'localhost': 'https://custom.example',
+  })) {
+    const code = config.replace('globalThis.location?.hostname', JSON.stringify(host))
+    const result = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'))
+    assert.equal(result.BASE_URL, expected)
+  }
 })

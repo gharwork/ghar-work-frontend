@@ -1,3 +1,4 @@
+import BrandMark from './BrandMark.jsx'
 import { useLang } from './i18n.jsx'
 import { Photo, useCopy } from './Ui.jsx'
 import Icon from './Icons.jsx'
@@ -18,9 +19,7 @@ export default function AuthLayout({
     >
       <aside className="gw-auth-aside">
         <div className="gw-brand">
-          <span className="gw-brand-mark">
-            <Icon name="home" size={25} />
-          </span>
+          <BrandMark />
           <span>
             ghar<span>work</span>
             <i />

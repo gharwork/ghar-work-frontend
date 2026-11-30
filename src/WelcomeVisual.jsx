@@ -1,3 +1,4 @@
+import BrandMark from './BrandMark.jsx'
 import { useCopy } from './Ui.jsx'
 import Icon from './Icons.jsx'
 
@@ -18,19 +19,13 @@ export default function WelcomeVisual() {
         fetchPriority="high"
       />
       <div className="gw-welcome-visual-body">
-        <a
-          className="gw-brand"
-          href="#"
-          onClick={(event) => event.preventDefault()}
-        >
-          <span className="gw-brand-mark">
-            <Icon name="home" size={25} />
-          </span>
+        <div className="gw-brand">
+          <BrandMark />
           <span>
             ghar<span>work</span>
             <i />
           </span>
-        </a>
+        </div>
         <div className="gw-welcome-visual-copy">
           <span className="gw-welcome-kicker">
             <span className="gw-status-dot" />

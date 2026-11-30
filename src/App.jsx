@@ -105,7 +105,8 @@ export default function App() {
         const saved = await api.getProfile(account.role_key)
         if (attempt !== epoch.current) return
         setProfile(saved)
-        enterApp()
+        if (!(saved.address_line?.trim() && saved.city?.trim()) && (saved.latitude == null || saved.longitude == null)) setScreen('profile')
+        else enterApp()
       } catch (failure) {
         if (attempt !== epoch.current) return
         if (api.isMissingProfile(failure)) setScreen('profile')
@@ -279,6 +280,7 @@ export default function App() {
               )}
         </p>
         <ProfileForm
+          profile={profile}
           user={user}
           onCancel={user.role_key === 'WORKER' ? signOut : undefined}
           cancelLabel={copy('Sign out', 'سائن آؤٹ')}
@@ -293,6 +295,7 @@ export default function App() {
   if (screen === 'app')
     return (
       <AppScreen
+        key={user?.id ?? 'guest'}
         user={user}
         profile={profile}
         onProfile={(saved) => {

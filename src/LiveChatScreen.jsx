@@ -1,3 +1,4 @@
+import ChatLoading from './components/chat/ChatLoading.jsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { EmptyState, Modal, PageHeading, useCopy } from './Ui.jsx'
 import LiveCallModal from './components/chat/LiveCallModal.jsx'
@@ -8,7 +9,7 @@ import Icon from './ChatIcon.jsx'
 import { ChatAvatar } from './ChatCall.jsx'
 import ChatComposer from './ChatComposer.jsx'
 import Message from './ChatMessages.jsx'
-import { chatBootstrap, deviceScope, friendlyChatError, GharworkChat, loadMuvlk } from './muvlkChat.js'
+import { chatBootstrap, friendlyChatError, GharworkChat } from './muvlkChat.js'
 import './chat.css'
 import './live-chat.css'
 
@@ -16,7 +17,7 @@ const routeKey = c => c.kind === 'direct' ? `t${c.threadId}` : String(c.bookingI
 const matchesRoute = (c, key) => routeKey(c) === key || (c.bookingIds || []).includes(Number(key))
 const empty = { messages: [], transfers: [], status: 'idle', ready: false, connected: false, canSend: false, pending: 0 }
 
-export default function LiveChatScreen({ user, bookingId, onNavigate }) {
+export default function LiveChatScreen({ user, device, bookingId, onNavigate }) {
   const copy = useCopy()
   const [config, setConfig] = useState(null)
   const [error, setError] = useState('')
@@ -24,16 +25,14 @@ export default function LiveChatScreen({ user, bookingId, onNavigate }) {
   const [activeId, setActiveId] = useState(null)
   const [threadOpen, setThreadOpen] = useState(Boolean(bookingId))
   const [query, setQuery] = useState('')
-  const [vault, setVault] = useState(null)
-  const [passphrase, setPassphrase] = useState('')
+  const { vault } = device
   const [state, setState] = useState(empty)
   const [drafts, setDrafts] = useState({})
   const [reply, setReply] = useState(null)
   const [dialog, setDialog] = useState(null)
   const [dialogText, setDialogText] = useState('')
   const [details, setDetails] = useState(() => matchMedia('(min-width: 1321px)').matches)
-  const connection = useRef(null), vaultRef = useRef(null), composer = useRef(null), timeline = useRef(null)
-  const lifetime = useRef(0)
+  const connection = useRef(null), composer = useRef(null), timeline = useRef(null)
   const requestedBooking = useRef(bookingId), reloadVersion = useRef(0)
   const followHistory = useRef(true), olderScroll = useRef(null)
   const [loadingOlder, setLoadingOlder] = useState(false)
@@ -60,13 +59,12 @@ export default function LiveChatScreen({ user, bookingId, onNavigate }) {
   }
   useEffect(() => {
     const abort = new AbortController()
-    const version = ++lifetime.current
     reload(abort.signal).catch(e => { if (!abort.signal.aborted) setError(friendlyChatError(e)) })
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') reload(abort.signal).catch(e => { if (!abort.signal.aborted) setError(friendlyChatError(e)) })
     }, 30000)
     return () => {
-      lifetime.current = version + 1; reloadVersion.current++; clearInterval(timer); abort.abort(); connection.current?.close(); vaultRef.current?.lock()
+      reloadVersion.current++; clearInterval(timer); abort.abort(); connection.current?.close()
     }
   }, [user.id])
   useEffect(() => {
@@ -75,15 +73,17 @@ export default function LiveChatScreen({ user, bookingId, onNavigate }) {
     setThreadOpen(true)
   }, [bookingId, config?.appId])
   useEffect(() => {
-    if (!vault || !active) return
+    setState(empty); setReply(null); setDialog(null); setDialogText('')
+    if (!vault) { setDrafts({}); return }
+    if (!active || config.accountId !== vault.scope.accountId || config.appId !== vault.scope.appId) return
     const current = new GharworkChat(config, { ...active }, vault, patch => {
       setState(old => ({ ...old, ...patch, ...(patch.media ? { media: old.media?.id === patch.media.id ? { ...old.media, ...patch.media } : patch.media } : {}) }))
     })
     connection.current = current; followHistory.current = true; olderScroll.current = null
-    setState(empty); setReply(null); setDialog(null); setError('')
+    setError('')
     current.initialize().catch(e => { if (!current.closed) current.error(e) })
     return () => { current.close(); if (connection.current === current) connection.current = null }
-  }, [vault, activeId])
+  }, [vault, activeId, config?.accountId, config?.appId])
   useEffect(() => { if (active) connection.current?.setConversation(active) }, [active])
   useLayoutEffect(() => {
     const element = timeline.current
@@ -107,25 +107,9 @@ export default function LiveChatScreen({ user, bookingId, onNavigate }) {
     catch (e) { if (connection.current === current) { olderScroll.current = null; setError(friendlyChatError(e)) } }
     finally { setLoadingOlder(false) }
   }
-  const unlock = async create => {
-    if (busy) return
-    setBusy(true); setError('')
-    const version = lifetime.current
-    const password = passphrase
-    setPassphrase('')
-    try {
-      const sdk = await loadMuvlk()
-      const unlocked = await sdk.DeviceVault[create ? 'create' : 'unlock'](deviceScope(config), password)
-      if (lifetime.current !== version) { unlocked.lock(); return }
-      vaultRef.current = unlocked
-      unlocked.onLock(() => { setVault(null); setState(empty); setDrafts({}); setReply(null); setDialog(null); setDialogText('') })
-      setVault(unlocked)
-    } catch (e) { setError(friendlyChatError(e)) }
-    finally { if (lifetime.current === version) setBusy(false) }
-  }
   const send = async event => {
     event?.preventDefault()
-    if (!draft.trim() || busy || !state.ready) return
+    if (!draft.trim() || busy || !state.ready || !state.canSend || !(state.peerEnrolled || state.connected)) return
     const target = activeId, text = draft.trim()
     const current = connection.current
     if (!current) return
@@ -164,18 +148,19 @@ export default function LiveChatScreen({ user, bookingId, onNavigate }) {
       description={copy('Private conversations with the people you work with.', 'جن کے ساتھ آپ کام کرتے ہیں ان سے محفوظ گفتگو۔')} />
     <div className="msg-preview-note"><span><i />{copy('End-to-end encrypted', 'محفوظ گفتگو')}</span>
       <p>{copy('Text history stays encrypted. Open the same conversation on both devices for calls and files.', 'پیغامات محفوظ رہتے ہیں۔ کال اور فائل کے لیے دونوں صارف گفتگو کھولیں۔')}</p></div>
-    {(error || state.error) && <div className="gw-api-error" role="alert">{error || state.error}
-      <button className="gw-button gw-secondary" onClick={() => run(async () => {
+    {(device.error || error || state.error) && <div className="gw-api-error" role="alert">{device.error || error || state.error}
+      {!device.recovery && <button className="gw-button gw-secondary" onClick={() => run(async () => {
+        if (device.error) device.retry()
         await reload()
         if (connection.current) { await connection.current.reconnect(); await connection.current.synchronize() }
         setError(''); setState(s => ({ ...s, error: '' }))
-      })}>{copy('Retry', 'دوبارہ کوشش')}</button></div>}
-    {!config ? <p role="status">{error ? copy('Messaging unavailable.', 'گفتگو دستیاب نہیں۔') : copy('Loading conversations...', 'گفتگو لوڈ ہو رہی ہے…')}</p> : <>
-      {!vault && active && <VaultUnlockForm passphrase={passphrase} busy={busy} onChange={setPassphrase} onUnlock={unlock} />}
+      })}>{copy('Retry', 'دوبارہ کوشش')}</button>}</div>}
+    {!config ? (error || device.error ? null : <ChatLoading />) : <>
+      {device.recovery && <VaultUnlockForm onUnlock={device.retry} />}
       <div className={`msg-workbench ${details ? 'has-details' : ''}`}>
         <aside className="msg-inbox" aria-label={copy('Conversations', 'گفتگو کی فہرست')}>
           <div className="msg-inbox-heading"><h2>{copy('Messages', 'پیغامات')}<span>{config.conversations.length}</span></h2>
-            <div className="msg-thread-tools">{vault && <button className="msg-square" aria-label="Lock messages" onClick={() => vault.lock()}><Icon name="shield" /></button>}
+            <div className="msg-thread-tools">
               <button className="msg-square" aria-label="Refresh conversations" onClick={() => run(() => reload())}><Icon name="refresh" /></button></div></div>
           <label className="msg-search"><Icon name="search" size={16} /><input aria-label="Search conversations" placeholder={copy('Search conversations', 'گفتگو تلاش کریں')} value={query} onChange={e => setQuery(e.target.value)} /></label>
           <div className="msg-conversation-list">
@@ -196,7 +181,7 @@ export default function LiveChatScreen({ user, bookingId, onNavigate }) {
             <header className="msg-thread-header">
               <button className="msg-square msg-mobile-back" aria-label="Back to chats" onClick={() => setThreadOpen(false)}><Icon name="back" /></button>
               <button className="msg-peer-button" onClick={() => setDetails(!details)}><ChatAvatar person={person} /><span><strong>{active.name}</strong>
-                <small>{!vault ? copy('Locked', 'بند') : !active.canSend || !state.canSend ? copy('Read-only history', 'پرانے پیغامات') : state.connected ? copy('Connected', 'منسلک') : state.ready ? state.peerEnrolled ? copy('Messages saved when offline', 'پیغامات محفوظ ہوں گے') : copy('Waiting for other device setup', 'دوسری ڈیوائس کا انتظار') : copy('Connecting', 'رابطہ ہو رہا ہے')} · {active.service}</small></span></button>
+                <small>{!active.canSend ? copy('Read-only history', 'پرانے پیغامات') : state.connected ? copy('Connected', 'منسلک') : state.ready && state.peerEnrolled ? copy('Messages saved when offline', 'پیغامات محفوظ ہوں گے') : active.service}</small></span></button>
               <div className="msg-thread-tools">
                 <button className="msg-square" disabled={!state.connected || !active.canSend || !state.canSend} aria-label="Audio call" onClick={() => run(() => connection.current.startCall(false))}><Icon name="phone" /></button>
                 <button className="msg-square" disabled={!state.connected || !active.canSend || !state.canSend} aria-label="Video call" onClick={() => run(() => connection.current.startCall(true))}><Icon name="video" /></button>
@@ -204,8 +189,8 @@ export default function LiveChatScreen({ user, bookingId, onNavigate }) {
             </header>
             <div className="msg-timeline" ref={timeline} aria-label="Message history" onScroll={e => { const el = e.currentTarget; followHistory.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80 }}>
               <div className="msg-thread-intro"><ChatAvatar person={person} /><h3>{active.name}</h3><p>{active.job}</p></div>
-              {!vault && <p className="gw-live-empty">{copy('Unlock this device to read and send messages', 'پیغامات کے لیے ڈیوائس کھولیں')}</p>}
-              {vault && !state.ready && !state.error && <p className="gw-live-empty" role="status">{copy('Connecting and loading encrypted history...', 'محفوظ پیغامات لوڈ ہو رہے ہیں')}</p>}
+              {!device.error && !state.error && !device.recovery && !state.messages.length &&
+                (device.busy || (vault && !state.ready)) && <ChatLoading compact />}
               {vault && state.ready && !state.messages.length && <p className="gw-live-empty">{copy('No messages yet. Say hello and share the details.', 'ابھی کوئی پیغام نہیں۔ سلام کریں اور تفصیل بتائیں۔')}</p>}
               {state.more && <button className="gw-button gw-secondary" disabled={loadingOlder} onClick={loadOlder}>{loadingOlder ? 'Loading older messages...' : 'Load older messages'}</button>}
               {state.messages.filter(m => typeof m.text === 'string').map(message => <Message key={message.id}
@@ -218,7 +203,8 @@ export default function LiveChatScreen({ user, bookingId, onNavigate }) {
             {state.typing && <p className="gw-live-status" role="status">{active.name} {copy('is typing...', 'لکھ رہے ہیں…')}</p>}
             {state.pending > 0 && <p className="gw-live-status" role="status">{state.pending} encrypted messages waiting to sync. <button onClick={() => run(() => connection.current.synchronize())}>Sync history</button></p>}
             {!active.canSend && <p className="gw-live-status" role="status">{active.status === 'BLOCKED' ? copy('This conversation is blocked. Saved messages stay readable.', 'یہ گفتگو بلاک ہے۔ محفوظ پیغامات پڑھے جا سکتے ہیں۔') : copy('This booking has ended. You can read its saved messages.', 'بکنگ ختم ہو گئی ہے۔ محفوظ پیغامات پڑھ سکتے ہیں')}</p>}
-            <ChatComposer live disabled={!state.ready || !active.canSend || !state.canSend || busy} active={{ draft }} person={person} worker={user.role_key === 'WORKER'} composer={composer}
+            {state.ready && active.canSend && state.canSend && !state.peerEnrolled && !state.connected && <p className="gw-live-status" role="status">{copy('You can write now. Sending becomes available when the other person signs in on their chat device.', 'آپ ابھی پیغام لکھ سکتے ہیں۔ دوسرے شخص کے اپنی ڈیوائس پر سائن ان کرتے ہی آپ پیغام بھیج سکیں گے۔')}</p>}
+            <ChatComposer live disabled={!vault || !active.canSend || busy || (state.ready && !state.canSend)} sendDisabled={!state.ready || !state.canSend || !(state.peerEnrolled || state.connected)} filesDisabled={!state.connected} active={{ draft }} person={person} worker={user.role_key === 'WORKER'} composer={composer}
               onDraft={text => { setDrafts(old => ({ ...old, [activeId]: text })); run(() => connection.current?.typing(Boolean(text))) }}
               onSend={send} onFile={chooseFile} reply={reply} onCancelReply={() => setReply(null)}
               onOffer={() => setDialog('fare')} onSchedule={() => setDialog('schedule')} onLocation={() => setDialog('location')} />

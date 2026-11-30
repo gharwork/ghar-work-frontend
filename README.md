@@ -1,5 +1,7 @@
 # GharWork frontend
 
+Open `/admin#settings` to publish light and dark accent colors. Signed-out and signed-in pages refresh the palette every 15 seconds while visible. The logo palette can be restored from the same screen.
+
 ## Customer/provider chat - November 18, 2026
 
 Booking details open the corresponding real Muvlk conversation. Previously
@@ -28,14 +30,13 @@ an enrolled receiver can retrieve text after being offline. Encrypted vaults,
 hybrid outbox/reload recovery, live attachments and audio/video calls are wired.
 Missing backend configuration shows an unavailable state, never fake delivery.
 
-The latest backend implementation is on `integration/muvlk-chat` in
+The backend implementation is in
 `D:/ghar-work-backend`; `integration/backend` is an ignored local test mirror.
 Clone/update the backend separately, then run `npm run prepare:backend-tests`
 before local integration tests. Set `GHARWORK_BACKEND_ROOT` for a different path.
 Edit production backend code in its own repository.
 Run `npm run test:chat:live` for two real browser clients against isolated Django,
 SQLite and Muvlk signaling. `VITE_CHAT_MODE=preview` retains the earlier UI demo.
-No production database migration, push or deployment has been performed.
 
 See [contracts, tested behavior, limitations and production setup](docs/MUVLK_INTEGRATION.md).
 The November 3 and October notes below describe earlier stages.
@@ -115,8 +116,15 @@ npm run build
 npm run preview
 ```
 
-The current API base is `https://ghar-work-backend-develop.vercel.app` in
-`src/config.js`. It deliberately does not target the production backend.
+The published sites select their own API in `src/config.js`.
+
+| Site | Backend |
+| --- | --- |
+| https://gharwork-dev.vercel.app | https://ghar-work-backend-develop.vercel.app |
+| https://gharwork.vercel.app | https://ghar-work-backend.vercel.app |
+
+In Vercel, open each backend project's **Settings → Environment Variables** and choose the environment serving the branch. Set `ENVIRONMENT=development` for develop and `ENVIRONMENT=production` for main. For chat, set `MUVLK_ENABLED=True`, `MUVLK_APP_ID`, and `MUVLK_API_KEY`. Register both site origins in the Muvlk application and in `MUVLK_ALLOWED_ORIGINS` (comma-separated). For phone delivery, set `SMS_GATEWAY_URL`, `SMS_GATEWAY_USERNAME`, `SMS_GATEWAY_PASSWORD`, and the gateway device's `SMS_GATEWAY_SIM_NUMBER` if required. Redeploy the backend after changing environment variables.
+
 Google sign-in requires the public OAuth client ID and authorised browser
 origins for the frontend domain. The existing client ID configuration is retained.
 Never place client secrets or private keys in frontend environment variables.

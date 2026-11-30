@@ -60,7 +60,7 @@ export default function WorkerReviewDialog({ worker, onClose, onDone }) {
           <DialogBody>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <strong className="text-base">{fullName(worker) || `#${worker.id}`}</strong>
-              <StatusBadge status={verified ? 'VERIFIED' : 'UNVERIFIED'} />
+              <StatusBadge status={verified ? 'VERIFIED' : worker.verification_declined ? 'DECLINED' : 'UNVERIFIED'} />
             </div>
             <dl className="grid gap-4 rounded-lg bg-secondary p-4 sm:grid-cols-2">
               <Detail label={copy('CNIC number', 'شناختی کارڈ نمبر')}>
@@ -107,6 +107,10 @@ export default function WorkerReviewDialog({ worker, onClose, onDone }) {
             <Button variant="outline" disabled={action.busy} onClick={onClose}>
               {copy('Cancel', 'منسوخ کریں')}
             </Button>
+            {!verified && !worker.verification_declined && <Button variant="destructive-outline" disabled={action.busy || trimmed.length < NOTE_MIN}
+              onClick={async () => { if (await action.run(() => setWorkerVerification(worker.id, false, trimmed))) onDone() }}>
+              {copy('Decline worker', 'ورکر کو مسترد کریں')}
+            </Button>}
             <Button type="submit" variant={verified ? 'destructive' : 'default'} busy={action.busy} disabled={noteMissing}>
               {verified ? copy('Remove verification', 'تصدیق ہٹائیں') : copy('Verify worker', 'ورکر کی تصدیق کریں')}
             </Button>

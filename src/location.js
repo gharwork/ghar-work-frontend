@@ -8,6 +8,7 @@ export function locationErrors(values, required = false) {
   if (required && !values.formatted_address?.trim()) errors.formatted_address = 'Enter the job address.'
   if ((values.formatted_address || '').length > 500) errors.formatted_address = 'Use 500 characters or fewer.'
   const lat = values.latitude, lng = values.longitude
+  if (required && (lat == null || lng == null)) errors.latitude = 'Choose a map pin or use your current location.'
   if ((lat == null) !== (lng == null)) errors.latitude = 'Provide both latitude and longitude, or clear both.'
   if (lat != null && (!Number.isFinite(Number(lat)) || Math.abs(Number(lat)) > 90)) errors.latitude = 'Latitude must be between -90 and 90.'
   if (lng != null && (!Number.isFinite(Number(lng)) || Math.abs(Number(lng)) > 180)) errors.longitude = 'Longitude must be between -180 and 180.'

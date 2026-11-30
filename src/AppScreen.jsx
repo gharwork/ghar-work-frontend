@@ -1,3 +1,5 @@
+import BrandMark from './BrandMark.jsx'
+import ChatLoading from './components/chat/ChatLoading.jsx'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useLang } from './i18n.jsx'
 import { useTheme } from './theme.jsx'
@@ -5,6 +7,7 @@ import { PageHeading, PageSkeleton, useCopy } from './Ui.jsx'
 import Icon from './Icons.jsx'
 import { requestNavigation } from './navigation.js'
 import { useChatWorkspace } from './chatModel.js'
+import { useChatDevice } from './useChatDevice.js'
 import {
   navItems,
   normalizeTab,
@@ -56,6 +59,7 @@ export default function AppScreen({
   const rollback = useRef(null)
   const worker = user?.role_key === 'WORKER'
   const chat = useChatWorkspace(user, previewChat)
+  const chatDevice = useChatDevice(!previewChat && ['CUSTOMER', 'WORKER'].includes(user?.role_key) ? user.id : null)
   const selectedTab = selectedSection(tab)
   const newJobs = useNewJobCount(user)
   const name =
@@ -179,9 +183,7 @@ export default function AppScreen({
           onClick={() => navigate('home')}
           aria-label="GharWork home"
         >
-          <span className="gw-brand-mark">
-            <Icon name="home" size={24} />
-          </span>
+          <BrandMark />
           <span>
             ghar<span>work</span>
             <i />
@@ -280,7 +282,7 @@ export default function AppScreen({
           tabIndex={-1}
         >
           <div className="gw-page-enter" key={tab}>
-            <Suspense fallback={<PageSkeleton />}>
+            <Suspense fallback={selectedTab === 'messages' ? <ChatLoading /> : <PageSkeleton />}>
               {tab === 'home' && !worker && (
                 <CustomerHome
                   profile={profile}
@@ -321,7 +323,7 @@ export default function AppScreen({
                 <JobMarketDetail id={tab.split('/')[1]} profile={profile} onNavigate={navigate} />
               )}
               {selectedTab === 'jobs' && user && !worker && <Jobs user={user} profile={profile} onProfile={onProfile} onNavigate={navigate} id={/^jobs\/[1-9]\d*$/.test(tab) ? tab.split('/')[1] : undefined} create={tab.startsWith('jobs/new')} categoryId={tab.split('/')[2]} />}
-              {selectedTab === 'messages' && ['CUSTOMER', 'WORKER'].includes(user?.role_key) && <Messages user={user} profile={profile} bookingId={tab.split('/')[1]} onNavigate={navigate} {...chat} />}
+              {selectedTab === 'messages' && ['CUSTOMER', 'WORKER'].includes(user?.role_key) && <Messages user={user} device={chatDevice} profile={profile} bookingId={tab.split('/')[1]} onNavigate={navigate} {...chat} />}
               {selectedTab === 'bookings' && user && <Bookings user={user} onProfile={onProfile} onNavigate={navigate} id={tab.split('/')[1]} />}
               {tab.startsWith('worker/') && (
                 <WorkerProfilePage

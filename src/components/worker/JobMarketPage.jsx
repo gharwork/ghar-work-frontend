@@ -1,6 +1,4 @@
 import { useEffect } from 'react'
-import { listCategories } from '@/api.js'
-import { useRemote } from '@/ApiUi.jsx'
 import { useCopy } from '@/Ui.jsx'
 import Pagination from '@/components/admin/shared/Pagination.jsx'
 import {
@@ -12,20 +10,19 @@ import {
   TextFilter,
 } from '@/components/luxe/FilterBar.jsx'
 import Hero from '@/components/luxe/Hero.jsx'
-import { CardGridSkeleton, Chip, EmptyPanel, ErrorPanel } from '@/components/luxe/States.jsx'
+import { CardGridSkeleton, EmptyPanel, ErrorPanel } from '@/components/luxe/States.jsx'
 import { useListing } from '@/components/luxe/useListing.js'
 import { searchMarketJobs } from '@/marketApi.js'
 import { media } from '@/media.js'
 import JobMarketCard from './JobMarketCard.jsx'
 import { markJobsSeen } from './newJobs.js'
 
-const DEFAULTS = { category: '', city: '', radius_km: '', min_budget: '', sort: 'newest', mine: false, search: '' }
+const DEFAULTS = { category: '', city: '', radius_km: '', min_budget: '', sort: 'newest', search: '' }
 
 export default function JobMarketPage({ user, profile, onNavigate }) {
   const copy = useCopy()
   const hasLocation = profile?.latitude != null && profile?.longitude != null
-  const categories = useRemote((signal) => listCategories(signal), [])
-  const list = useListing(searchMarketJobs, DEFAULTS)
+  const list = useListing(searchMarketJobs, { ...DEFAULTS, sort: hasLocation ? 'nearest' : DEFAULTS.sort })
   const total = list.pagination?.count ?? 0
   useEffect(() => markJobsSeen(user.id), [user.id])
   const sorts = [
@@ -62,7 +59,7 @@ export default function JobMarketPage({ user, profile, onNavigate }) {
           onChange={(value) => list.setFilter('category', value)}
           options={[
             ['', copy('All categories', 'تمام کیٹیگریز')],
-            ...(categories.data || []).map((category) => [String(category.id), category.service_name]),
+            ...(profile?.categories || []).map((category) => [String(category.id), category.service_name]),
           ]}
         />
         <CityFilter value={list.draft.city} onChange={(value) => list.setFilter('city', value)} />
@@ -89,11 +86,6 @@ export default function JobMarketPage({ user, profile, onNavigate }) {
           value={list.draft.radius_km}
           onChange={(value) => list.setFilter('radius_km', value)}
         />
-        <div>
-          <Chip active={list.draft.mine} className="h-8 px-3" onClick={() => list.setFilter('mine', !list.draft.mine)}>
-            {copy('My services only', 'صرف میری سروسز')}
-          </Chip>
-        </div>
       </FilterBar>
 
       <ErrorPanel error={list.error} onRetry={list.retry} />

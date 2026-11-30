@@ -1,7 +1,7 @@
 // =====================================================================
 // BRAND CONFIG — change the app name, logo and hero image ONLY here
 // =====================================================================
-import logo from '/gw-logo.png'
+const logo = '/gw.png'
 
 export const brand = {
   name: 'GharWork',

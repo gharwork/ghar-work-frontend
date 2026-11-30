@@ -1,23 +1,21 @@
+import { useState } from 'react'
 import { useCopy } from '../../Ui.jsx'
 
 const MIN_LENGTH = 12
 
-export default function VaultUnlockForm({ passphrase, busy, onChange, onUnlock }) {
+export default function VaultUnlockForm({ onUnlock }) {
   const copy = useCopy()
-  const blocked = busy || passphrase.length < MIN_LENGTH
+  const [passphrase, setPassphrase] = useState('')
 
-  return <form className="gw-live-unlock" onSubmit={event => { event.preventDefault(); onUnlock(false) }}>
+  return <form className="gw-live-unlock" onSubmit={event => { event.preventDefault(); onUnlock(passphrase); setPassphrase('') }}>
     <div>
-      <strong>{copy('Unlock encrypted messages on this device', 'اس ڈیوائس پر محفوظ پیغامات کھولیں')}</strong>
-      <p>{copy('Use a separate chat passphrase (12+ characters). It stays on this device. Keep it safe: your account sign-in cannot recover encryption keys.', 'چیٹ کے لیے الگ پاس فریز رکھیں۔ یہ سرور پر نہیں جاتا۔ اسے محفوظ رکھیں۔')}</p>
+      <strong>{copy('Restore your existing chats', 'اپنی پرانی گفتگو بحال کریں')}</strong>
+      <p>{copy('Enter your previous chat passphrase once. Future sign-ins will open your chats automatically on this browser.', 'اپنا سابقہ چیٹ پاس فریز ایک بار درج کریں۔ آئندہ اس براؤزر پر سائن ان کرتے ہی آپ کی گفتگو کھل جائے گی۔')}</p>
     </div>
     <label>{copy('Chat passphrase', 'چیٹ پاس فریز')}
       <input type="password" value={passphrase} minLength={MIN_LENGTH} maxLength={1024} autoComplete="off" required
-        onChange={event => onChange(event.target.value)} />
+        onChange={event => setPassphrase(event.target.value)} />
     </label>
-    <button className="gw-button gw-primary" disabled={blocked}>{copy('Unlock messages', 'پیغامات کھولیں')}</button>
-    <button className="gw-button gw-secondary" type="button" disabled={blocked} onClick={() => onUnlock(true)}>
-      {copy('Set up this device', 'ڈیوائس ترتیب دیں')}
-    </button>
+    <button className="gw-button gw-primary" disabled={passphrase.length < MIN_LENGTH}>{copy('Restore chats', 'گفتگو بحال کریں')}</button>
   </form>
 }

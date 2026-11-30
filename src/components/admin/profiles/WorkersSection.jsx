@@ -55,7 +55,7 @@ export default function WorkersSection({ queue = false, onChanged }) {
     {
       key: 'status',
       header: copy('Verification', 'تصدیق'),
-      cell: (item) => <StatusBadge status={item.is_verified_worker ? 'VERIFIED' : 'UNVERIFIED'} />,
+      cell: (item) => <StatusBadge status={item.is_verified_worker ? 'VERIFIED' : item.verification_declined ? 'DECLINED' : 'UNVERIFIED'} />,
     },
     {
       key: 'actions',

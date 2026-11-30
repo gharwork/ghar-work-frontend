@@ -7,14 +7,14 @@ import WorkerProfileForm from './WorkerProfileForm.jsx'
 import { publicProfileUrl, workerChecklist } from './workerProfile.js'
 import { ProfileMetrics } from './JobsUi.jsx'
 
-function VerificationBadge({ verified }) {
+function VerificationBadge({ verified, declined }) {
   const copy = useCopy()
   return (
     <span className={`gw-worker-status${verified ? ' is-verified' : ''}`}>
       <Icon name={verified ? 'shield' : 'info'} size={16} />
       {verified
         ? copy('Verified worker', 'تصدیق شدہ ورکر')
-        : copy('Not yet verified', 'ابھی تصدیق نہیں ہوئی')}
+        : declined ? copy('Declined', 'مسترد') : copy('Pending admin review', 'ایڈمن کے جائزے کا انتظار')}
     </span>
   )
 }
@@ -173,7 +173,7 @@ export function WorkerHome({ user, profile, onNavigate }) {
             <Icon name="pin" size={15} />
             {profile.formatted_address}
           </p>
-          <VerificationBadge verified={profile.is_verified_worker} />
+          <VerificationBadge verified={profile.is_verified_worker} declined={profile.verification_declined} />
           <div className="gw-worker-tags">
             {profile.categories?.map((category) => (
               <span key={category.id}>{category.service_name}</span>
@@ -280,7 +280,7 @@ export function WorkerHome({ user, profile, onNavigate }) {
           <section className="gw-panel gw-padded-panel gw-worker-verification-summary">
             <Icon name="shield" size={28} />
             <h2>{copy('Know your status', 'اپنی تصدیق کی کیفیت جانیں')}</h2>
-            <VerificationBadge verified={profile.is_verified_worker} />
+            <VerificationBadge verified={profile.is_verified_worker} declined={profile.verification_declined} />
             <p className="gw-api-muted">
               {profile.is_verified_worker
                 ? copy(
@@ -430,7 +430,7 @@ export function WorkerVerification({
           <Icon name="shield" size={38} />
         </div>
         <div className="gw-api-stack">
-          <VerificationBadge verified={profile.is_verified_worker} />
+          <VerificationBadge verified={profile.is_verified_worker} declined={profile.verification_declined} />
           <h2>
             {profile.is_verified_worker
               ? copy(

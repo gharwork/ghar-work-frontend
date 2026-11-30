@@ -643,9 +643,9 @@
   overflow-wrap: anywhere;
 }
 .msg-message.is-own .msg-bubble {
-  background: #eaf9f3;
-  border-color: #e2f4ed;
-  color: #466358;
+  background: var(--gw-lilac);
+  border-color: var(--gw-border);
+  color: var(--gw-text);
   border-radius: 12px 2px 12px 12px;
 }
 .msg-message-meta {
@@ -1677,8 +1677,8 @@
   isolation: isolate;
   overflow: hidden;
   padding: 24px 32px 20px;
-  background: #1f322b;
-  color: #f3fdf9;
+  background: var(--gw-night);
+  color: var(--gw-night-text);
   display: flex;
   flex-direction: column;
   min-height: 550px;
@@ -1717,12 +1717,12 @@
   border-radius: 6px;
   background: #ffffff09;
   border: 1px solid #ffffff0c;
-  color: #c8e0d7;
+  color: var(--gw-night-muted);
 }
 .msg-call-badge i {
   width: 5px;
   height: 5px;
-  background: #aae7d1;
+  background: var(--gw-night-accent);
   border-radius: 50%;
 }
 .msg-call-icon {
@@ -1731,7 +1731,7 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  color: #c1d8d0;
+  color: var(--gw-night-muted);
   border: 0;
   background: #ffffff0a;
   border-radius: 8px;
@@ -1758,12 +1758,12 @@
   height: 100px;
   border-radius: 50%;
   box-shadow: 0 0 0 9px #bbf7e10b;
-  background: #add6c7;
-  color: #304f44;
+  background: var(--gw-night-accent);
+  color: var(--gw-night);
   font-size: 33px;
 }
 .msg-call-person h3 {
-  color: #f3fdf9;
+  color: var(--gw-night-text);
   font-size: 25px;
   font-weight: 550;
 }
@@ -1772,7 +1772,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  color: #b2cfc4;
+  color: var(--gw-night-muted);
   font-size: 12px;
   margin-top: 9px;
   font-variant-numeric: tabular-nums;
@@ -1931,12 +1931,12 @@
   }
 }
 :root[data-theme='dark'] .msg-message.is-own .msg-bubble {
-  background: #30483f;
-  border-color: #3b5a4f;
-  color: #dbf1e9;
+  background: var(--gw-lilac);
+  border-color: var(--gw-border);
+  color: var(--gw-text);
 }
 :root[data-theme='dark'] .msg-offer-card {
-  border-color: #3d554c;
+  border-color: var(--gw-border);
 }
 :root[data-theme='dark'] .msg-avatar {
   filter: brightness(0.86);

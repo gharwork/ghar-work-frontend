@@ -46,5 +46,7 @@ Thumbs.db
 __pycache__/
 *.sqlite3
 /artifacts/admin/
+/artifacts/market/
 /artifacts/chat-final/
+/artifacts/chat-device-backend/
 /artifacts/npm-cache/

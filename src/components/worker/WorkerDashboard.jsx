@@ -13,7 +13,7 @@ export default function WorkerDashboard({ profile, newJobs, onNavigate }) {
   const copy = useCopy()
   const services = useRemote((signal) => listMyServices(signal), [])
   const jobs = useRemote((signal) => searchMarketJobs({ mine: true, page_size: 3 }, signal), [])
-  const live = (services.data || []).filter((service) => service.is_active).length
+  const live = (services.data || []).filter((service) => service.is_active && service.review_status === 'APPROVED' && profile?.is_verified_worker).length
   const verified = Boolean(profile?.is_verified_worker)
   const cards = [
     {
@@ -50,7 +50,7 @@ export default function WorkerDashboard({ profile, newJobs, onNavigate }) {
         )}
         image={media.workerHero}
         icon="tool"
-        aside={<HeroStat value={verified ? copy('Verified', 'تصدیق شدہ') : copy('Unverified', 'غیر تصدیق شدہ')} label={copy('Account status', 'اکاؤنٹ کی حیثیت')} />}
+        aside={<HeroStat value={verified ? copy('Verified', 'تصدیق شدہ') : profile?.verification_declined ? copy('Declined', 'مسترد') : copy('Pending review', 'زیر جائزہ')} label={copy('Account status', 'اکاؤنٹ کی حیثیت')} />}
       >
         <Button variant="gold" size="lg" className="lx-sheen" onClick={() => onNavigate('jobs')}>
           {copy('Find customer jobs', 'کسٹمر کے کام تلاش کریں')}

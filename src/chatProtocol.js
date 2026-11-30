@@ -15,9 +15,9 @@ export async function chatBootstrap(signal) {
   } while (after)
   return { ...result, conversations }
 }
-export function deviceScope(config) {
+export function deviceScope(config, savedId) {
   const key = `gw:muvlk:device:${config.appId}:${config.accountId}`
-  let deviceId = localStorage.getItem(key)
+  let deviceId = savedId || localStorage.getItem(key)
   if (!deviceId) {
     deviceId = crypto.randomUUID()
     localStorage.setItem(key, deviceId)
@@ -41,11 +41,13 @@ export const friendlyChatError = error => {
   if (/not_configured/.test(code)) return 'Messaging is not configured on this backend yet.'
   if (/authority/.test(code) || error?.status === 503) return 'Messaging is temporarily unavailable. Your messages and keys are safe; please retry shortly.'
   if (/reenrollment|key_changed|vault_exists/.test(code)) return 'This device needs explicit recovery approval. Existing encryption keys have been preserved.'
-  if (/vault|password/.test(code)) return 'Unable to unlock this device. Check the passphrase; encryption keys were not replaced.'
+  if (/vault_unlock_failed/.test(code)) return 'Unable to unlock your existing chats. Check your previous chat passphrase and try again.'
+  if (/chat_browser_storage|storage_unavailable|QuotaExceeded|SecurityError|InvalidStateError/.test(code + ' ' + error?.name)) return 'Chat needs secure browser storage. Allow site storage and retry in an up-to-date browser.'
+  if (/vault|OperationError/.test(code + ' ' + error?.name)) return 'This browser could not open its saved chat keys. Retry on the browser you used for this chat.'
   if (/chat_blocked/.test(code)) return 'This conversation is blocked.'
   if (/403|forbidden|not_active|inactive|not_found/.test(code) || [403, 404].includes(error?.status)) return 'This account no longer has access to this conversation.'
   if (/media|transform|supported/.test(code)) return 'Encrypted calling is unavailable in this browser or its media permissions were declined.'
-  if (/peer_unavailable|must enroll/.test(code)) return 'The other person needs to open this chat and set up their device once. After that, you can send while they are offline.'
+  if (/peer_unavailable|must enroll/.test(code)) return 'Waiting for the other person to sign in on their chat device. Your draft is still here.'
   if (/storage_capacity|session_capacity/.test(code)) return 'This conversation has reached its storage limit. Contact support before sending more messages.'
   if (/storage_http_429|challenge_limit/.test(code) || error?.status === 429) return 'Messages are syncing too quickly. Wait a moment and retry.'
   if (/storage_closed|connection_cancelled/.test(code)) return 'This conversation was closed. Open it again to send your message.'

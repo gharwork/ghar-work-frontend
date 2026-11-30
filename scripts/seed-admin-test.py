@@ -41,8 +41,8 @@ usman, bilal = person(4, "Usman", "Worker", "WORKER"), person(5, "Bilal", "Ahmed
 for index in range(12):
     person(100 + index, "Extra", f"Member {index + 1}", "CUSTOMER")
 
-ali_profile = CustomerProfile.objects.create(user=ali, first_name="Ali", last_name="Customer", city="Lahore")
-sara_profile = CustomerProfile.objects.create(user=sara, first_name="Sara", last_name="Khan", city="Karachi")
+ali_profile = CustomerProfile.objects.create(user=ali, first_name="Ali", last_name="Customer", city="Lahore", latitude=31.52, longitude=74.36)
+sara_profile = CustomerProfile.objects.create(user=sara, first_name="Sara", last_name="Khan", city="Karachi", latitude=24.86, longitude=67.01)
 plumbing = ServiceCategory.objects.create(service_name="Plumbing", service_key="PLUMBING")
 electrical = ServiceCategory.objects.create(service_name="Electrical", service_key="ELECTRICAL")
 
@@ -56,7 +56,7 @@ def worker(user, cnic, verified):
         bio="Synthetic test worker",
         years_experience=4,
         starting_price=1500,
-        city="Lahore",
+        city="Lahore", latitude=31.52, longitude=74.36,
         is_verified_worker=verified,
     )
     profile.categories.add(plumbing)

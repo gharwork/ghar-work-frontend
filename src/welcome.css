@@ -1,5 +1,5 @@
 .gw-welcome {
-  --gw-welcome-grad: linear-gradient(135deg, var(--gw-accent), #8af0cb);
+  --gw-welcome-grad: linear-gradient(135deg, var(--site-light), color-mix(in srgb, var(--site-light) 78%, #111));
   min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
@@ -9,7 +9,7 @@
   position: relative;
   overflow: hidden;
   min-height: 100dvh;
-  background: #243d34;
+  background: var(--gw-night);
   color: #fff;
 }
 .gw-welcome-visual > img {
@@ -27,8 +27,8 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, #162b2355 0%, #162b231a 35%, #162b23d9 100%),
-    linear-gradient(90deg, #162b2340, transparent 60%);
+    linear-gradient(180deg, #241a3055 0%, #241a301a 35%, #241a30d9 100%),
+    linear-gradient(90deg, #241a3040, transparent 60%);
 }
 .gw-welcome-visual-body {
   position: relative;
@@ -44,7 +44,7 @@
   color: #fff;
 }
 .gw-welcome-visual .gw-brand > span:last-child > span {
-  color: #ccf9e8;
+  color: color-mix(in srgb, var(--site-dark) 40%, white);
 }
 .gw-welcome-visual-copy {
   max-width: 520px;
@@ -57,7 +57,7 @@
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.16em;
-  color: #e1fbf2;
+  color: color-mix(in srgb, var(--site-dark) 40%, white);
 }
 .gw-welcome-visual h1 {
   margin: 16px 0 14px;
@@ -69,7 +69,7 @@
 }
 .gw-welcome-visual h1 em {
   font-style: normal;
-  color: #c1f7e3;
+  color: color-mix(in srgb, var(--site-dark) 40%, white);
 }
 .gw-welcome-visual p {
   max-width: 420px;
@@ -99,7 +99,7 @@
   color: #fff;
 }
 .gw-welcome-points svg {
-  color: #ccf9e8;
+  color: color-mix(in srgb, var(--site-dark) 40%, white);
 }
 .gw-welcome-panel {
   position: relative;

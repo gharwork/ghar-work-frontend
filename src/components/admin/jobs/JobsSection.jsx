@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { cancelJob, listJobs } from '@/adminApi.js'
+import { cancelJob, listJobs, listServiceReviews, reviewJob, reviewService } from '@/adminApi.js'
 import { listCategories } from '@/api.js'
 import { useRemote } from '@/ApiUi.jsx'
 import { useLang } from '@/i18n.jsx'
@@ -15,13 +15,14 @@ import { useAdminAction } from '../shared/useAdminAction.js'
 import { useAdminList } from '../shared/useAdminList.js'
 
 const DEFAULTS = { search: '', status: '', category: '' }
-const STATUSES = ['OPEN', 'ASSIGNED', 'CLOSED', 'CANCELLED']
+const STATUSES = ['PENDING_REVIEW', 'OPEN', 'DECLINED', 'ASSIGNED', 'CLOSED', 'CANCELLED']
 
 export default function JobsSection({ onChanged }) {
   const copy = useCopy()
   const { lang } = useLang()
   const list = useAdminList(listJobs, DEFAULTS)
   const categories = useRemote(listCategories)
+  const services = useAdminList(listServiceReviews, {})
   const action = useAdminAction()
   const [target, setTarget] = useState(null)
   const close = () => {
@@ -30,14 +31,22 @@ export default function JobsSection({ onChanged }) {
   }
   const confirm = async (reason) => {
     const done = await action.run(
-      () => cancelJob(target.id, reason),
-      copy('Job listing removed.', 'کام ہٹا دیا گیا۔')
+      () => target.decision
+        ? (target.service ? reviewService : reviewJob)(target.id, { decision: target.decision, updated_at: target.updated_at, note: reason })
+        : cancelJob(target.id, reason)
     )
     if (!done) return
     setTarget(null)
+    services.retry()
     list.retry()
     onChanged()
   }
+  const reviewButtons = (item, service = false) => <div className="flex flex-wrap justify-end gap-2">
+    {['APPROVE', 'DECLINE'].map(decision => <Button key={decision} size="sm" variant={decision === 'APPROVE' ? 'default' : 'outline'}
+      onClick={() => { action.clearError(); setTarget({ ...item, title: item.title || item.category?.service_name, service, decision }) }}>
+      {decision === 'APPROVE' ? copy('Approve', 'منظور کریں') : copy('Decline', 'مسترد کریں')}
+    </Button>)}
+  </div>
   const columns = [
     {
       key: 'job',
@@ -70,7 +79,7 @@ export default function JobsSection({ onChanged }) {
       key: 'actions',
       header: copy('Actions', 'اقدامات'),
       className: 'text-end',
-      cell: (item) => (
+      cell: (item) => item.status === 'PENDING_REVIEW' ? reviewButtons(item) : (
         <Button
           size="sm"
           variant="destructive-outline"
@@ -88,7 +97,7 @@ export default function JobsSection({ onChanged }) {
     <>
       <PageHeader
         title={copy('Job listings', 'کام کی فہرست')}
-        description={copy('Every job posted by customers. Remove open listings that break the rules.', 'کسٹمرز کے پوسٹ کیے گئے تمام کام۔ قواعد کے خلاف کھلے کام ہٹائیں۔')}
+        description={copy('Review customer jobs and worker services before publication.', 'اشاعت سے پہلے کاموں اور سروسز کا جائزہ لیں۔')}
       />
       <FilterBar list={list}>
         <SearchFilter
@@ -110,7 +119,17 @@ export default function JobsSection({ onChanged }) {
         />
       </FilterBar>
       <DataTable label={copy('Job listings', 'کام کی فہرست')} columns={columns} list={list} />
-      {target && (
+      <h2 className="mt-8 text-xl font-semibold">{copy('Worker services awaiting review', 'ورکر سروسز کا جائزہ')}</h2>
+      <DataTable label={copy('Pending services', 'زیر جائزہ سروسز')} list={services} columns={[
+        { key: 'category', header: copy('Service', 'سروس'), cell: item => <PersonCell name={item.category.service_name} meta={item.worker} /> },
+        { key: 'description', header: copy('Description', 'تفصیل'), cell: item => item.description || '—' },
+        { key: 'price', header: copy('Price', 'قیمت'), cell: item => formatMoney(item.price) },
+        { key: 'actions', header: copy('Review', 'جائزہ'), cell: item => reviewButtons(item, true) },
+      ]} />
+      {target?.decision && <ConfirmDialog title={target.decision === 'APPROVE' ? copy('Approve publication?', 'اشاعت منظور کریں؟') : copy('Decline this listing?', 'یہ پوسٹ مسترد کریں؟')}
+        description={target.description || target.title} subject={target.title} confirmLabel={target.decision === 'APPROVE' ? copy('Approve', 'منظور کریں') : copy('Decline', 'مسترد کریں')}
+        destructive={target.decision === 'DECLINE'} note={{ label: copy('Review note', 'جائزے کا نوٹ') }} action={action} onConfirm={confirm} onClose={close} />}
+      {target && !target.decision && (
         <ConfirmDialog
           destructive
           title={copy('Remove this job listing?', 'یہ کام ہٹائیں؟')}

@@ -1,8 +1,12 @@
-// Backend + Google configuration.
-// NOTE: UI/text ko kuch nahi chera — yeh sirf backend wiring ke liye hai.
-
-// Develop backend. Yeh URL API docs + backend ke ALLOWED_HOSTS dono se match karta hai.
-export const BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'https://ghar-work-backend-develop.vercel.app').replace(/\/$/, '')
+// Keep credentials, accounts and bookings on the API paired with the published site.
+const developmentApi = 'https://ghar-work-backend-develop.vercel.app'
+const productionApi = 'https://ghar-work-backend.vercel.app'
+const hostedApis = {
+  'gharwork.vercel.app': productionApi,
+  'gharwork-dev.vercel.app': developmentApi,
+}
+export const BASE_URL = (hostedApis[globalThis.location?.hostname] ||
+  import.meta.env.VITE_API_BASE_URL || developmentApi).replace(/\/$/, '')
 export const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || ''
 // Select a contract explicitly; writes never retry under a different route/schema.
 export const DOCUMENTED_API = import.meta.env.VITE_API_CONTRACT === 'documented'

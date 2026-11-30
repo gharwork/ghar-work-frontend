@@ -332,3 +332,6 @@
   }
 }
 .gw-service-status { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; padding: 12px 20px; color: var(--gw-text); background: var(--gw-lilac); font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.gw-location-map { position: relative; isolation: isolate; }
+.gw-location-map > div { height: 270px; border: 1px solid var(--gw-border); border-radius: 12px; }
+.gw-location-map > span { position: absolute; z-index: 450; top: 50%; left: 50%; width: 19px; height: 19px; border: 3px solid white; background: var(--gw-accent-solid); border-radius: 50% 50% 0; transform: translate(-50%, -100%) rotate(45deg); box-shadow: 0 2px 6px #28203266; pointer-events: none; }

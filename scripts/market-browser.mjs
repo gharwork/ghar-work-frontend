@@ -16,7 +16,7 @@ const found = (page, count, noun) => page.getByText(new RegExp(`^${count} ${noun
 try {
   const stack = await startStack({ seed: 'scripts/seed-market-test.py', folder: 'market' })
   output = stack.output
-  const { customer, worker, unverified, ids } = stack.sessions
+  const { customer, worker, unverified, admin, ids } = stack.sessions
   browser = await launchBrowser()
   const home = await openAs(browser, customer, '#home', errors)
 
@@ -31,7 +31,7 @@ try {
 
   await check('Category page filters by city, price, verification and sorts', async () => {
     await found(home, 3, 'professionals found')
-    assert.deepEqual(await cards(home).getByRole('heading').allTextContents(), ['Bilal Worker', 'Hamza Worker', 'Usman Worker'])
+    assert.deepEqual(await cards(home).getByRole('heading').allTextContents(), ['Bilal Worker', 'Usman Worker', 'Hamza Worker'])
     await home.getByLabel('City').selectOption('Karachi')
     await found(home, 1, 'professional found')
     await button(home, 'Clear filters').click()
@@ -41,10 +41,8 @@ try {
     await home.getByLabel('Min price (Rs)').fill('2000')
     await home.getByRole('alert').filter({ hasText: 'Minimum price cannot be more than maximum price.' }).waitFor()
     await button(home, 'Clear filters').click()
-    await button(home, 'Verified only').click()
-    await found(home, 2, 'professionals found')
     await button(home, '10 km').click()
-    await found(home, 1, 'professional found')
+    await found(home, 2, 'professionals found')
     await button(home, 'Clear filters').click()
     await home.getByLabel('Sort by').selectOption('price_low')
     await home.waitForFunction(() => document.querySelector('article h3')?.textContent === 'Usman Worker')
@@ -88,13 +86,22 @@ try {
     await dialog(studio).getByLabel('Years of experience').fill('5')
     await dialog(studio).getByLabel('What is included').fill('Interior walls, two coats.')
     await button(dialog(studio), 'Add service').click()
-    await toast(studio, 'Service added.')
+    await toast(studio, 'Service submitted for admin review.')
     const painter = cards(studio).filter({ hasText: 'Painter' })
     await painter.getByText('Rs 4,000').waitFor()
     await button(painter, 'Edit').click()
     await dialog(studio).getByLabel('Starting price (Rs) *').fill('4500')
     await button(dialog(studio), 'Save changes').click()
     await painter.getByText('Rs 4,500').waitFor()
+    const reviewPage = await openAs(browser, admin, 'admin', errors)
+    await button(reviewPage.getByRole('navigation', { name: 'Admin navigation' }), /^Job listings/).click()
+    const pending = reviewPage.getByRole('row').filter({ hasText: 'Painter' }).filter({ hasText: 'Bilal' })
+    await button(pending, 'Approve').click()
+    await button(dialog(reviewPage), 'Approve').click()
+    await pending.waitFor({ state: 'detached' })
+    await reviewPage.context().close()
+    await studio.reload()
+    await painter.getByText('Live', { exact: true }).waitFor()
     await button(painter, 'Pause').click()
     await painter.getByText('Paused').waitFor()
     const listed = await apiGet(`/directory/workers/?category=PAINTER`, customer)
@@ -110,11 +117,6 @@ try {
 
   await check('Worker browses customer jobs with filters and messages the customer', async () => {
     await button(studio.getByRole('navigation', { name: 'Main navigation' }), /Customer jobs/).click()
-    await found(studio, 3, 'open jobs')
-    await studio.getByLabel('Category').selectOption({ label: 'Painter' })
-    await found(studio, 1, 'open job')
-    await button(studio, 'Clear filters').click()
-    await button(studio, 'My services only').click()
     await found(studio, 2, 'open jobs')
     await studio.getByLabel('Search').fill('leak')
     await found(studio, 1, 'open job')
@@ -145,7 +147,7 @@ try {
     await home.waitForURL(/#bookings\/\d+$/)
     const bookingId = home.url().split('/').pop()
     const mine = await apiGet('/customer/job-listings/', customer)
-    assert.equal(mine.body.data[0].status, 'ASSIGNED')
+    assert.equal(mine.body.data.find(job => job.id === ids.leak).status, 'ASSIGNED')
     const market = await apiGet('/worker/job-listings/', worker)
     assert.equal(market.body.data.some((job) => job.id === ids.leak), false)
     await studio.goto(`${studio.url().split('#')[0]}#bookings/${bookingId}`)

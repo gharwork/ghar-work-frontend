@@ -61,7 +61,7 @@ window.addEventListener('storage', (event) => {
   if (event.key !== null && ![ACCESS_KEY, REFRESH_KEY, SESSION_KEY].includes(event.key)) return
   const access = stored(ACCESS_KEY), refresh = stored(REFRESH_KEY)
   if (!access || !refresh) {
-    if (getAccess() || getRefresh()) expire()
+    if (getAccess() || getRefresh() || currentAccount || event.oldValue) expire()
     return
   }
   memoryTokens = { access, refresh }

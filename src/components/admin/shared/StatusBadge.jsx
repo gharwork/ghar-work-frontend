@@ -6,6 +6,8 @@ const STATUS = {
   INACTIVE: ['destructive', 'Inactive', 'غیر فعال'],
   VERIFIED: ['success', 'Verified', 'تصدیق شدہ'],
   UNVERIFIED: ['warning', 'Pending review', 'جائزہ باقی'],
+  PENDING_REVIEW: ['warning', 'Pending review', 'زیر جائزہ'],
+  DECLINED: ['destructive', 'Declined', 'مسترد'],
   OPEN: ['default', 'Open', 'کھلا'],
   ASSIGNED: ['warning', 'Assigned', 'تفویض شدہ'],
   CLOSED: ['success', 'Closed', 'مکمل'],

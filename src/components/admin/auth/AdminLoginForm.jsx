@@ -1,5 +1,6 @@
+import BrandMark from '@/BrandMark.jsx'
 import { useId, useState } from 'react'
-import { Eye, EyeOff, ShieldCheck } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import { ErrorNotice } from '@/ApiUi.jsx'
 import { useCopy } from '@/Ui.jsx'
 import { Button } from '@/components/ui/button'
@@ -21,9 +22,7 @@ export default function AdminLoginForm({ busy, error, notice, onSubmit }) {
       <Card className="w-full max-w-sm">
         <CardContent className="grid gap-6 p-7">
           <header className="grid justify-items-center gap-3 text-center">
-            <span className="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-              <ShieldCheck className="size-6" aria-hidden="true" />
-            </span>
+            <BrandMark className="size-12 rounded-xl" />
             <div className="grid gap-1">
               <h1 className="text-xl font-extrabold tracking-tight">
                 {copy('GharWork admin', 'گھر ورک ایڈمن')}

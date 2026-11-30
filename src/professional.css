@@ -2457,7 +2457,7 @@ summary:focus-visible {
 .gw-splash-orbit {
   position: absolute;
   inset: 0;
-  border: 1px dashed #a3d4c277;
+  border: 1px dashed color-mix(in srgb, var(--gw-accent) 45%, transparent);
   border-radius: 50%;
   animation: gw-spin 20s linear infinite;
 }
@@ -2522,58 +2522,58 @@ summary:focus-visible {
   background: var(--gw-bg);
 }
 :root[data-theme='dark'] .gw-sidebar-tip {
-  background: linear-gradient(135deg, #253630, #232e2a);
-  border-color: #354942;
+  background: var(--gw-surface);
+  border-color: var(--gw-border);
 }
 :root[data-theme='dark'] .gw-sidebar-tip h3 {
-  color: #cbe3da;
+  color: var(--gw-text);
 }
 :root[data-theme='dark'] .gw-sidebar-tip p {
-  color: #9eb5ad;
+  color: var(--gw-muted);
 }
 :root[data-theme='dark'] .gw-tip-icon {
-  color: #a9e5cf;
-  background: #30473f;
-  border-color: #3b594e;
+  color: var(--gw-accent);
+  background: var(--gw-subtle);
+  border-color: var(--gw-border);
 }
 :root[data-theme='dark'] .gw-sidebar-tip button {
-  background: #2f403a;
-  color: #aee4d0;
-  border-color: #405c52;
+  background: var(--gw-subtle);
+  color: var(--gw-accent);
+  border-color: var(--gw-border);
 }
 :root[data-theme='dark'] .gw-home-card {
-  background: linear-gradient(135deg, #283933, #252f2b);
-  border-color: #374b44;
+  background: var(--gw-surface);
+  border-color: var(--gw-border);
 }
 :root[data-theme='dark'] .gw-home-card h2 {
-  color: #deeee8;
+  color: var(--gw-text);
 }
 :root[data-theme='dark'] .gw-home-card h2 span {
-  color: #a6cdbf;
+  color: var(--gw-accent);
 }
 :root[data-theme='dark'] .gw-home-card > p {
-  color: #9db6ad;
+  color: var(--gw-muted);
 }
 :root[data-theme='dark'] .gw-home-card-icon {
-  background: #334c43;
-  color: #a9dfcb;
+  background: var(--gw-subtle);
+  color: var(--gw-accent);
 }
 :root[data-theme='dark'] .gw-soft-label {
-  background: #2f413a;
-  color: #a9cbbf;
-  border-color: #364c44;
+  background: var(--gw-subtle);
+  color: var(--gw-accent);
+  border-color: var(--gw-border);
 }
 :root[data-theme='dark'] .gw-home-location {
-  background: #2f3f39;
-  border-color: #3e564d;
+  background: var(--gw-subtle);
+  border-color: var(--gw-border);
 }
 :root[data-theme='dark'] .gw-home-location strong {
-  color: #cce7dd;
+  color: var(--gw-text);
 }
 :root[data-theme='dark'] .gw-home-location small,
 :root[data-theme='dark'] .gw-home-plans,
 :root[data-theme='dark'] .gw-home-plans b {
-  color: #a5c3b8;
+  color: var(--gw-muted);
 }
 :root[data-theme='dark'] .gw-hero {
   border-color: #5e504c;

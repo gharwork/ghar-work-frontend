@@ -5,6 +5,7 @@ import {
   Flag,
   LayoutDashboard,
   ScrollText,
+  Settings,
   Tags,
   UserRound,
   Users,
@@ -45,6 +46,10 @@ export const NAV_GROUPS = [
       { key: 'categories', icon: Tags, label: ['Categories', 'زمرے'] },
       { key: 'reports', icon: Flag, label: ['Chat reports', 'چیٹ رپورٹس'] },
     ],
+  },
+  {
+    label: ['Site', 'ویب سائٹ'],
+    items: [{ key: 'settings', icon: Settings, label: ['Settings', 'ترتیبات'] }],
   },
   {
     label: ['Security', 'سیکیورٹی'],

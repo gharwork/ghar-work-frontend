@@ -24,6 +24,11 @@ if os.environ.get('CHAT_TEST_HOSTED') == '1':
         if not cursor.rowcount:
             cursor.execute('INSERT INTO sqlite_sequence (name, seq) VALUES (%s, %s)', [Booking._meta.db_table, sequence])
 customer, worker, outsider, booking = fixture()
+from apps.profiles.models import CustomerProfile
+CustomerProfile.objects.create(user=outsider, first_name="Test", last_name="Outsider", latitude=31.5, longitude=74.3)
+for profile in (customer.customer_profile, worker.worker_profile):
+    profile.latitude, profile.longitude = 31.5, 74.3
+    profile.save(update_fields=["latitude", "longitude"])
 records = {}
 for name, user in (("customer", customer), ("worker", worker), ("outsider", outsider)):
     refresh = RefreshToken.for_user(user)

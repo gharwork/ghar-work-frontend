@@ -1,5 +1,5 @@
+import BrandMark from './BrandMark.jsx'
 import { useCopy } from './Ui.jsx'
-import Icon from './Icons.jsx'
 
 export default function SplashScreen({ leaving = false }) {
   const copy = useCopy()
@@ -11,9 +11,7 @@ export default function SplashScreen({ leaving = false }) {
     >
       <div className="gw-splash-brand">
         <span className="gw-splash-orbit" />
-        <span className="gw-brand-mark">
-          <Icon name="home" size={35} />
-        </span>
+        <BrandMark />
       </div>
       <h1>
         ghar<span>work</span>

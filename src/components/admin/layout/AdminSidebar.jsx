@@ -1,4 +1,4 @@
-import { ShieldCheck } from 'lucide-react'
+import BrandMark from '@/BrandMark.jsx'
 import { useCopy } from '@/Ui.jsx'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
@@ -36,9 +36,7 @@ export default function AdminSidebar({ section, stats, userName, onSelect }) {
   return (
     <div className="flex h-full flex-col gap-6 p-4">
       <div className="flex items-center gap-3 px-2 pt-1">
-        <span className="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <ShieldCheck className="size-5" aria-hidden="true" />
-        </span>
+        <BrandMark className="size-10 rounded-lg" />
         <div className="grid leading-tight">
           <strong className="text-base font-extrabold tracking-tight">gharwork</strong>
           <span className="text-xs font-semibold text-muted-foreground">

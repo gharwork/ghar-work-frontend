@@ -5,6 +5,7 @@ export const fullName = (profile) => [profile?.first_name, profile?.last_name].f
 export const money = (value) => value == null || value === '' ? 'Not specified' : `PKR ${new Intl.NumberFormat('en-PK', { maximumFractionDigits: 2 }).format(Number(value))}`
 export const dateTime = (value) => value && !Number.isNaN(Date.parse(value)) ? new Intl.DateTimeFormat('en-PK', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '-'
 export const statuses = {
+  PENDING_REVIEW: ['Pending review', 'زیر جائزہ'], DECLINED: ['Declined', 'مسترد'],
   OPEN: ['Open', 'کھلا'], ASSIGNED: ['Assigned', 'ورکر منتخب'], CLOSED: ['Closed', 'مکمل'], CANCELLED: ['Cancelled', 'منسوخ'],
   PENDING: ['Pending', 'زیر انتظار'], ACCEPTED: ['Accepted', 'منظور'], REJECTED: ['Rejected', 'مسترد'], WITHDRAWN: ['Withdrawn', 'واپس لیا'],
   PENDING_CONFIRMATION: ['Awaiting worker', 'ورکر کی تصدیق کا انتظار'], IN_PROGRESS: ['In progress', 'جاری'], CANCEL_REQUESTED: ['Cancellation requested', 'منسوخی کی درخواست'], DONE: ['Completed', 'مکمل'],

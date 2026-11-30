@@ -123,7 +123,13 @@ export class GharworkChat {
       // Grant replacement closes channels by SDK contract; live messages are never resent.
       if (this.conversation.canSend && Date.now() >= this.refreshAt) await this.reconnect()
       if (this.conversation.canSend && this.session) {
-        try { this.session = await call(this.base + `sessions/${this.session.sessionId}/`, undefined, this.abort.signal); this.emit({ peerEnrolled: Boolean(this.peer()) }) }
+        try {
+          const registry = this.base + `sessions/${this.session.sessionId}/`
+          this.session = this.config.registerDevice && !this.peer()
+            ? await call(registry + 'peer/', {}, this.abort.signal)
+            : await call(registry, undefined, this.abort.signal)
+          this.emit({ peerEnrolled: Boolean(this.peer()) })
+        }
         catch (error) {
           // An authority restart expires transport, not the booking or its stored history.
           if (error.status === 404 && /chat_session_missing/.test(`${error.code} ${error.message}`)) await this.reconnect()

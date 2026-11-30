@@ -43,8 +43,12 @@ export async function startStack({ seed: seedScript = 'scripts/seed-admin-test.p
   }
   const seed = start(python, [seedScript, `${output}/sessions.json`], env)
   if ((await new Promise((done) => seed.on('exit', done))) !== 0) throw new Error(`Seeding failed\n${logs}`)
+  const site = resolve(output, 'site')
+  const vite = 'node_modules/vite/bin/vite.js'
+  const build = start(process.execPath, [vite, 'build', '--outDir', site], env)
+  if ((await new Promise(done => build.on('exit', done))) !== 0) throw new Error(`Build failed\n${logs}`)
   start(python, ['manage.py', 'runserver', '127.0.0.1:5191', '--noreload', '--settings=config.chat_test_settings'], env, resolve('integration/backend'))
-  start(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5188', '--strictPort'], env)
+  start(process.execPath, [vite, 'preview', '--outDir', site, '--host', '127.0.0.1', '--port', '5188', '--strictPort'], env)
   await Promise.all([waitFor(`${api}/`), waitFor(`${base}/`)])
   return { output, sessions: JSON.parse(await readFile(`${output}/sessions.json`, 'utf8')) }
 }
@@ -64,6 +68,7 @@ export async function launchBrowser() {
 
 export async function openAs(browser, account, path, errors, viewport = { width: 1440, height: 1000 }) {
   const context = await browser.newContext({ viewport, reducedMotion: 'reduce' })
+  await context.route(/^https?:\/\//, route => [base, api].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort())
   await context.addInitScript(({ account, base }) => {
     if (!account || location.origin !== base || sessionStorage.getItem('synthetic-installed')) return
     localStorage.setItem('gw_access', account.access)

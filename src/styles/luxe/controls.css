@@ -12,24 +12,10 @@
   box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--gw-primary) 70%, transparent);
 }
 
-.gw-primary::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(110deg, transparent 35%, #ffffff40 50%, transparent 65%);
-  transform: translateX(-120%);
-  transition: transform 0.7s var(--gw-ease);
-  pointer-events: none;
-}
-
 .gw-primary:hover:not(:disabled) {
   background: var(--gw-primary-hover);
   box-shadow: 0 16px 28px -14px color-mix(in srgb, var(--gw-primary) 80%, transparent);
   transform: translateY(-1px);
-}
-
-.gw-primary:hover:not(:disabled)::after {
-  transform: translateX(120%);
 }
 
 .gw-secondary {

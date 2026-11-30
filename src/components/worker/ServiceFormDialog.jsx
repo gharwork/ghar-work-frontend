@@ -53,7 +53,7 @@ export default function ServiceFormDialog({ service, categories, onClose, onSave
     try {
       if (service) await updateService(service.id, body)
       else await createService({ ...body, category: Number(values.category) })
-      notify(service ? copy('Service updated.', 'سروس اپ ڈیٹ ہو گئی۔') : copy('Service added. You are now listed in this category.', 'سروس شامل ہو گئی۔ آپ اب اس کیٹیگری میں نظر آ رہے ہیں۔'))
+      notify(service ? copy('Service updated.', 'سروس اپ ڈیٹ ہو گئی۔') : copy('Service submitted for admin review.', 'سروس ایڈمن کے جائزے کے لیے جمع ہو گئی۔'))
       onSaved()
     } catch (failure) {
       setError(failure)

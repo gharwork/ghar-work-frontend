@@ -101,58 +101,69 @@ try {
     page.on('requestfailed', request => { pending.delete(request.url()); console.log('Request failed:', new URL(request.url()).pathname, request.failure()?.errorText) })
     page.on('pageerror', e => errors.push(e.message))
     page.on('console', m => { if (m.text().startsWith('GharWork chat diagnostic:') || m.text().startsWith('[Chat QA]')) console.log(m.text()) })
-    try { await page.goto(base + '/#messages', { waitUntil: 'domcontentloaded' }) }
-    catch (error) { console.log('Pending local requests:', [...pending].map(url => new URL(url).pathname)); throw error }
-    await page.getByLabel('Chat passphrase', { exact: true }).waitFor({ timeout: 20000 })
     return page
   }
   const a = await pageFor(accounts.customer), b = await pageFor(accounts.worker)
-  const password = 'Synthetic local vault passphrase 2026'
-  async function unlock(page, create = false) {
-    if (process.env.QA_CHAT_DIAGNOSTICS === '1') await page.evaluate(async () => {
-      const sdk = await import('/vendor/muvlk/browser.js')
-      if (sdk.DeviceVault.qaInstrumented) return
-      sdk.DeviceVault.qaInstrumented = true
-      const unlock = sdk.DeviceVault.unlock
-      sdk.DeviceVault.unlock = async (...args) => {
-        console.log('[Chat QA] vault unlock started')
-        try {
-          const vault = await unlock.apply(sdk.DeviceVault, args)
-          console.log('[Chat QA] vault unlock completed: ' + vault.unlocked)
-          vault.onLock(() => console.log('[Chat QA] vault locked'))
-          return vault
-        } catch (error) { console.log('[Chat QA] vault unlock failed: ' + error.code); throw error }
-      }
-      document.addEventListener('submit', () => console.log('[Chat QA] unlock form submitted'), true)
-    })
-    await page.getByLabel('Chat passphrase', { exact: true }).fill(password)
-    await button(page, create ? 'Set up this device' : 'Unlock messages').click()
+  async function ready(page) {
     await until(() => page.getByLabel('Message', { exact: true }).isEnabled(), 30000)
+    assert.equal(await page.getByLabel('Chat passphrase', { exact: true }).count(), 0)
   }
   async function connected() { await until(async () => await button(a, 'Video call').isEnabled() && await button(b, 'Video call').isEnabled()) }
-  await check('Initial authorization outage can retry without replacing the device vault', async () => {
+  await check('Illustrated loading state works on mobile and desktop in both themes', async () => {
+    for (const [theme, width] of [['light', 390], ['dark', 1280]]) {
+      const page = await pageFor(accounts.outsider)
+      await page.setViewportSize({ width, height: 860 })
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+      let release
+      const pending = new Promise(resolve => { release = resolve })
+      await page.route('**/chat/bootstrap/', async route => { await pending; await route.continue() })
+      try {
+        await page.goto(base + '/#messages', { waitUntil: 'domcontentloaded' })
+        const loading = page.locator('.gw-chat-loading')
+        await loading.getByText('Loading your chat…').waitFor()
+        assert.equal(await page.locator('html').getAttribute('data-theme'), theme)
+        assert.equal(await loading.locator('.gw-chat-reply i').first().evaluate(el => getComputedStyle(el).animationName), 'none')
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+        await loading.screenshot({ path: output + '/chat-loading-' + theme + '.png' })
+      } finally { release() }
+      await page.getByLabel('Search conversations').waitFor()
+      await page.context().close()
+    }
+  })
+  await check('A new account opens chat automatically and retries an initial authorization outage', async () => {
     let failures = 0
     await a.route(`**/bookings/${bookingId}/authorize/`, route => {
       if (failures++ === 0) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ success: false, message: 'Synthetic authority outage', data: null }) })
       return route.continue()
     })
-    await unlock(a, true)
+    await a.goto(base + '/#messages')
+    await ready(a)
+    await until(() => failures >= 2)
     await a.unroute(`**/bookings/${bookingId}/authorize/`)
-    assert.ok(failures >= 2)
   })
-  await check('Two real GharWork JWT sessions enroll with local Muvlk and establish encrypted WebRTC', async () => {
-    await unlock(b, true); await connected()
+  await check('First message reaches an offline recipient who only signed in on the home page', async () => {
+    const published = b.waitForResponse(r => r.url().endsWith('/chat/device/') && r.request().method() === 'POST' && r.ok())
+    await b.goto(base + '/#home')
+    await published
+    await b.goto('about:blank')
+    await a.getByLabel('Message', { exact: true }).fill('First message before opening the inbox')
+    await button(a, 'Send message').click()
+    await until(async () => await a.locator('.msg-message-meta[data-delivery="stored"][data-persistence="synced"]').count() === 1)
+    await b.goto(base + '/#messages')
+    await ready(b)
+    await b.getByText('First message before opening the inbox', { exact: true }).waitFor()
+    await connected()
   })
   const text = 'Private synthetic repair message 2026'
   await check('Encrypted text, device delivery, human read receipt and ciphertext persistence', async () => {
     await a.getByLabel('Message', { exact: true }).fill(text); await button(a, 'Send message').click()
     await b.getByText(text, { exact: true }).waitFor()
     await until(async () => await a.locator('.msg-message-meta[data-delivery="read"][data-persistence="synced"]').count() > 0)
-    const scan = start(python, ['-c', 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); rows=c.execute("select envelope from chat_ciphertext").fetchall(); assert len(rows)==2; assert not any(sys.argv[2] in r[0] for r in rows); print("ciphertext-only rows verified")', output + '/test.sqlite3', text])
+    const scan = start(python, ['-c', 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); rows=c.execute("select envelope from chat_ciphertext").fetchall(); assert len(rows)==4; assert not any(sys.argv[2] in r[0] for r in rows); print("ciphertext-only rows verified")', output + '/test.sqlite3', text])
     assert.equal(await new Promise(r => scan.on('exit', r)), 0, logs)
   })
   await check('Reload restores original device keys and encrypted history without duplicate display', async () => {
-    await a.reload(); await unlock(a); await connected()
+    await a.reload(); await ready(a); await connected()
     await a.getByText(text, { exact: true }).waitFor()
     assert.equal(await a.getByText(text, { exact: true }).count(), 1)
   })
@@ -162,7 +173,7 @@ try {
     await a.getByLabel('Message', { exact: true }).fill('Saved while receiver was offline')
     await button(a, 'Send message').click()
     await until(async () => await a.locator('.msg-message-meta[data-delivery="stored"][data-persistence="synced"]').count() > 0)
-    await b.goto(base + '/#messages'); await unlock(b); await connected()
+    await b.goto(base + '/#messages'); await ready(b); await connected()
     await b.getByText('Saved while receiver was offline', { exact: true }).waitFor()
     assert.equal(await b.getByText('Saved while receiver was offline', { exact: true }).count(), 1)
   })
@@ -175,7 +186,7 @@ try {
     await a.goto(base + '/#bookings/' + bookingId)
     await button(a, 'Open messages').click()
     assert.equal(new URL(a.url()).hash, '#messages/' + bookingId)
-    await unlock(a); await connected()
+    await ready(a); await connected()
     await a.getByText('Provider reply while customer was offline', { exact: true }).waitFor()
     assert.equal(await a.getByText('Provider reply while customer was offline', { exact: true }).count(), 1)
   })
@@ -196,7 +207,7 @@ try {
     await button(a, 'Send message').click()
     await b.getByText('Outbox survives storage outage and reload', { exact: true }).waitFor()
     await until(async () => await a.locator('.msg-message-meta[data-persistence="failed"]').count() > 0)
-    await a.unroute('**/history/save/'); await a.reload(); await unlock(a); await connected()
+    await a.unroute('**/history/save/'); await a.reload(); await ready(a); await connected()
     await until(async () => await a.locator('.msg-message-meta[data-persistence="synced"]').count() >= 3)
     assert.equal(await b.getByText('Outbox survives storage outage and reload', { exact: true }).count(), 1)
   })
@@ -223,8 +234,8 @@ try {
     signaling.kill(); await stopped
     signaling = startSignaling(); await waitFor(control + '/healthz')
     // Reopening reauthorizes approved keys and reconciles the expired remote session.
-    await a.reload(); await unlock(a)
-    await b.reload(); await unlock(b); await connected()
+    await a.reload(); await ready(a)
+    await b.reload(); await ready(b); await connected()
     await a.getByLabel('Message', { exact: true }).fill('Same conversation after room restart')
     await button(a, 'Send message').click()
     await b.getByText('Same conversation after room restart', { exact: true }).waitFor()
@@ -235,7 +246,7 @@ try {
     const response = await fetch(api + `/api/v1/bookings/${bookingId}/complete/`, { method: 'POST',
       headers: { Authorization: 'Bearer ' + accounts.customer.access, Origin: base, 'Content-Type': 'application/json' }, body: '{}' })
     assert.equal(response.status, 200)
-    await a.reload(); await unlock(a); await connected()
+    await a.reload(); await ready(a); await connected()
     await a.getByLabel('Message', { exact: true }).fill('Follow-up after completed work')
     await button(a, 'Send message').click()
     await b.getByText('Follow-up after completed work', { exact: true }).waitFor()
@@ -256,14 +267,34 @@ try {
     await a.setViewportSize({ width: 1440, height: 1000 })
     await a.screenshot({ path: output + '/desktop-customer-chat.png', fullPage: true })
   })
-  await check('Lock and wrong-passphrase recovery do not replace keys or keep the session connected', async () => {
-    await a.setViewportSize({ width: 1440, height: 1000 })
-    await button(a, 'Lock messages').click()
-    await a.getByLabel('Chat passphrase', { exact: true }).fill('incorrect synthetic passphrase')
-    await button(a, 'Unlock messages').click()
-    await a.getByRole('alert').filter({ hasText: 'Unable to unlock' }).waitFor()
-    await unlock(a)
-    await a.getByText(text, { exact: true }).waitFor()
+  await check('Existing passphrase vault migrates once and retains its original enrollment on reload', async () => {
+    const legacy = await pageFor(accounts.customer)
+    await legacy.goto(base + '/favicon.svg')
+    const password = 'Synthetic previous chat passphrase'
+    const original = await legacy.evaluate(async ({ appId, id, password }) => {
+      const { DeviceVault } = await import('/vendor/muvlk/browser.js')
+      const accountId = 'gw_' + id, deviceId = crypto.randomUUID()
+      localStorage.setItem(`gw:muvlk:device:${appId}:${accountId}`, deviceId)
+      const vault = await DeviceVault.create({ version: 1, appId, accountId, participantId: accountId, deviceId, origin: location.origin }, password)
+      const enrollment = { ...vault.identity.enrollment }
+      vault.dispose()
+      return enrollment
+    }, { appId, id: accounts.customer.id, password })
+    await legacy.goto(base + '/#messages')
+    const field = legacy.getByLabel('Chat passphrase', { exact: true })
+    await field.fill('incorrect synthetic passphrase')
+    await button(legacy, 'Restore chats').click()
+    await legacy.getByRole('alert').filter({ hasText: 'Unable to unlock' }).waitFor()
+    const publication = () => legacy.waitForRequest(r => r.url().endsWith('/chat/device/') && r.method() === 'POST')
+    const restored = publication()
+    await field.fill(password)
+    await button(legacy, 'Restore chats').click()
+    assert.deepEqual((await restored).postDataJSON().device, original)
+    const reopened = publication()
+    await legacy.reload()
+    assert.deepEqual((await reopened).postDataJSON().device, original)
+    assert.equal(await field.count(), 0)
+    await legacy.context().close()
   })
   assert.deepEqual(errors, [])
   await writeFile(output + '/results.json', JSON.stringify({ checks, errors, production: false, hostedAuthority: remote, backend, muvlkSource: source, database: 'isolated SQLite', transport: remote ? 'real SDK/WebRTC/hosted signaling' : 'real SDK/WebRTC/local signaling', syntheticMedia: true }, null, 2))

@@ -6,8 +6,8 @@
   border-radius: 26px;
   background: var(--gw-surface);
   box-shadow:
-    0 1px 2px #162b230a,
-    0 24px 60px -24px #162b2333;
+    0 1px 2px #241a300a,
+    0 24px 60px -24px #241a3033;
   animation: gw-page-enter 0.5s var(--gw-ease) 0.08s both;
 }
 .gw-signin-head {
@@ -20,31 +20,12 @@
   border-radius: 26px 26px 0 0;
 }
 .gw-signin-mark {
-  position: relative;
+  display: block;
   width: 46px;
   height: 46px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   margin-bottom: 16px;
-  border-radius: 14px;
-  background: var(--gw-welcome-grad);
-  color: #fff;
-  box-shadow: 0 8px 20px -8px var(--gw-accent);
-}
-.gw-signin-mark i {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  width: 20px;
-  height: 20px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  border: 2px solid var(--gw-surface);
-  background: var(--gw-green);
-  color: #fff;
+  border-radius: 12px;
+  object-fit: contain;
 }
 .gw-signin-head .gw-eyebrow {
   font-size: 8px;

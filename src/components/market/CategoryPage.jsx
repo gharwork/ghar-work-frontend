@@ -11,12 +11,12 @@ import {
   SelectFilter,
 } from '@/components/luxe/FilterBar.jsx'
 import { Eyebrow } from '@/components/luxe/Hero.jsx'
-import { CardGridSkeleton, Chip, EmptyPanel, ErrorPanel } from '@/components/luxe/States.jsx'
+import { CardGridSkeleton, EmptyPanel, ErrorPanel } from '@/components/luxe/States.jsx'
 import { useListing } from '@/components/luxe/useListing.js'
 import { listDirectoryCategories, searchWorkers } from '@/marketApi.js'
 import WorkerCard from './WorkerCard.jsx'
 
-const DEFAULTS = { city: '', radius_km: '', min_price: '', max_price: '', sort: 'recommended', verified: false }
+const DEFAULTS = { city: '', radius_km: '', min_price: '', max_price: '', sort: 'recommended' }
 
 export default function CategoryPage({ categoryId, profile, onNavigate }) {
   const copy = useCopy()
@@ -24,7 +24,7 @@ export default function CategoryPage({ categoryId, profile, onNavigate }) {
   const origin = hasLocation ? { latitude: profile.latitude, longitude: profile.longitude } : {}
   const categories = useRemote((signal) => listDirectoryCategories(signal), [])
   const category = categories.data?.find((item) => String(item.id) === String(categoryId))
-  const list = useListing(searchWorkers, DEFAULTS, { category: categoryId, ...origin })
+  const list = useListing(searchWorkers, { ...DEFAULTS, sort: hasLocation ? 'nearest' : DEFAULTS.sort }, { category: categoryId, ...origin })
   const invalidRange =
     list.draft.min_price && list.draft.max_price && Number(list.draft.min_price) > Number(list.draft.max_price)
   const total = list.pagination?.count ?? 0
@@ -90,11 +90,6 @@ export default function CategoryPage({ categoryId, profile, onNavigate }) {
           value={list.draft.radius_km}
           onChange={(value) => list.setFilter('radius_km', value)}
         />
-        <div>
-          <Chip active={list.draft.verified} className="h-8 px-3" onClick={() => list.setFilter('verified', !list.draft.verified)}>
-            {copy('Verified only', 'صرف تصدیق شدہ')}
-          </Chip>
-        </div>
       </FilterBar>
 
       {invalidRange ? (

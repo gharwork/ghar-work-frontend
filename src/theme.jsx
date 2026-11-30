@@ -1,21 +1,71 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { DEFAULT_COLORS, fetchSiteColors, readableAccent, saveSiteColors } from './siteTheme.js'
 
 const ThemeContext = createContext(null)
 
-/* Theme provider — persists the chosen theme ('light' | 'dark') and reflects
-   it on <html data-theme="…"> so the dark token set + overrides apply across
-   the whole app. Light stays the default (and untouched). */
 export function ThemeProvider({ children }) {
+  const [colors, setColors] = useState(null)
+  const [colorsError, setColorsError] = useState(null)
+  const pendingRead = useRef(null)
+  const refreshColors = useCallback(async () => {
+    pendingRead.current?.abort()
+    const controller = new AbortController()
+    pendingRead.current = controller
+    try {
+      const next = await fetchSiteColors(controller.signal)
+      if (!controller.signal.aborted) {
+        setColors(next)
+        setColorsError(null)
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) setColorsError(error)
+    } finally {
+      if (pendingRead.current === controller) pendingRead.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    const refreshVisible = () => {
+      if (!document.hidden && !pendingRead.current) refreshColors()
+    }
+    refreshVisible()
+    const timer = setInterval(refreshVisible, 15000)
+    document.addEventListener('visibilitychange', refreshVisible)
+    window.addEventListener('online', refreshVisible)
+    return () => {
+      clearInterval(timer)
+      pendingRead.current?.abort()
+      pendingRead.current = null
+      document.removeEventListener('visibilitychange', refreshVisible)
+      window.removeEventListener('online', refreshVisible)
+    }
+  }, [refreshColors])
+
+  const publishColors = async (draft) => {
+    const saved = await saveSiteColors(draft)
+    pendingRead.current?.abort()
+    setColors(saved)
+    setColorsError(null)
+  }
   const [theme, setTheme] = useState(() => {
     try {
-      return localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'
+      const saved = localStorage.getItem('theme')
+      return saved === 'dark' || saved === 'light' ? saved : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
     } catch {
       return 'light'
     }
   })
 
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    const palette = colors || DEFAULT_COLORS
+    root.style.setProperty('--site-light', readableAccent(palette.light_accent, false))
+    root.style.setProperty('--site-dark', readableAccent(palette.dark_accent, true))
+    root.dataset.theme = theme
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.body).backgroundColor)
+  }, [theme, colors])
+
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
     try {
       localStorage.setItem('theme', theme)
     } catch {
@@ -26,7 +76,7 @@ export function ThemeProvider({ children }) {
   const toggle = () => setTheme((v) => (v === 'dark' ? 'light' : 'dark'))
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggle, isDark: theme === 'dark' }}>
+    <ThemeContext.Provider value={{ theme, setTheme, toggle, isDark: theme === 'dark', colors, colorsError, refreshColors, publishColors }}>
       {children}
     </ThemeContext.Provider>
   )

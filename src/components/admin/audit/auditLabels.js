@@ -1,4 +1,5 @@
 export const AUDIT_ACTIONS = {
+  THEME_UPDATED: ['updated colors for', 'نے رنگ تبدیل کیے', 'Site colors updated', 'ویب سائٹ کے رنگ تبدیل کیے گئے'],
   USER_ACTIVATED: ['activated the account of', 'نے اکاؤنٹ فعال کیا:', 'Account activated', 'اکاؤنٹ فعال'],
   USER_DEACTIVATED: ['deactivated the account of', 'نے اکاؤنٹ غیر فعال کیا:', 'Account deactivated', 'اکاؤنٹ غیر فعال'],
   WORKER_VERIFIED: ['verified worker', 'نے ورکر کی تصدیق کی:', 'Worker verified', 'ورکر کی تصدیق'],
@@ -13,6 +14,7 @@ export const AUDIT_ACTIONS = {
 }
 
 export const AUDIT_TARGETS = {
+  SITE_THEME: ['Site colors', 'ویب سائٹ کے رنگ'],
   USER: ['User', 'صارف'],
   WORKER_PROFILE: ['Worker profile', 'ورکر پروفائل'],
   CUSTOMER_PROFILE: ['Customer profile', 'کسٹمر پروفائل'],

@@ -1,3 +1,4 @@
+import BrandMark from './BrandMark.jsx'
 import GoogleOverlay from './GoogleOverlay.jsx'
 import SignupRolePicker from './SignupRolePicker.jsx'
 import { useCopy } from './Ui.jsx'
@@ -16,12 +17,7 @@ export default function SignInPanel({
   return (
     <section className="gw-signin" aria-labelledby="gw-signin-title">
       <header className="gw-signin-head">
-        <span className="gw-signin-mark" aria-hidden="true">
-          <Icon name="home" size={22} />
-          <i>
-            <Icon name="sparkle" size={10} />
-          </i>
-        </span>
+        <BrandMark className="gw-signin-mark" />
         <span className="gw-eyebrow">
           {copy('WELCOME TO GHARWORK', 'گھر ورک میں خوش آمدید')}
         </span>

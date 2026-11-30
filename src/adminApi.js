@@ -51,6 +51,9 @@ export const resolveCancelRequest = (id, decision, note) =>
   mutate(recordPath('/admin/bookings/', id, 'resolve-cancel/'), { decision, note })
 
 export const listJobs = (params, signal) => list('/admin/job-listings/', params, signal)
+export const reviewJob = (id, body) => mutate(recordPath('/admin/job-listings/', id, 'review/'), body)
+export const reviewService = (id, body) => mutate(recordPath('/admin/worker-services/', id, 'review/'), body)
+export const listServiceReviews = (params, signal) => list('/admin/worker-services/', params, signal)
 export const cancelJob = (id, reason) =>
   mutate(recordPath('/admin/job-listings/', id, 'cancel/'), { reason })
 
