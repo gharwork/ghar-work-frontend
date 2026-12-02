@@ -27,7 +27,7 @@ async function waitFor(url) {
 }
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const check = async (name, run) => { await run(); results.push({ name, passed: true }); console.log('PASS ' + name) }
-async function client(token = 'existing-customer', hash = '#account') {
+async function client(token = 'existing-customer', route = '/') {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' })
   await context.addInitScript(token => {
     localStorage.setItem('lang', 'en')
@@ -38,12 +38,12 @@ async function client(token = 'existing-customer', hash = '#account') {
   const page = await context.newPage()
   page.setDefaultTimeout(15000)
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto(base + '/' + hash, { waitUntil: 'domcontentloaded' })
+  await page.goto(base + route, { waitUntil: 'domcontentloaded' })
   return page
 }
 async function home(page, worker = false) {
   await page.getByRole('heading', { name: worker ? /Good\s+to\s+see\s+you,\s+Synthetic/ : 'Welcome back, Synthetic.' }).waitFor()
-  assert.equal(new URL(page.url()).hash, '#home')
+  assert.equal(new URL(page.url()).pathname, '/home')
   assert.equal(await page.getByLabel('Profile ID', { exact: true }).count(), 0)
 }
 async function readOwn(page, path) {
@@ -115,13 +115,15 @@ try {
   browser = await chromium.launch({ executablePath: process.env.QA_BROWSER_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true })
   for (const worker of [false, true]) {
     const role = worker ? 'worker' : 'customer'
-    await check(`Returning ${role}: Google login fetches its profile with no cached ID and opens Home`, async () => {
-      const page = await client('existing-' + role, '#jobs')
-      await google(page, worker); await home(page, worker)
+    await check(`Returning ${role}: Google login fetches its profile and keeps the Jobs link`, async () => {
+      const page = await client('existing-' + role, '/jobs')
+      await google(page, worker)
+      await page.getByRole('navigation', { name: 'Main navigation' }).waitFor()
+      assert.equal(new URL(page.url()).pathname, '/jobs')
       assert.equal((await account(page)).onboarding_step, 'ready')
-      await page.goto(base + '/#account'); await button(page, 'Edit profile').waitFor()
+      await page.goto(base + '/account'); await button(page, 'Edit profile').waitFor()
       await page.reload(); await button(page, 'Edit profile').waitFor()
-      assert.equal(new URL(page.url()).hash, '#account')
+      assert.equal(new URL(page.url()).pathname, '/account')
       await page.screenshot({ path: output + '/' + role + '-account.png', fullPage: true })
       await page.context().close()
     })
@@ -132,14 +134,14 @@ try {
       await page.context().close()
     })
     await check(`New Google ${role}: role choice, incomplete-signup reload, details persistence, returning login`, async () => {
-      const page = await client('new-' + role, '#messages')
+      const page = await client('new-' + role, '/messages')
       await google(page, worker)
       await page.getByLabel('First name').waitFor()
       assert.equal((await account(page)).onboarding_step, 'complete_profile')
       await page.reload()
       const saved = await details(page, worker)
       const id = (await account(page)).id
-      await page.goto(base + '/#settings')
+      await page.goto(base + '/settings')
       await button(page, 'Sign out').click()
       await page.evaluate(() => { for (const key of Object.keys(localStorage)) if (key.startsWith('gw_profile_')) localStorage.removeItem(key) })
       await google(page, worker); await home(page, worker)
@@ -157,8 +159,8 @@ try {
       await page.context().close()
     })
   }
-  await check('Server failure after fresh login preserves tokens, retries to Home without offering duplicate signup', async () => {
-    const page = await client('existing-customer', '#bookings')
+  await check('Server failure after fresh login preserves tokens and retries the booking link', async () => {
+    const page = await client('existing-customer', '/bookings')
     await page.route('**/api/v1/profiles/customers/*/', route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ success: false, message: 'Synthetic profile outage', data: null }) }))
     await google(page)
     await page.getByRole('heading', { name: 'Reconnect to your account' }).waitFor()
@@ -167,7 +169,9 @@ try {
     assert.ok(await page.evaluate(() => localStorage.getItem('gw_refresh')))
     assert.equal(await button(page, 'Save profile').count(), 0)
     await page.unroute('**/api/v1/profiles/customers/*/')
-    await button(page, 'Try again').click(); await home(page)
+    await button(page, 'Try again').click()
+    await page.getByRole('navigation', { name: 'Main navigation' }).waitFor()
+    assert.equal(new URL(page.url()).pathname, '/bookings')
     await page.context().close()
   })
   await check('Stale local profile ID cannot redirect to another account', async () => {

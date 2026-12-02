@@ -147,8 +147,5 @@ export function workerChecklist(user, profile) {
 }
 
 export function publicProfileUrl(id) {
-  const url = new URL(window.location.href)
-  url.search = ''
-  url.hash = `worker/${id}`
-  return url.href
+  return new URL(`/worker/${id}`, window.location.origin).href
 }

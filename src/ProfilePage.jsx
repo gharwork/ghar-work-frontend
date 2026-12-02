@@ -330,7 +330,7 @@ export default function ProfilePage({
               )}
             </button>
             {worker && profile && (
-              <a className="gw-button gw-secondary" href={`#worker/${profile.id}`}>
+              <a className="gw-button gw-secondary" href={`/worker/${profile.id}`}>
                 <Icon name="globe" size={16} />
                 {copy('Public view', 'عوامی پروفائل')}
               </a>

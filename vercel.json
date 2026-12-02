@@ -1,4 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [{ "source": "/admin", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/:section(home|jobs|bookings|messages|browse|worker|account|contact|settings|services|verification|admin)/:rest*", "destination": "/index.html" }
+  ]
 }

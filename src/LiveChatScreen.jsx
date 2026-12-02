@@ -15,13 +15,15 @@ import './chat.css'
 import './live-chat.css'
 
 const routeKey = c => c.kind === 'direct' ? `t${c.threadId}` : String(c.bookingId)
-const routedThread = (conversations, key) => conversations.find(c => routeKey(c) === key)
+const routedThread = ({ conversations, requestedThread }, key) => conversations.find(c => routeKey(c) === key)
+  || (requestedThread && routeKey(requestedThread) === key ? requestedThread : undefined)
   || conversations.find(c => c.bookingIds?.includes(Number(key)))
 const empty = { messages: [], transfers: [], status: 'idle', ready: false, connected: false, canSend: false, pending: 0 }
 
 export default function LiveChatScreen({ user, device, bookingId, onNavigate }) {
   const copy = useCopy()
   const [config, setConfig] = useState(null)
+  const [inboxError, setInboxError] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [activeId, setActiveId] = useState(null)
@@ -39,9 +41,10 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
   const followHistory = useRef(true), olderScroll = useRef(null)
   const [loadingOlder, setLoadingOlder] = useState(false)
   requestedBooking.current = bookingId
-  const active = config?.conversations.find(c => c.id === activeId)
+  const active = config && (bookingId ? routedThread(config, bookingId) : config.conversations.find(c => c.id === activeId))
+  const conversationId = active?.id
   const threadOpen = Boolean(bookingId && active)
-  const draft = drafts[activeId] || ''
+  const draft = drafts[conversationId] || ''
   const person = active && { ...active, initials: active.name.split(' ').map(s => s[0]).join(''), color: 'lavender', online: state.connected }
   const media = state.media
   useEffect(() => {
@@ -53,26 +56,32 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
   const run = async fn => { try { return await fn() } catch (e) { setError(friendlyChatError(e)) } }
   const reload = async signal => {
     const version = ++reloadVersion.current
-    const value = await chatBootstrap(signal)
+    const route = requestedBooking.current
+    let value
+    try { value = await chatBootstrap(signal, route) }
+    catch (error) {
+      if (!signal?.aborted && version === reloadVersion.current) setInboxError(friendlyChatError(error))
+      throw error
+    }
     if (signal?.aborted || version !== reloadVersion.current) return
     setConfig(value)
-    setActiveId(id => requestedBooking.current ? routedThread(value.conversations, requestedBooking.current)?.id || null
+    setInboxError('')
+    setActiveId(id => requestedBooking.current ? routedThread(value, requestedBooking.current)?.id || null
       : value.conversations.some(c => c.id === id) ? id : value.conversations[0]?.id || null)
-    setError('')
   }
   useEffect(() => {
     const abort = new AbortController()
-    reload(abort.signal).catch(e => { if (!abort.signal.aborted) setError(friendlyChatError(e)) })
+    reload(abort.signal).catch(() => {})
     const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') reload(abort.signal).catch(e => { if (!abort.signal.aborted) setError(friendlyChatError(e)) })
+      if (document.visibilityState === 'visible') reload(abort.signal).catch(() => {})
     }, 12000)
     return () => {
-      reloadVersion.current++; clearInterval(timer); abort.abort(); connection.current?.close()
+      reloadVersion.current++; clearInterval(timer); abort.abort()
     }
-  }, [user.id])
+  }, [user.id, bookingId])
   useLayoutEffect(() => {
     if (!config || !bookingId) return
-    setActiveId(routedThread(config.conversations, bookingId)?.id || null)
+    setActiveId(routedThread(config, bookingId)?.id || null)
   }, [bookingId, config])
   useLayoutEffect(() => { setDrafts({}) }, [vault])
   useLayoutEffect(() => {
@@ -88,7 +97,7 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
     setError('')
     current.initialize().catch(e => { if (!current.closed) current.error(e) })
     return () => { current.close(); if (connection.current === current) connection.current = null }
-  }, [vault, activeId, config?.accountId, config?.appId])
+  }, [vault, conversationId, config?.accountId, config?.appId])
   useEffect(() => { if (active) connection.current?.setConversation(active) }, [active])
   useLayoutEffect(() => {
     const element = timeline.current
@@ -97,7 +106,7 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
       element.scrollTop = olderScroll.current.top + element.scrollHeight - olderScroll.current.height
       olderScroll.current = null
     } else if (followHistory.current) element.scrollTop = element.scrollHeight
-  }, [state.messages.length, activeId, threadOpen])
+  }, [state.messages.length, conversationId, threadOpen])
   useEffect(() => {
     const root = timeline.current, current = connection.current
     if (!root || !current || !state.connected) return
@@ -122,7 +131,7 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
       document.removeEventListener('visibilitychange', acknowledge)
       window.removeEventListener('focus', acknowledge)
     }
-  }, [state.messages, state.connected, activeId, threadOpen])
+  }, [state.messages, state.connected, conversationId, threadOpen])
   const loadOlder = async () => {
     if (loadingOlder || !connection.current) return
     const current = connection.current
@@ -136,7 +145,7 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
   const send = async event => {
     event?.preventDefault()
     if (!draft.trim() || busy || !state.ready || !state.canSend || !(state.peerEnrolled || state.connected)) return
-    const target = activeId, text = draft.trim()
+    const target = conversationId, text = draft.trim()
     const current = connection.current
     if (!current) return
     setBusy(true)
@@ -186,20 +195,20 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
       description={copy('Private conversations with the people you work with.', 'جن کے ساتھ آپ کام کرتے ہیں ان سے محفوظ گفتگو۔')} />
     <div className="msg-preview-note"><span><i />{copy('End-to-end encrypted', 'محفوظ گفتگو')}</span>
       <p>{copy('Text history stays encrypted. Open the same conversation on both devices for calls and files.', 'پیغامات محفوظ رہتے ہیں۔ کال اور فائل کے لیے دونوں صارف گفتگو کھولیں۔')}</p></div>
-    {(device.error || error || state.error) && <div className="gw-api-error" role="alert">{device.error || error || state.error}
+    {(device.error || error || state.error || inboxError) && <div className="gw-api-error" role="alert">{device.error || error || state.error || inboxError}
       {!device.recovery && <button className="gw-button gw-secondary" onClick={() => run(async () => {
         if (device.error) device.retry()
-        await reload()
-        if (connection.current) { await connection.current.reconnect(); await connection.current.synchronize() }
         setError(''); setState(s => ({ ...s, error: '' }))
+        await reload()
+        if (connection.current?.client) { await connection.current.reconnect(); await connection.current.synchronize() }
       })}>{copy('Retry', 'دوبارہ کوشش')}</button>}</div>}
-    {!config ? (error || device.error ? null : <ChatLoading />) : <>
+    {!config ? (inboxError || device.error ? null : <ChatLoading />) : <>
       {device.recovery && <VaultUnlockForm onUnlock={device.retry} />}
       <div className={`msg-workbench ${details ? 'has-details' : ''}`}>
         <aside className="msg-inbox" aria-label={copy('Conversations', 'گفتگو کی فہرست')}>
           <div className="msg-inbox-heading"><h2>{copy('Messages', 'پیغامات')}<span>{config.conversations.length}</span></h2>
             <div className="msg-thread-tools">
-              <button className="msg-square" aria-label="Refresh conversations" onClick={() => run(() => reload())}><Icon name="refresh" /></button></div></div>
+              <button className="msg-square" aria-label="Refresh conversations" onClick={() => reload().catch(() => {})}><Icon name="refresh" /></button></div></div>
           <label className="msg-search"><Icon name="search" size={16} /><input aria-label="Search conversations" placeholder={copy('Search conversations', 'گفتگو تلاش کریں')} value={query} onChange={e => setQuery(e.target.value)} /></label>
           <div className="msg-conversation-list">
             {visibleThreads.map(c => <button key={c.id}
@@ -243,7 +252,7 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
             {!active.canSend && <p className="gw-live-status" role="status">{active.status === 'BLOCKED' ? copy('This conversation is blocked. Saved messages stay readable.', 'یہ گفتگو بلاک ہے۔ محفوظ پیغامات پڑھے جا سکتے ہیں۔') : copy('This booking has ended. You can read its saved messages.', 'بکنگ ختم ہو گئی ہے۔ محفوظ پیغامات پڑھ سکتے ہیں')}</p>}
             {state.ready && active.canSend && state.canSend && !state.peerEnrolled && !state.connected && <p className="gw-live-status" role="status">{copy('You can write now. Sending becomes available when the other person signs in on their chat device.', 'آپ ابھی پیغام لکھ سکتے ہیں۔ دوسرے شخص کے اپنی ڈیوائس پر سائن ان کرتے ہی آپ پیغام بھیج سکیں گے۔')}</p>}
             <ChatComposer live disabled={!vault || !active.canSend || busy || (state.ready && !state.canSend)} sendDisabled={!state.ready || !state.canSend || !(state.peerEnrolled || state.connected)} filesDisabled={!state.connected} active={{ draft }} person={person} worker={user.role_key === 'WORKER'} composer={composer}
-              onDraft={text => { setDrafts(old => ({ ...old, [activeId]: text })); run(() => connection.current?.typing(Boolean(text))) }}
+              onDraft={text => { setDrafts(old => ({ ...old, [conversationId]: text })); connection.current?.typing(Boolean(text)) }}
               onSend={send} onFile={chooseFile} reply={reply} onCancelReply={() => setReply(null)}
               onOffer={() => setDialog('fare')} onSchedule={() => setDialog('schedule')} onLocation={() => setDialog('location')} />
           </section>

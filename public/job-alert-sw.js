@@ -14,5 +14,5 @@ self.addEventListener('notificationclick', event => {
   event.notification.close()
   const job = event.notification.data?.job
   if (!Number.isSafeInteger(job) || job < 1) return
-  event.waitUntil(clients.openWindow('/#jobs/' + job))
+  event.waitUntil(clients.openWindow('/jobs/' + job))
 })

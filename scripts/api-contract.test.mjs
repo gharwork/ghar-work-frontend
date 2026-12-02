@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { profileAddressErrors } from '../src/location.js'
+import { locateDevice, locationErrors, profileAddressErrors } from '../src/location.js'
+import { adminRoute, isAdminRoute, workspaceRoute } from '../src/routes.js'
 import { workerPayload, workerValues, validateWorker } from '../src/workerProfile.js'
 
 const original = await readFile(new URL('../src/api.js', import.meta.url), 'utf8')
@@ -11,6 +12,51 @@ const profile = { id: 3, user: 7, address_line: 'Model Town', city: 'Lahore' }
 const ok = (data, extra = {}) => new Response(JSON.stringify({ success: true, message: '', data, ...extra }), { headers: { 'Content-Type': 'application/json' } })
 const fail = (status, data = null) => new Response(JSON.stringify({ success: false, message: 'Fixture failure', data }), { status, headers: { 'Content-Type': 'application/json' } })
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+test('Clean workspace and admin routes accept existing hash links', () => {
+  const url = path => new URL(path, 'https://fixture.invalid')
+  assert.equal(workspaceRoute(url('/jobs/42?from=alert#workspace-content')), 'jobs/42')
+  assert.equal(workspaceRoute(url('/#jobs/42')), 'jobs/42')
+  assert.equal(workspaceRoute(url('/worker/42/')), 'worker/42')
+  assert.equal(isAdminRoute(url('/admin/settings')), true)
+  assert.equal(isAdminRoute(url('/administrator')), false)
+  assert.equal(adminRoute(url('/admin/settings')), 'settings')
+  assert.equal(adminRoute(url('/admin#settings')), 'settings')
+})
+
+test('Job and profile forms accept a typed address or a complete map pin', () => {
+  assert.deepEqual(locationErrors({ formatted_address: 'DHA, Lahore' }, true), {})
+  assert.deepEqual(locationErrors({ latitude: 0, longitude: 0 }, true), {})
+  assert.deepEqual(profileAddressErrors({ latitude: 31.5, longitude: 74.3 }), {})
+  assert.ok(locationErrors({}, true).formatted_address)
+  assert.ok(locationErrors({ formatted_address: 'DHA, Lahore', latitude: 31.5 }, true).latitude)
+})
+
+test('Device location retries an unavailable fix and respects a permission denial', async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  const options = []
+  const position = { coords: { latitude: 31.5, longitude: 74.3 } }
+  let code = 2
+  const geolocation = {
+    getCurrentPosition(success, failure, option) {
+      options.push(option)
+      if (code === 1 || options.length === 1) failure({ code })
+      else success(position)
+    },
+  }
+  try {
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { geolocation } })
+    assert.equal(await locateDevice(), position)
+    assert.equal(options.length, 2)
+    assert.equal(options[1].enableHighAccuracy, true)
+    code = 1
+    await assert.rejects(locateDevice(), { code: 1 })
+    assert.equal(options.length, 3)
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'navigator', original)
+    else delete globalThis.navigator
+  }
+})
 
 async function setup(handler, { documented = false, production = false, locks, storage = new Map(), reset = true } = {}) {
   if (reset) {

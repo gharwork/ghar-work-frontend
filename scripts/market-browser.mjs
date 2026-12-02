@@ -18,7 +18,7 @@ try {
   output = stack.output
   const { customer, worker, unverified, admin, ids } = stack.sessions
   browser = await launchBrowser()
-  const home = await openAs(browser, customer, '#home', errors)
+  const home = await openAs(browser, customer, '/home', errors)
 
   await check('Customer home lists categories with live professional counts', async () => {
     await home.getByRole('heading', { name: /Welcome\s+back,\s+Ayesha\./ }).waitFor()
@@ -61,20 +61,20 @@ try {
     await home.getByRole('link', { name: worker.phone }).waitFor()
     await shot(home, 'worker-profile')
     await cards(home).filter({ hasText: 'Plumbing' }).getByRole('button', { name: 'Ask about this service' }).click()
-    await home.waitForURL(/#messages\/t\d+$/)
+    await home.waitForURL(/messages\/t\d+$/)
     await home.getByRole('button', { name: /Bilal Worker/ }).first().waitFor()
     await home.getByText('About this service').waitFor()
   })
 
   await check('A worker who hides the phone can only be reached in chat', async () => {
-    const page = await openAs(browser, customer, `#worker/${ids.hamza}`, errors)
+    const page = await openAs(browser, customer, `/worker/${ids.hamza}`, errors)
     await heading(page, 'Hamza Worker')
     await page.getByText('This professional prefers chat.').waitFor()
     assert.equal(await button(page, 'Show phone number').count(), 0)
     await page.context().close()
   })
 
-  const studio = await openAs(browser, worker, '#services', errors)
+  const studio = await openAs(browser, worker, '/services', errors)
   await check('Worker adds, edits, pauses and removes a service', async () => {
     await heading(studio, 'My services')
     await cards(studio).nth(1).waitFor()
@@ -130,14 +130,14 @@ try {
     await heading(studio, 'Fix kitchen sink leak')
     assert.equal((await studio.content()).includes(customer.phone), false)
     await button(studio, 'Message customer').click()
-    await studio.waitForURL(/#messages\/t\d+$/)
+    await studio.waitForURL(/messages\/t\d+$/)
     await studio.getByText('About this job').waitFor()
     await studio.getByRole('button', { name: /Ayesha Customer/ }).first().waitFor()
     await shot(studio, 'worker-thread')
   })
 
   await check('Unverified workers see jobs but cannot message customers', async () => {
-    const page = await openAs(browser, unverified, `#jobs/${ids.leak}`, errors)
+    const page = await openAs(browser, unverified, `/jobs/${ids.leak}`, errors)
     await heading(page, 'Fix kitchen sink leak')
     await page.getByText('Only verified professionals can message customers.').waitFor()
     assert.equal(await button(page, 'Message customer').isDisabled(), true)
@@ -149,13 +149,13 @@ try {
     await home.getByText('About this job').waitFor()
     await button(home, 'Hire this professional').click()
     await button(dialog(home), 'Send hire request').click()
-    await home.waitForURL(/#bookings\/\d+$/)
+    await home.waitForURL(/bookings\/\d+$/)
     const bookingId = home.url().split('/').pop()
     const mine = await apiGet('/customer/job-listings/', customer)
     assert.equal(mine.body.data.find(job => job.id === ids.leak).status, 'ASSIGNED')
     const market = await apiGet('/worker/job-listings/', worker)
     assert.equal(market.body.data.some((job) => job.id === ids.leak), false)
-    await studio.goto(`${studio.url().split('#')[0]}#bookings/${bookingId}`)
+    await studio.goto(`${new URL(studio.url()).origin}/bookings/${bookingId}`)
     await button(studio, /Accept/).first().click()
     const accepted = studio.waitForResponse(response => response.request().method() === 'POST'
       && response.url().endsWith(`/bookings/${bookingId}/accept/`))
@@ -176,7 +176,7 @@ try {
     const thread = inbox.body.data.conversations[0]
     assert.equal(thread.hire.status, 'IN_PROGRESS')
     assert.deepEqual(thread.bookingIds, [Number(bookingId)])
-    await home.goto(`${home.url().split('#')[0]}#messages/${bookingId}`)
+    await home.goto(`${new URL(home.url()).origin}/messages/${bookingId}`)
     await home.getByText('Hired · work in progress').waitFor()
     await shot(home, 'customer-thread-hired')
   })
@@ -218,15 +218,15 @@ try {
     await dialog(page).waitFor({ state: 'hidden' })
     await button(mobileNav, 'More').click()
     await button(dialog(page), 'Settings').click()
-    await page.waitForURL(/#settings$/)
+    await page.waitForURL(/settings$/)
     await page.context().close()
   })
 
   await check('Admin grant controls job posting, publication alerts nearby workers, and awards appear on home', async () => {
-    const customerHome = await openAs(browser, customer, '#home', errors)
+    const customerHome = await openAs(browser, customer, '/home', errors)
     await customerHome.getByRole('heading', { name: 'Services', exact: true }).waitFor()
     assert.equal(await button(customerHome, 'Post a job').count(), 0)
-    const adminPage = await openAs(browser, admin, 'admin#users', errors)
+    const adminPage = await openAs(browser, admin, '/admin/users', errors)
     await adminPage.getByLabel('Search users').fill('Ayesha')
     const row = adminPage.getByRole('row').filter({ hasText: 'Ayesha' })
     await button(row, 'Allow posting').click()
@@ -245,18 +245,18 @@ try {
       body: JSON.stringify({ decision: 'APPROVE', updated_at: job.updated_at }),
     })
     assert.equal(review.status, 200)
-    await studio.goto(base + '/#settings')
+    await studio.goto(base + '/settings')
     await studio.getByRole('button', { name: /^Job alerts/ }).click()
     const alert = dialog(studio).getByRole('button', { name: /Test nearby plumbing request/ })
     await alert.click()
-    await studio.waitForURL(new RegExp('#jobs/' + job.id + '$'))
+    await studio.waitForURL(new RegExp('/jobs/' + job.id + '$'))
     await heading(studio, job.title)
-    await adminPage.goto(base + '/admin#workers')
+    await adminPage.goto(base + '/admin/workers')
     await adminPage.getByLabel('Service category').selectOption({ label: 'Plumbing' })
     const bilal = adminPage.getByRole('row').filter({ hasText: 'Bilal' })
     await button(bilal, 'Award Best Worker').click()
     await button(bilal, 'Remove award').waitFor()
-    await customerHome.goto(base + '/#home')
+    await customerHome.goto(base + '/home')
     await button(customerHome, /Bilal Worker/).waitFor()
     await shot(customerHome, 'home-with-award')
     await customerHome.context().close()
@@ -265,7 +265,7 @@ try {
 
   await check('Desktop and mobile message shells stay within the viewport', async () => {
     for (const viewport of [{ width: 1280, height: 640 }, { width: 768, height: 480 }, { width: 390, height: 660 }, { width: 320, height: 275 }]) {
-      const page = await openAs(browser, customer, '#messages', errors, viewport)
+      const page = await openAs(browser, customer, '/messages', errors, viewport)
       await page.locator('.msg-conversation-list').waitFor()
       assert.equal(await page.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight + 1), true)
       await page.locator('.msg-conversation').first().click()

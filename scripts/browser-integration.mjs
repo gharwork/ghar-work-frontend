@@ -116,7 +116,7 @@ async function fixture(options = {}) {
   })
   const page = await context.newPage(); page.setDefaultTimeout(8000)
   page.on('pageerror', (error) => browserErrors.push(error.message))
-  await page.goto(`${base}/${options.hash || ''}`)
+  await page.goto(`${base}${options.route || '/'}`)
   return { page, context, state }
 }
 
@@ -164,44 +164,44 @@ try {
     await shown(page.getByRole('heading', { name: 'Welcome back, Ali.' })); assert.deepEqual(state.calls.find((call) => call.path === '/profiles/workers/' && call.method === 'POST').body.categories, [2]); assert.deepEqual(state.unexpected, [])
   })
   await check('Customer partial edits invalidate geodata and phone linking keeps tokens', async () => {
-    const { page, state } = await fixture({ user: userFor(), profile: profileFor(), hash: '#account' }); await button(page, 'Edit profile').click(); await page.getByLabel('City', { exact: false }).fill('Karachi'); await button(page, 'Save changes').click()
+    const { page, state } = await fixture({ user: userFor(), profile: profileFor(), route: '/account' }); await button(page, 'Edit profile').click(); await page.getByLabel('City', { exact: false }).fill('Karachi'); await button(page, 'Save changes').click()
     await shown(button(page, 'Edit profile')); const patch = state.calls.find((call) => call.method === 'PATCH'); assert.equal(patch.body.city, 'Karachi'); assert.equal(patch.body.latitude, null); assert.equal(patch.body.cnic_number, undefined)
     await button(page, 'Link phone number').click(); await page.getByRole('textbox', { name: 'Phone number *', exact: true }).fill('03001234567'); await button(page, 'Send verification code').click(); await page.getByLabel('Six-digit code').fill('123456'); await button(page, 'Verify and continue').click()
     await shown(page.getByText('+923001234567', { exact: true })); assert.equal(await page.evaluate(() => localStorage.getItem('gw_refresh')), 'fixture-refresh'); assert.deepEqual(state.unexpected, [])
   })
   await check('Confirmed profile deletion retains the account and role', async () => {
-    const { page, state } = await fixture({ user: userFor(), profile: profileFor(), hash: '#account' }); await button(page, 'Delete my profile').click(); await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click(); assert.ok(!state.calls.some((call) => call.method === 'DELETE'))
+    const { page, state } = await fixture({ user: userFor(), profile: profileFor(), route: '/account' }); await button(page, 'Delete my profile').click(); await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click(); assert.ok(!state.calls.some((call) => call.method === 'DELETE'))
     await button(page, 'Delete my profile').click(); await button(page, 'Yes, delete profile').click(); await shown(page.getByRole('heading', { name: 'Complete your profile' })); assert.equal(state.user.role_key, 'CUSTOMER'); assert.deepEqual(state.unexpected, [])
   })
   await check('Customer posts a real-shaped job, edits it, approves a proposal and opens booking', async () => {
-    const { page, state } = await fixture({ user: userFor(), profile: profileFor(), hash: '#jobs/new/1' }); await page.getByLabel('Job title').fill('Repair kitchen pipe'); await page.getByLabel('Budget').fill('1200'); await button(page, 'Post job').click(); await shown(page.getByRole('heading', { name: 'Repair kitchen pipe' }).first())
+    const { page, state } = await fixture({ user: userFor(), profile: profileFor(), route: '/jobs/new/1' }); await page.getByLabel('Job title').fill('Repair kitchen pipe'); await page.getByLabel('Budget').fill('1200'); await button(page, 'Post job').click(); await shown(page.getByRole('heading', { name: 'Repair kitchen pipe' }).first())
     await button(page, 'Edit job').click(); await page.getByLabel('Job title').fill('Repair kitchen pipe today'); await button(page, 'Save changes').click(); await shown(page.getByRole('heading', { name: 'Repair kitchen pipe today' }).first())
     await button(page, 'Approve proposal').click(); await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click(); await shown(page.getByRole('heading', { name: 'Booking details' })); assert.equal(state.booking.status, 'PENDING_CONFIRMATION'); assert.deepEqual(state.unexpected, [])
     await page.screenshot({ path: 'artifacts/ui/integration-booking.png', fullPage: true })
   })
   await check('Worker finds jobs, sends one proposal and withdraws it', async () => {
-    const { page, state } = await fixture({ user: userFor('WORKER'), profile: profileFor(true), hash: '#jobs' }); await button(page, 'View & propose').click(); await page.getByLabel('Your price for the whole job').fill('1100'); await page.getByLabel('Message & availability').fill('Available today'); await button(page, 'Send proposal').click()
+    const { page, state } = await fixture({ user: userFor('WORKER'), profile: profileFor(true), route: '/jobs' }); await button(page, 'View & propose').click(); await page.getByLabel('Your price for the whole job').fill('1100'); await page.getByLabel('Message & availability').fill('Available today'); await button(page, 'Send proposal').click()
     await shown(page.getByRole('heading', { name: 'My proposals' })); await button(page, 'Withdraw proposal').click(); await button(page, 'Confirm withdrawal').click(); await shown(page.getByRole('article').getByText('Withdrawn', { exact: true })); assert.equal(state.proposals[0].status, 'WITHDRAWN'); assert.deepEqual(state.unexpected, [])
   })
   await check('Worker accepts and completes bookings using server-available actions', async () => {
-    const { page, state } = await fixture({ user: userFor('WORKER'), profile: profileFor(true), booking: bookingFor(), hash: '#bookings/41' }); await button(page, 'Accept booking').click(); await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click(); await shown(button(page, 'Mark completed'))
+    const { page, state } = await fixture({ user: userFor('WORKER'), profile: profileFor(true), booking: bookingFor(), route: '/bookings/41' }); await button(page, 'Accept booking').click(); await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click(); await shown(button(page, 'Mark completed'))
     await button(page, 'Mark completed').click(); await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click(); await shown(page.getByText('No actions are available for this booking.')); assert.equal(state.booking.status, 'DONE'); assert.deepEqual(state.unexpected, [])
   })
   await check('Worker declines pending bookings after confirmation', async () => {
-    const { page, state } = await fixture({ user: userFor('WORKER'), profile: profileFor(true), booking: bookingFor(), hash: '#bookings/41' }); await button(page, 'Decline booking').click(); await page.getByLabel('Note (optional)').fill('Unavailable today'); await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click(); await shown(page.getByText('No actions are available for this booking.')); assert.equal(state.booking.status, 'CANCELLED'); assert.equal(state.calls.find((call) => call.path.endsWith('/decline/')).body.note, 'Unavailable today'); assert.deepEqual(state.unexpected, [])
+    const { page, state } = await fixture({ user: userFor('WORKER'), profile: profileFor(true), booking: bookingFor(), route: '/bookings/41' }); await button(page, 'Decline booking').click(); await page.getByLabel('Note (optional)').fill('Unavailable today'); await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click(); await shown(page.getByText('No actions are available for this booking.')); assert.equal(state.booking.status, 'CANCELLED'); assert.equal(state.calls.find((call) => call.path.endsWith('/decline/')).body.note, 'Unavailable today'); assert.deepEqual(state.unexpected, [])
   })
   await check('Worker cancellation requires a reason and creates a pending decision', async () => {
-    const { page, state } = await fixture({ user: userFor('WORKER'), profile: profileFor(true), booking: bookingFor('IN_PROGRESS'), hash: '#bookings/41' }); await button(page, 'Request cancellation').click(); await page.getByLabel('Reason').fill('Emergency'); await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click(); await shown(page.getByText('No actions are available for this booking.')); assert.equal(state.booking.status, 'CANCEL_REQUESTED'); assert.equal(state.calls.find((call) => call.path.endsWith('/cancel/')).body.reason, 'Emergency'); assert.deepEqual(state.unexpected, [])
+    const { page, state } = await fixture({ user: userFor('WORKER'), profile: profileFor(true), booking: bookingFor('IN_PROGRESS'), route: '/bookings/41' }); await button(page, 'Request cancellation').click(); await page.getByLabel('Reason').fill('Emergency'); await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click(); await shown(page.getByText('No actions are available for this booking.')); assert.equal(state.booking.status, 'CANCEL_REQUESTED'); assert.equal(state.calls.find((call) => call.path.endsWith('/cancel/')).body.reason, 'Emergency'); assert.deepEqual(state.unexpected, [])
   })
   await check('Customer cancellation sends the explicit reopen-listing choice', async () => {
-    const { page, state } = await fixture({ user: userFor(), profile: profileFor(), booking: bookingFor('IN_PROGRESS'), hash: '#bookings/41' }); await button(page, 'Cancel / change worker').click(); await page.getByRole('radio', { name: /Cancel the entire job/ }).check(); await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click(); await shown(page.getByText('No actions are available for this booking.')); assert.equal(state.calls.find((call) => call.path.endsWith('/cancel/')).body.reopen_listing, false); assert.deepEqual(state.unexpected, [])
+    const { page, state } = await fixture({ user: userFor(), profile: profileFor(), booking: bookingFor('IN_PROGRESS'), route: '/bookings/41' }); await button(page, 'Cancel / change worker').click(); await page.getByRole('radio', { name: /Cancel the entire job/ }).check(); await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click(); await shown(page.getByText('No actions are available for this booking.')); assert.equal(state.calls.find((call) => call.path.endsWith('/cancel/')).body.reopen_listing, false); assert.deepEqual(state.unexpected, [])
   })
   await check('Customer resolves worker cancellation with the selected decision', async () => {
-    const { page, state } = await fixture({ user: userFor(), profile: profileFor(), booking: bookingFor('CANCEL_REQUESTED'), hash: '#bookings/41' }); await button(page, 'Resolve cancellation').click(); await page.getByLabel('Decision').selectOption('REJECT'); await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click(); await shown(button(page, 'Mark completed'))
+    const { page, state } = await fixture({ user: userFor(), profile: profileFor(), booking: bookingFor('CANCEL_REQUESTED'), route: '/bookings/41' }); await button(page, 'Resolve cancellation').click(); await page.getByLabel('Decision').selectOption('REJECT'); await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click(); await shown(button(page, 'Mark completed'))
     assert.equal(state.calls.find((call) => call.path.endsWith('/cancel-request/resolve/')).body.decision, 'REJECT'); assert.deepEqual(state.unexpected, [])
   })
   await check('Public worker privacy and service outage notice', async () => {
-    const { page, state } = await fixture({ hash: '#worker/11', unhealthy: true }); await shown(page.getByRole('heading', { name: 'Ali Raza', exact: true })); await shown(page.getByText('GharWork is temporarily unavailable. Please try again shortly.', { exact: true }))
+    const { page, state } = await fixture({ route: '/worker/11', unhealthy: true }); await shown(page.getByRole('heading', { name: 'Ali Raza', exact: true })); await shown(page.getByText('GharWork is temporarily unavailable. Please try again shortly.', { exact: true }))
     assert.doesNotMatch(await page.locator('body').innerText(), /35202-1234567-2|Model Town|private connection detail/); assert.equal(state.calls.find((call) => call.path === '/profiles/workers/11/').authorization, undefined)
     state.unhealthy = false; await button(page, 'Check again').click(); await page.getByText('GharWork is temporarily unavailable. Please try again shortly.', { exact: true }).waitFor({ state: 'hidden' }); assert.deepEqual(state.unexpected, [])
   })
@@ -210,18 +210,18 @@ try {
     state.meFailure = false; await button(page, 'Try again').click(); await shown(page.getByRole('heading', { name: 'Welcome home, Ali.' })); assert.deepEqual(state.unexpected, [])
   })
   await check('Unsaved profile edits guard navigation and Urdu dark layouts fit mobile', async () => {
-    const { page, state } = await fixture({ user: userFor(), profile: profileFor(), hash: '#account' }); await button(page, 'Edit profile').click(); await page.getByLabel('First name').fill('Edited'); await nav(page, 'Overview'); await shown(page.getByRole('dialog', { name: 'Discard unsaved changes?' })); await button(page, 'Keep editing').click(); assert.equal(await page.getByLabel('First name').inputValue(), 'Edited')
+    const { page, state } = await fixture({ user: userFor(), profile: profileFor(), route: '/account' }); await button(page, 'Edit profile').click(); await page.getByLabel('First name').fill('Edited'); await nav(page, 'Overview'); await shown(page.getByRole('dialog', { name: 'Discard unsaved changes?' })); await button(page, 'Keep editing').click(); assert.equal(await page.getByLabel('First name').inputValue(), 'Edited')
     await nav(page, 'Overview'); await button(page, 'Discard changes').click(); await shown(page.getByRole('heading', { name: 'Welcome home, Ali.' }))
-    await page.goto(base + '/#settings')
+    await page.goto(base + '/settings')
     await page.getByRole('radio', { name: 'Dark', exact: true }).check()
     await page.getByLabel('Language', { exact: true }).selectOption('ur')
-    await page.goto(base + '/#home'); await page.setViewportSize({ width: 320, height: 1000 }); await pause(120)
+    await page.goto(base + '/home'); await page.setViewportSize({ width: 320, height: 1000 }); await pause(120)
     assert.equal(await page.locator('html').getAttribute('lang'), 'ur'); assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark'); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false); assert.deepEqual(state.unexpected, [])
     await page.screenshot({ path: 'artifacts/ui/integration-urdu-mobile.png', fullPage: true })
   })
   await check('Cross-tab sign-out removes the other tab account screen', async () => {
     const { page, context } = await fixture({ user: userFor(), profile: profileFor() }); await shown(page.getByRole('heading', { name: 'Welcome home, Ali.' })); const other = await context.newPage(); await other.goto(base); await shown(other.getByRole('heading', { name: 'Welcome home, Ali.' }))
-    await page.goto(base + '/#settings'); await button(page, 'Sign out').click(); await shown(other.getByRole('button', { name: /Sign in with phone/ })); assert.equal(await other.evaluate(() => localStorage.getItem('gw_refresh')), null)
+    await page.goto(base + '/settings'); await button(page, 'Sign out').click(); await shown(other.getByRole('button', { name: /Sign in with phone/ })); assert.equal(await other.evaluate(() => localStorage.getItem('gw_refresh')), null)
   })
   await check('No uncaught browser errors', async () => assert.deepEqual(browserErrors, []))
 } finally {

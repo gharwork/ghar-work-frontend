@@ -3,6 +3,12 @@ import { call, decodeMessage, encodeMessage, friendlyChatError, loadMuvlk } from
 
 export { chatBootstrap, deviceScope, friendlyChatError, loadMuvlk } from './chatProtocol.js'
 
+const liveConnectionErrors = new Set(['connection_failed', 'authorization_timeout', 'signaling_error', 'control_lost'])
+const denied = error => [401, 403, 404].includes(error?.status) ||
+  /^(chat_http_(401|403|404)|chat_(blocked|forbidden|not_found|identity|origin|member_inactive|booking_not_active|device_not_approved|device_reenrollment_required)|storage_http_(401|403|404))$/.test(error?.code)
+const apiCode = error => /^chat_[a-z0-9_]+$/.test(error?.message) ? error.message :
+  error?.status ? `chat_http_${error.status}` : 'chat_network'
+
 export class GharworkChat {
   constructor(config, conversation, vault, update) {
     this.config = config; this.conversation = conversation; this.vault = vault; this.update = update
@@ -36,6 +42,11 @@ export class GharworkChat {
   async initialize() {
     const sdk = await loadMuvlk()
     if (this.closed) return
+    // Muvlk preserves SDK error codes when it wraps connection callbacks.
+    const authorized = async (path, body, signal) => {
+      try { return await call(this.base + path, body, signal) }
+      catch (error) { throw new sdk.SdkError(apiCode(error), 'Chat authorization request failed.') }
+    }
     const adapter = {
       version: 2,
       save: (scope, envelopes, access, signal) => this.storage('save', { scope, envelopes }, access, signal, sdk),
@@ -47,28 +58,23 @@ export class GharworkChat {
       signalingUrl: this.config.signalingUrl, identity: this.vault.identity, pins: this.vault.pins,
       iceServers: this.config.iceServers, iceTransportPolicy: this.config.iceTransportPolicy,
       authorize: async (enrollment, signal) => {
-        let authorization
-        try { authorization = await call(this.base + 'authorize/', enrollment, signal) }
-        catch (error) {
-          if ([401, 403, 404, 409].includes(error.status)) this.conversation.canSend = false
-          throw error
-        }
+        const authorization = await authorized('authorize/', enrollment, signal)
         this.session = authorization.session
         this.emit({ peerEnrolled: Boolean(this.peer()) })
         this.refreshAt = authorization.grant.expiresAt - 30000
         return authorization
       },
       fetchSession: async (id, signal) => {
-        const session = await call(this.base + `sessions/${encodeURIComponent(id)}/`, undefined, signal)
+        const session = await authorized(`sessions/${encodeURIComponent(id)}/`, undefined, signal)
         this.session = session
         this.emit({ peerEnrolled: Boolean(this.peer()) })
         return session
       },
       storage: { mode: 'hybrid', vault: this.vault, conversationId: this.conversation.id, adapter,
         authorize: async (scope, enrollment, signal) => {
-          const challenge = await call(this.base + 'history/challenge/', enrollment, signal)
+          const challenge = await authorized('history/challenge/', enrollment, signal)
           const signature = await this.vault.identity.signProof(new TextEncoder().encode(challenge.message))
-          return call(this.base + 'history/authorize/', { scope, enrollment, challenge: challenge.challenge, signature }, signal)
+          return authorized('history/authorize/', { scope, enrollment, challenge: challenge.challenge, signature }, signal)
         },
       },
     })
@@ -86,13 +92,19 @@ export class GharworkChat {
     if (this.closed) throw new sdk.SdkError('storage_closed', 'History is closed.')
     try { return await call(this.base + 'history/' + action + '/', body, signal, access.token) }
     catch (error) {
-      throw new sdk.SdkError(error.status ? `storage_http_${error.status}` : 'storage_network', 'Encrypted history request failed.')
+      const code = apiCode(error)
+      throw new sdk.SdkError(code === 'chat_network' ? 'storage_network' :
+        (code.startsWith('chat_http_') || error.status >= 500) ? `storage_http_${error.status}` : code, 'Encrypted history request failed.')
     }
+  }
+  canUseStoredText(error) {
+    return liveConnectionErrors.has(error?.code) && this.conversation.canSend && this.session?.expiresAt > Date.now()
   }
   error(error) {
     if (this.closed || error?.code === 'vault_locked' || error?.code === 'connection_cancelled') return
     if (import.meta.env.DEV) console.warn('GharWork chat diagnostic:', error?.code || error?.name, error?.message)
-    if ([401, 403, 404].includes(error?.status) || /storage_http_(401|403|404)/.test(error?.code || '')) {
+    if (this.canUseStoredText(error)) return
+    if (denied(error)) {
       this.conversation.canSend = false
       this.client?.disconnect()
       this.emit({ ready: false, connected: false, canSend: false })
@@ -113,9 +125,13 @@ export class GharworkChat {
       this.refreshed = Date.now()
       this.emit({ error: '', ready: true })
     } catch (error) {
-      if ([401, 403, 404].includes(error.status)) { this.conversation.canSend = false; this.emit({ canSend: false }) }
+      if (denied(error)) { this.conversation.canSend = false; this.emit({ ready: false, canSend: false }) }
       if (!this.closed && this.conversation.canSend && this.retryCount < 3) {
         this.retry = setTimeout(() => this.reconnect().then(() => this.synchronize()).catch(e => this.error(e)), 1000 * 2 ** this.retryCount++)
+      }
+      if (!this.closed && this.canUseStoredText(error)) {
+        this.emit({ error: '', ready: true, connected: false })
+        return
       }
       throw error
     } finally { this.busy = false }
@@ -180,21 +196,46 @@ export class GharworkChat {
   async send(payload) {
     if (this.closed) throw new Error('storage_closed')
     if (!this.conversation.canSend) throw new Error('chat_booking_not_active')
-    const peer = this.peer()
-    if (!peer) throw new Error('The other device must enroll before sending.')
     const text = encodeMessage(payload)
-    if (this.client.connectedPeerIds.includes(peer)) {
-      const receipt = this.client.sendText(peer, text)
+    const connectedPeer = this.peer(true)
+    let receipt
+    if (connectedPeer) {
+      try { receipt = this.client.sendText(connectedPeer, text) }
+      catch (error) { if (!['not_authorized', 'unknown_device', 'peer_unavailable'].includes(error.code)) throw error }
+    }
+    if (receipt) {
       this.merge({ ...payload, id: receipt.id, createdAt: Date.now(), from: 'me', delivery: 'queued', persistence: 'pending' })
       receipt.completion.then(value => this.merge({ id: receipt.id, delivery: value.status })).catch(error => this.error(error))
       receipt.persistence?.then(value => this.merge({ id: receipt.id, persistence: value.status })).catch(error => this.error(error))
-    } else {
-      const receipt = await this.client.history.saveOfflineText(this.session.sessionId, peer, text)
-      this.merge({ ...payload, id: receipt.id, createdAt: Date.now(), from: 'me', delivery: 'stored', persistence: receipt.status })
-      if (receipt.status === 'failed' && !receipt.localSaved) throw new Error('Offline message storage failed.')
+      return
     }
+    if (this.session?.expiresAt <= Date.now() + 15000) await this.reconnect()
+    const save = () => {
+      if (this.closed) throw new Error('storage_closed')
+      if (!this.conversation.canSend) throw new Error('chat_booking_not_active')
+      const peer = this.peer()
+      if (!peer) throw new Error('The other device must enroll before sending.')
+      return this.client.history.saveOfflineText(this.session.sessionId, peer, text)
+    }
+    let stored
+    try { stored = await save() }
+    catch (error) {
+      if (!['offline_send_denied', 'history_device', 'history_session'].includes(error.code)) throw error
+      await this.reconnect()
+      stored = await save()
+    }
+    if (stored.status === 'failed' && !stored.localSaved) {
+      this.messages.delete(stored.id)
+      this.publish()
+      throw new Error(stored.reason || 'storage_failed')
+    }
+    this.merge({ ...payload, id: stored.id, createdAt: Date.now(), from: 'me', delivery: 'stored', persistence: stored.status })
   }
-  typing(active) { const peer = this.peer(true); if (peer) this.client.interactions.typing(peer, active) }
+  typing(active) {
+    const peer = this.peer(true)
+    if (!peer) return
+    try { this.client.interactions.typing(peer, active) } catch { /* Typing is best-effort during reconnection. */ }
+  }
   read(id) {
     const message = this.messages.get(id)
     if (message?.live && !message.read && this.client.connectedPeerIds.includes(message.senderPeerId)) {

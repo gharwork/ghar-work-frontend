@@ -9,6 +9,7 @@ import { useTheme } from './theme.jsx'
 import { Modal, PageSkeleton, useCopy } from './Ui.jsx'
 import Icon from './Icons.jsx'
 import { requestNavigation } from './navigation.js'
+import { workspaceRoute } from './routes.js'
 import { useChatWorkspace } from './chatModel.js'
 import { useChatDevice } from './useChatDevice.js'
 import {
@@ -60,7 +61,7 @@ export default function AppScreen({
 
   const { colors } = useTheme()
   const [tab, setTab] = useState(() =>
-    normalizeTab(location.hash.slice(1), user?.role_key)
+    normalizeTab(workspaceRoute(location), user?.role_key)
   )
   const [online, setOnline] = useState(navigator.onLine)
   const content = useRef(null)
@@ -135,8 +136,9 @@ export default function AppScreen({
     (next, replace = false, position = historyPosition.current) => {
       const target = normalizeTab(next, user?.role_key)
       const url = new URL(location.href)
-      url.hash = target
-      const push = !replace && location.hash !== url.hash
+      url.pathname = '/' + target
+      url.hash = ''
+      const push = !replace && location.pathname !== url.pathname
       const nextPosition = push ? historyPosition.current + 1 : position
       history[push ? 'pushState' : 'replaceState'](
         { ...history.state, gwPosition: nextPosition },
@@ -155,8 +157,8 @@ export default function AppScreen({
       requestNavigation(() => commitTab(next))
   }
   useEffect(() => {
-    const hash = () => {
-      const next = normalizeTab(location.hash.slice(1), user?.role_key)
+    const onHistory = () => {
+      const next = normalizeTab(workspaceRoute(location), user?.role_key)
       const position = Number.isInteger(history.state?.gwPosition)
         ? history.state.gwPosition
         : historyPosition.current + 1
@@ -192,12 +194,12 @@ export default function AppScreen({
       }
     }
     const connection = () => setOnline(navigator.onLine)
-    commitTab(normalizeTab(location.hash.slice(1), user?.role_key), true)
-    window.addEventListener('hashchange', hash)
+    commitTab(workspaceRoute(location), true)
+    window.addEventListener('popstate', onHistory)
     window.addEventListener('online', connection)
     window.addEventListener('offline', connection)
     return () => {
-      window.removeEventListener('hashchange', hash)
+      window.removeEventListener('popstate', onHistory)
       window.removeEventListener('online', connection)
       window.removeEventListener('offline', connection)
     }

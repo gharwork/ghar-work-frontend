@@ -11,6 +11,7 @@ import { useCopy, useUi } from './Ui.jsx'
 import * as api from './api.js'
 import { turnOffJobPush } from './jobPush.js'
 import { BookingSharingProvider } from './BookingLocation.jsx'
+import { workspaceRoute } from './routes.js'
 
 const SIGNUP_ROLE_KEY = 'gw_signup_role'
 const ROLE_LABELS = { CUSTOMER: 'Customer', WORKER: 'Worker', ADMIN: 'Administrator' }
@@ -57,7 +58,7 @@ export default function App() {
 
   const enterApp = useCallback((home = false) => {
     if (home || homeAfterRestore.current)
-      history.replaceState(history.state, '', `${location.pathname}${location.search}#home`)
+      history.replaceState(history.state, '', `/home${location.search}`)
     homeAfterRestore.current = false
     setScreen('app')
   }, [])
@@ -146,7 +147,7 @@ export default function App() {
     window.addEventListener('gw:session-changed', changed)
     window.addEventListener('gw:session-only', sessionOnly)
     if (api.hasTokens()) restore()
-    else setScreen(/^#worker\/[1-9]\d*$/.test(location.hash) ? 'app' : 'login')
+    else setScreen(/^worker\/[1-9]\d*$/.test(workspaceRoute(location)) ? 'app' : 'login')
     return () => {
       epoch.current += 1
       window.removeEventListener('gw:session-expired', expired)
@@ -180,7 +181,7 @@ export default function App() {
       history.replaceState(
         history.state,
         '',
-        `${location.pathname}${location.search}`
+        `/${location.search}`
       )
     }
   }
@@ -191,7 +192,6 @@ export default function App() {
     setError(null)
     try {
       const { account } = await api.googleSignIn(credential, signupRoleRef.current)
-      homeAfterRestore.current = true
       await restore(account)
     } catch (failure) {
       setError(failure)
@@ -242,7 +242,6 @@ export default function App() {
         onResend={() => api.requestPhone(phone)}
         onVerify={async (code) => {
           const { account } = await api.verifyPhone(phone, code, signupRoleRef.current)
-          homeAfterRestore.current = true
           await restore(account)
         }}
       />
@@ -315,7 +314,7 @@ export default function App() {
           history.replaceState(
             history.state,
             '',
-            `${location.pathname}${location.search}#home`
+            `/home${location.search}`
           )
           setScreen('profile')
         }}

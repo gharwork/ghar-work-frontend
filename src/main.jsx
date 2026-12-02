@@ -6,6 +6,7 @@ import SplashScreen from './SplashScreen.jsx'
 import { LangProvider } from './i18n.jsx'
 import { ThemeProvider } from './theme.jsx'
 import { ErrorBoundary, UiProvider } from './Ui.jsx'
+import { isAdminRoute } from './routes.js'
 import './theme.css'
 import './styles.css'
 import './dark.css'
@@ -26,7 +27,6 @@ import './styles/luxe/motion.css'
 import './styles/luxe/effects.css'
 
 const AdminPortal = lazy(() => import('./AdminPortal.jsx'))
-const isAdminRoute = location.pathname.replace(/\/+$/, '') === '/admin'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -35,7 +35,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <ErrorBoundary>
           <UiProvider>
             <ServiceStatus />
-            {isAdminRoute ? (
+            {isAdminRoute(location) ? (
               <Suspense fallback={<SplashScreen />}>
                 <AdminPortal />
               </Suspense>

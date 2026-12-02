@@ -1,6 +1,7 @@
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { request } from './api.js'
 import { useCopy } from './Ui.jsx'
+import { locateDevice } from './location.js'
 
 const Sharing = createContext(null)
 const LiveMap = lazy(() => import('./BookingLocationMap.jsx'))
@@ -17,6 +18,7 @@ export function BookingSharingProvider({ children }) {
     active.current = null
     if (current) {
       clearTimeout(current.timer)
+      current.controller.abort()
       if (current.session) update(current.id, 'DELETE', { session: current.session }).catch(() => {})
     }
     setBookingId(null)
@@ -29,13 +31,14 @@ export function BookingSharingProvider({ children }) {
   const start = async id => {
     stop()
     if (!navigator.geolocation) { setStatus('unavailable'); return }
-    const current = { id }
+    const current = { id, controller: new AbortController() }
     active.current = current
     setBookingId(id)
     setStatus('waiting')
-    const getPoint = () => navigator.geolocation.getCurrentPosition(async position => {
-      if (active.current !== current) return
+    const getPoint = async () => {
       try {
+        const position = await locateDevice({ signal: current.controller.signal, maximumAge: 5000 })
+        if (active.current !== current) return
         if (!current.session) {
           current.session = (await update(id, 'POST')).data.session
           if (active.current !== current) {
@@ -49,16 +52,12 @@ export function BookingSharingProvider({ children }) {
         if (current === active.current) setStatus('sharing')
       } catch (error) {
         if (current !== active.current) return
+        if (error.code === 1) { stop(); setStatus('denied'); return }
         if ([401, 403, 404, 409].includes(error.status)) { stop(); setStatus('ended'); return }
         setStatus('retrying')
       }
       if (current === active.current) current.timer = setTimeout(getPoint, 10000)
-    }, error => {
-      if (current !== active.current) return
-      if (error.code === 1) { stop(); setStatus('denied'); return }
-      setStatus('retrying')
-      current.timer = setTimeout(getPoint, 10000)
-    }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 })
+    }
     getPoint()
   }
   const messages = {
@@ -81,7 +80,8 @@ export function BookingSharingProvider({ children }) {
 export function BookingLocationPanel({ booking, worker }) {
   const copy = useCopy()
   const sharing = useContext(Sharing)
-  const [point, setPoint] = useState(null)
+  const [sample, setSample] = useState(null)
+  const point = sample?.id === booking.id ? sample.point : null
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     if (worker) return
@@ -90,9 +90,12 @@ export function BookingLocationPanel({ booking, worker }) {
     const refresh = async () => {
       try {
         const { data } = await request(endpoint(booking.id), { auth: true, signal: controller.signal })
-        if (!controller.signal.aborted) { setPoint(data); setFailed(false) }
-      } catch {
-        if (!controller.signal.aborted) { setFailed(true); setPoint(null) }
+        if (!controller.signal.aborted) { setSample({ id: booking.id, point: data }); setFailed(false) }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          if ([401, 403, 404].includes(error.status)) setSample(null)
+          setFailed(true)
+        }
       }
       if (!controller.signal.aborted) timer = setTimeout(refresh, 8000)
     }

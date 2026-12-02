@@ -114,7 +114,7 @@ async function fixture(role = 'CUSTOMER', width = 1440) {
   const page = await context.newPage()
   page.setDefaultTimeout(8000)
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto(`${base}/#messages`)
+  await page.goto(`${base}/messages`)
   if (role !== 'ADMIN')
     await shown(
       page.getByRole('heading', {
@@ -441,10 +441,10 @@ try {
       })
       await button(mobile.page, 'Close dialog').click()
       await button(mobile.page, 'Back to chats').click()
-      await mobile.page.evaluate(() => { location.hash = 'settings' })
+      await mobile.page.goto(base + '/settings')
       await mobile.page.getByRole('radio', { name: 'Dark', exact: true }).check()
       await mobile.page.getByLabel('Language', { exact: true }).selectOption('ur')
-      await mobile.page.evaluate(() => { location.hash = 'messages' })
+      await mobile.page.goto(base + '/messages')
       await mobile.page.locator('.msg-conversation').first().click()
       assert.equal(await mobile.page.locator('html').getAttribute('lang'), 'ur')
       assert.equal(

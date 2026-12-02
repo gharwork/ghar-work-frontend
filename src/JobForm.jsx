@@ -4,13 +4,20 @@ import { saveJob } from './jobsApi.js'
 import { ErrorNotice, Field, PendingButton, useRemote } from './ApiUi.jsx'
 import { useCopy } from './Ui.jsx'
 import LocationField from './LocationField.jsx'
-import { locationValues, locationErrors } from './location.js'
+import { locationValues, locationErrors, locationKeys } from './location.js'
 import { useUnsavedChanges } from './useUnsavedChanges.jsx'
 
 export default function JobForm({ job, profile, categoryId, onSaved, onCancel }) {
   const copy = useCopy()
   const categories = useRemote(listCategories)
-  const [initial] = useState(() => ({ title: job?.title || '', description: job?.description || '', service_category: String(job?.service_category?.id ?? job?.service_category ?? categoryId ?? ''), budget: job?.budget == null ? '' : String(job.budget), ...locationValues(job || profile), formatted_address: (job || profile)?.formatted_address || [profile?.address_line, profile?.city].filter(Boolean).join(', ') }))
+  const [initial] = useState(() => ({
+    title: job?.title || '', description: job?.description || '',
+    service_category: String(job?.service_category?.id ?? job?.service_category ?? categoryId ?? ''),
+    budget: job?.budget == null ? '' : String(job.budget),
+    ...locationValues(job || profile),
+    formatted_address: job ? job.formatted_address || '' :
+      profile?.formatted_address || [profile?.address_line, profile?.city].filter(Boolean).join(', '),
+  }))
   const [values, setValues] = useState(initial)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -26,8 +33,10 @@ export default function JobForm({ job, profile, categoryId, onSaved, onCancel })
     if (values.budget !== '' && (!/^\d+(\.\d{1,2})?$/.test(String(values.budget)) || Number(values.budget) > 99999999.99)) fields.budget = 'Enter a non-negative budget with up to two decimal places.'
     if (Object.keys(fields).length) { setError(new ApiError('Please check the highlighted fields.', 400, fields)); return }
     const payload = {}
+    const locationChanged = locationKeys.some(key => values[key] !== initial[key])
     for (const [key, raw] of Object.entries(values)) {
-      if (job && JSON.stringify(raw) === JSON.stringify(initial[key])) continue
+      const sendLocation = locationChanged && locationKeys.includes(key)
+      if (job && !sendLocation && JSON.stringify(raw) === JSON.stringify(initial[key])) continue
       payload[key] = key === 'service_category' ? Number(raw) : key === 'budget' ? (raw === '' ? null : String(raw)) : typeof raw === 'string' ? raw.trim() : raw
     }
     pending.current = true; setBusy(true); setError(null)

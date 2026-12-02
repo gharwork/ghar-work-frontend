@@ -5,8 +5,11 @@ import AdminShell from './components/admin/layout/AdminShell.jsx'
 import { requestNavigation } from './navigation.js'
 import SplashScreen from './SplashScreen.jsx'
 import { useCopy } from './Ui.jsx'
+import { adminRoute } from './routes.js'
+import { resolveSection, sectionPath } from './components/admin/layout/adminNav.js'
 
-const currentSection = () => location.hash.slice(1)
+const currentSection = () => sectionPath(resolveSection(adminRoute(location)))
+const sectionUrl = section => `/admin${section ? '/'+section : ''}${location.search}`
 
 export default function AdminPortal() {
   const copy = useCopy()
@@ -44,16 +47,21 @@ export default function AdminPortal() {
 
   useEffect(() => {
     const expired = () => showLogin('expired')
-    const hashChanged = () => setSection(currentSection())
+    const historyChanged = () => {
+      const next = currentSection()
+      history.replaceState(history.state, '', sectionUrl(next))
+      setSection(next)
+    }
     window.addEventListener('gw:session-expired', expired)
     window.addEventListener('gw:session-changed', restore)
-    window.addEventListener('hashchange', hashChanged)
+    window.addEventListener('popstate', historyChanged)
+    historyChanged()
     restore()
     return () => {
       attempt.current += 1
       window.removeEventListener('gw:session-expired', expired)
       window.removeEventListener('gw:session-changed', restore)
-      window.removeEventListener('hashchange', hashChanged)
+      window.removeEventListener('popstate', historyChanged)
     }
   }, [restore, showLogin])
 
@@ -85,7 +93,7 @@ export default function AdminPortal() {
     } finally {
       setBusy(false)
       setError(null)
-      history.replaceState(history.state, '', location.pathname)
+      history.replaceState(history.state, '', sectionUrl(''))
       setSection('')
       showLogin()
     }
@@ -115,7 +123,8 @@ export default function AdminPortal() {
       onLogout={() => requestNavigation(signOut)}
       onNavigate={(next) =>
         requestNavigation(() => {
-          history.pushState(history.state, '', `${location.pathname}${next ? `#${next}` : ''}`)
+          if (next === section) return
+          history.pushState(history.state, '', sectionUrl(next))
           setSection(next)
           window.scrollTo({ top: 0, behavior: 'instant' })
         })

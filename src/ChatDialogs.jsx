@@ -4,6 +4,7 @@ import { EmptyState, Modal, useCopy } from './Ui.jsx'
 import Icon from './ChatIcon.jsx'
 import { ChatAvatar } from './ChatCall.jsx'
 import { chatMoney, chatText } from './chatModel.js'
+import { locateDevice } from './location.js'
 
 export function NewConversation({ contacts, worker, onSelect, onClose }) {
   const copy = useCopy()
@@ -259,21 +260,20 @@ export function LocationDialog({ onClose, onSubmit, disabled = false }) {
   const [locating, setLocating] = useState(false)
   const [feedback, setFeedback] = useState('')
   const [sending, setSending] = useState(false)
-  const locate = () => {
+  const locate = async () => {
     if (!navigator.geolocation) {
       setFeedback(copy('Location is unavailable. Enter an address below.', 'مقام دستیاب نہیں۔ نیچے پتہ لکھیں۔'))
       return
     }
     setLocating(true); setFeedback('')
-    navigator.geolocation.getCurrentPosition(({ coords }) => {
+    try {
+      const { coords } = await locateDevice()
       setPoint({ lat: Number(coords.latitude.toFixed(6)), lng: Number(coords.longitude.toFixed(6)) })
-      setLocating(false)
-    }, error => {
-      setLocating(false)
+    } catch (error) {
       setFeedback(error.code === 1
         ? copy('Location permission is off. You can still send an address.', 'مقام کی اجازت بند ہے۔ آپ پتہ لکھ کر بھیج سکتے ہیں۔')
         : copy('Could not find your location. Try again or type an address.', 'مقام نہیں ملا۔ دوبارہ کوشش کریں یا پتہ لکھیں۔'))
-    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 })
+    } finally { setLocating(false) }
   }
   return (
     <Modal title={copy('Share a location', 'مقام بھیجیں')} onClose={() => { if (!sending) onClose() }}>

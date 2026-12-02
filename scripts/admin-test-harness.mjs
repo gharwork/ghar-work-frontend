@@ -79,7 +79,7 @@ export async function openAs(browser, account, path, errors, viewport = { width:
   const page = await context.newPage()
   page.setDefaultTimeout(15000)
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto(`${base}/${path}`, { waitUntil: 'domcontentloaded', timeout: 90000 })
+  await page.goto(new URL(path, base + '/').href, { waitUntil: 'domcontentloaded', timeout: 90000 })
   return page
 }
 
