@@ -3,7 +3,10 @@ import { call, decodeMessage, encodeMessage, friendlyChatError, loadMuvlk } from
 
 export { chatBootstrap, deviceScope, friendlyChatError, loadMuvlk } from './chatProtocol.js'
 
-const liveConnectionErrors = new Set(['connection_failed', 'authorization_timeout', 'signaling_error', 'control_lost'])
+const liveConnectionErrors = new Set([
+  'connection_failed', 'connection_cancelled', 'authorization_timeout',
+  'signaling_error', 'signaling_rejected', 'control_lost',
+])
 const denied = error => [401, 403, 404].includes(error?.status) ||
   /^(chat_http_(401|403|404)|chat_(blocked|forbidden|not_found|identity|origin|member_inactive|booking_not_active|device_not_approved|device_reenrollment_required)|storage_http_(401|403|404))$/.test(error?.code)
 const apiCode = error => /^chat_[a-z0-9_]+$/.test(error?.message) ? error.message :
@@ -47,6 +50,7 @@ export class GharworkChat {
       try { return await call(this.base + path, body, signal) }
       catch (error) { throw new sdk.SdkError(apiCode(error), 'Chat authorization request failed.') }
     }
+    this.authorize = () => authorized('authorize/', this.vault.identity.enrollment, this.abort.signal)
     const adapter = {
       version: 2,
       save: (scope, envelopes, access, signal) => this.storage('save', { scope, envelopes }, access, signal, sdk),
@@ -57,13 +61,7 @@ export class GharworkChat {
     this.client = new sdk.MuvlkClient({ enabled: true, appId: this.config.appId,
       signalingUrl: this.config.signalingUrl, identity: this.vault.identity, pins: this.vault.pins,
       iceServers: this.config.iceServers, iceTransportPolicy: this.config.iceTransportPolicy,
-      authorize: async (enrollment, signal) => {
-        const authorization = await authorized('authorize/', enrollment, signal)
-        this.session = authorization.session
-        this.emit({ peerEnrolled: Boolean(this.peer()) })
-        this.refreshAt = authorization.grant.expiresAt - 30000
-        return authorization
-      },
+      authorize: async () => this.connectionAuthorization,
       fetchSession: async (id, signal) => {
         const session = await authorized(`sessions/${encodeURIComponent(id)}/`, undefined, signal)
         this.session = session
@@ -121,8 +119,14 @@ export class GharworkChat {
     clearTimeout(this.retry)
     this.busy = true
     try {
+      // Fetch the backend grant before the SDK starts its signaling deadline.
+      const authorization = await this.authorize()
+      if (this.closed || !this.conversation.canSend) return
+      this.session = authorization.session
+      this.refreshAt = authorization.grant.expiresAt - 30000
+      this.emit({ peerEnrolled: Boolean(this.peer()) })
+      this.connectionAuthorization = authorization
       await this.client.reconnect()
-      this.refreshed = Date.now()
       this.emit({ error: '', ready: true })
     } catch (error) {
       if (denied(error)) { this.conversation.canSend = false; this.emit({ ready: false, canSend: false }) }
@@ -134,7 +138,10 @@ export class GharworkChat {
         return
       }
       throw error
-    } finally { this.busy = false }
+    } finally {
+      this.connectionAuthorization = undefined
+      this.busy = false
+    }
   }
   async maintain() {
     if (this.closed || this.busy || this.maintenance) return

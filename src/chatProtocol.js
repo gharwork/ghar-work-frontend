@@ -76,6 +76,8 @@ export const friendlyChatError = error => {
   if (/storage_closed|connection_cancelled/.test(code)) return 'This conversation was closed. Open it again to send your message.'
   if (/storage_network|storage_http_5\d\d|storage_failed|storage_cancelled/.test(code)) return 'Encrypted messages could not sync. Please retry shortly.'
   if (/chat_session_missing|offline_send_denied|history_device|history_session|history_authorization_expired|grant_expired|not_authorized/.test(code)) return 'Your chat session needs to reconnect. Retry to reopen it.'
-  if (/chat_network|connection_failed|authorization_timeout|signaling_|control_lost/.test(code)) return 'Could not connect to chat. Check your connection and retry.'
+  if (/authorization_timeout/.test(code)) return 'Chat took too long to open. Retry to reconnect.'
+  if (/signaling_|control_lost/.test(code)) return 'The live chat connection dropped. Retry to reconnect.'
+  if (/chat_network|connection_failed/.test(code)) return 'Could not reach the chat service. Check your connection and retry.'
   return 'Chat could not complete this request. Please retry.'
 }
