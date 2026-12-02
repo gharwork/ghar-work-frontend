@@ -99,7 +99,8 @@ function expire() {
 
 async function transport(path, { method = 'GET', body, token, signal, health = false, historyToken } = {}) {
   const headers = { Accept: 'application/json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const isForm = body instanceof URLSearchParams
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
   if (historyToken) headers['X-Muvlk-History'] = historyToken
   const diagnostics = {
@@ -131,7 +132,7 @@ async function transport(path, { method = 'GET', body, token, signal, health = f
     response = await fetch(`${BASE_URL}${health ? '' : '/api/v1'}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: isForm || body === undefined ? body : JSON.stringify(body),
       signal: controller.signal,
     })
     const contentType = response.headers.get('content-type')?.split(';')[0].trim()
@@ -294,10 +295,13 @@ export function normalizePhone(number) {
 export const verifyPhone = (phone, code, role_key) =>
   signIn(`${API_PATHS.phone}verify-otp/`, { phone: normalizePhone(phone), code, role_key })
 export const requestPhone = async (phone, link = false) => {
+  // A form-encoded sign-in request can go to the API without a CORS preflight.
+  const body = new URLSearchParams({ phone: normalizePhone(phone) })
+  if (link) body.set('purpose', 'phone_link')
   const { data } = await request(`${link ? '/auth/phone/' : API_PATHS.phone}request-otp/`, {
     method: 'POST',
     auth: link,
-    body: { phone: normalizePhone(phone), ...(link ? { purpose: 'phone_link' } : {}) },
+    body,
   })
   return data
 }

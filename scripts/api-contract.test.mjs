@@ -20,7 +20,15 @@ async function setup(handler, { documented = false, production = false, locks, s
   }
   const calls = []
   globalThis.fetch = async (url, options) => {
-    const call = { path: new URL(url).pathname, query: new URL(url).searchParams, method: options.method, body: options.body ? JSON.parse(options.body) : null, headers: options.headers, signal: options.signal }
+    const request = new Request(url, options)
+    const contentType = request.headers.get('content-type')
+    let body = null
+    if (request.body) {
+      body = contentType?.startsWith('application/x-www-form-urlencoded')
+        ? Object.fromEntries(new URLSearchParams(options.body))
+        : JSON.parse(options.body)
+    }
+    const call = { path: new URL(url).pathname, query: new URL(url).searchParams, method: options.method, body, contentType, headers: options.headers, signal: options.signal }
     calls.push(call)
     return handler(call, calls)
   }
@@ -51,7 +59,10 @@ for (const documented of [false, true]) {
     assert.deepEqual(await api.requestPhone('03001234567'), { expires_in: 300 })
     await api.verifyPhone('03001234567', '123456', 'WORKER')
     assert.equal(calls[0].body.phone, '+923001234567')
+    assert.match(calls[0].contentType, /^application\/x-www-form-urlencoded\b/)
+    assert.equal(calls[0].headers.Authorization, undefined)
     assert.deepEqual(calls[1].body, { phone: '+923001234567', code: '123456', role_key: 'WORKER' })
+    assert.equal(calls[1].contentType, 'application/json')
     assert.equal(calls[0].path, `/api/v1/${documented ? 'phone' : 'auth/phone'}/request-otp/`)
     assert.equal(calls[1].headers.Authorization, undefined)
   })
@@ -69,6 +80,8 @@ test('Phone linking keeps current tokens and always sends authenticated purpose'
   api.setTokens({ access: 'a', refresh: 'r' })
   await api.requestPhone('03001234567', true); await api.linkPhone('03001234567', '123456')
   assert.equal(calls[0].path, '/api/v1/auth/phone/request-otp/')
+  assert.deepEqual(calls[0].body, { phone: '+923001234567', purpose: 'phone_link' })
+  assert.equal(calls[0].headers.Authorization, 'Bearer a')
   assert.equal(calls[1].body.purpose, 'phone_link')
   assert.equal(calls[1].body.phone, '+923001234567')
   assert.equal(calls[1].headers.Authorization, 'Bearer a')
