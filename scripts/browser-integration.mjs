@@ -65,6 +65,7 @@ async function fixture(options = {}) {
     if (path === '/auth/role/') { state.user.role_key = body.role_key; state.user.role_display_name = body.role_key; return respond(state.user) }
     if (path === '/auth/logout/') return respond(null)
     if (path === '/auth/token/refresh/') return respond(null, 401, 'Session expired')
+    if (path === '/customer/job-alerts/' || path === '/worker/job-alerts/') return respond([], 200, '', { unread: 0, push_key: '' })
     if (path === '/roles/') return paginated([{ id: 1, role_key: 'CUSTOMER', role_display_name: 'Customer' }, { id: 2, role_key: 'WORKER', role_display_name: 'Worker' }, { id: 3, role_key: 'ADMIN', role_display_name: 'Admin' }])
     if (path === '/categories/') return state.categoryFailure ? respond(null, 503, 'Categories unavailable') : respond([categories[(url.searchParams.get('page') || '1') === '1' ? 0 : 1]], 200, '', { pagination: { next: (url.searchParams.get('page') || '1') === '1' ? 'next' : null } })
     if (path === '/users/') return paginated([state.user, { ...userFor('CUSTOMER', 8), first_name: 'Sara' }])

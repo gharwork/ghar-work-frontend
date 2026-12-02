@@ -1,6 +1,6 @@
 import { request } from './api.js'
 
-const path = '/worker/push-device/'
+const path = role => role === 'CUSTOMER' ? '/customer/push-device/' : '/worker/push-device/'
 export const supportsPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 
 export async function getDeviceSubscription() {
@@ -9,16 +9,16 @@ export async function getDeviceSubscription() {
   return registration?.pushManager.getSubscription() || null
 }
 
-export async function turnOffJobPush() {
+export async function turnOffJobPush(role) {
   const subscription = await getDeviceSubscription()
   if (!subscription) return
   const endpoint = subscription.endpoint
   await subscription.unsubscribe()
-  await request(path, { auth: true, method: 'DELETE', body: { endpoint } })
+  await request(path(role), { auth: true, method: 'DELETE', body: { endpoint } })
 }
 
-export async function turnOnJobPush(publicKey) {
-  const permission = await Notification.requestPermission()
+export async function turnOnJobPush(publicKey, role) {
+  const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission()
   if (permission !== 'granted') return false
   await navigator.serviceWorker.register('/job-alert-sw.js')
   const registration = await navigator.serviceWorker.ready
@@ -27,7 +27,7 @@ export async function turnOnJobPush(publicKey) {
   if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes })
   try {
     const { endpoint, keys } = subscription.toJSON()
-    await request(path, { auth: true, method: 'PUT', body: { endpoint, ...keys } })
+    await request(path(role), { auth: true, method: 'PUT', body: { endpoint, ...keys } })
     return true
   } catch (error) {
     await subscription.unsubscribe()

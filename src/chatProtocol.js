@@ -33,8 +33,9 @@ export function deviceScope(config, savedId) {
 }
 
 // This is a GharWork payload inside documented SDK text, not a Muvlk endpoint.
-export const encodeMessage = ({ text, reply, type, point }) => JSON.stringify({ kind: 'gharwork-text', version: 1, text, reply: reply || null,
-  ...(type === 'location' && { type, point }) })
+export const encodeMessage = ({ text, reply, type, point, when, note }) => JSON.stringify({ kind: 'gharwork-text', version: 1, text, reply: reply || null,
+  ...(type === 'location' && { type, point }),
+  ...(type === 'schedule' && { type, when, note }) })
 export function decodeMessage(text) {
   try {
     const value = JSON.parse(text)
@@ -45,6 +46,10 @@ export function decodeMessage(text) {
         result.type = 'location'
         if (Number.isFinite(value.point?.lat) && Math.abs(value.point.lat) <= 90 &&
             Number.isFinite(value.point?.lng) && Math.abs(value.point.lng) <= 180) result.point = { lat: value.point.lat, lng: value.point.lng }
+      }
+      if (value.type === 'schedule' && typeof value.when === 'string' && value.when.length <= 120 &&
+          typeof value.note === 'string' && value.note.length <= 500) {
+        Object.assign(result, { type: 'schedule', when: value.when, note: value.note })
       }
       return result
     }

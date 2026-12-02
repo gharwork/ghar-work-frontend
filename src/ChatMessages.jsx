@@ -209,7 +209,7 @@ export default function Message({
                   <Icon name="calendar" size={22} />
                 </span>
                 <div>
-                  <small>{copy('SUGGESTED VISIT', 'تجویز کردہ وزٹ')}</small>
+                  <small>{copy('Suggested visit', 'تجویز کردہ وزٹ')}</small>
                   <strong>{chatText(message.when, copy)}</strong>
                   {message.note && <p>{chatText(message.note, copy)}</p>}
                 </div>

@@ -32,7 +32,7 @@ export default function WorkspaceSettings({ user, profile, onNavigate, onSession
       </select>
     </div>
     {profile?.formatted_address && <div className="gw-language-choice"><MapPin size={20} /><div><strong>{copy('Saved address', 'محفوظ پتہ')}</strong><p>{profile.formatted_address}</p></div></div>}
-    {user?.role_key === 'WORKER' && <div className="gw-language-choice"><strong>{copy('Nearby job alerts', 'قریبی کام کی اطلاعات')}</strong><JobAlerts profile={profile} onNavigate={onNavigate} /></div>}
+    {['CUSTOMER', 'WORKER'].includes(user?.role_key) && <div className="gw-language-choice"><strong>{copy('Notifications', 'اطلاعات')}</strong><JobAlerts role={user.role_key} profile={profile} onNavigate={onNavigate} /></div>}
     <button className="gw-button gw-secondary gw-session-setting" onClick={onSession} disabled={signingOut}><LogOut size={17} />{user ? copy('Sign out', 'سائن آؤٹ') : copy('Sign in', 'سائن ان')}</button>
   </div>
 }

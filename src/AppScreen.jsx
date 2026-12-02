@@ -19,6 +19,7 @@ import {
   workspaceLabel,
 } from './components/layout/navigation.js'
 import { useNewJobCount } from './components/worker/newJobs.js'
+import JobAlerts from './components/worker/JobAlerts.jsx'
 
 const navIcons = { home: House, jobs: BriefcaseBusiness, services: Wrench, bookings: CalendarCheck,
   messages: MessagesSquare, verification: BadgeCheck, account: UserRound, settings: Settings }
@@ -287,6 +288,8 @@ export default function AppScreen({
           ref={content}
           tabIndex={-1}
         >
+          {tab === 'home' && ['CUSTOMER', 'WORKER'].includes(user?.role_key) &&
+            <div className="gw-home-notifications"><JobAlerts role={user.role_key} profile={profile} onNavigate={navigate} /></div>}
           <div className="gw-page-enter" key={selectedTab === 'messages' ? `messages-${user?.id}` : tab}>
             <Suspense fallback={selectedTab === 'messages' ? <ChatLoading /> : <PageSkeleton />}>
               {tab === 'home' && !worker && (

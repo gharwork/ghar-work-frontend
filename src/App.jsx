@@ -162,7 +162,7 @@ export default function App() {
     epoch.current += 1
     setBusy(true)
     try {
-      if (user?.role_key === 'WORKER') await turnOffJobPush().catch(() => {})
+      if (['CUSTOMER', 'WORKER'].includes(user?.role_key)) await turnOffJobPush(user.role_key).catch(() => {})
       await api.logout()
     } catch {
       notify(

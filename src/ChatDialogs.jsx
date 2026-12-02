@@ -190,32 +190,46 @@ export function OfferDialog({ worker, offer, onClose, onSubmit }) {
   )
 }
 
-export function ScheduleDialog({ onClose, onSubmit }) {
+export function ScheduleDialog({ onClose, onSubmit, disabled = false }) {
   const copy = useCopy()
   const [date, setDate] = useState('')
-  const [time, setTime] = useState('15:00')
+  const [time, setTime] = useState('')
   const [note, setNote] = useState('')
-  const today = new Date().toLocaleDateString('en-CA')
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
+  const now = new Date()
+  const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+  const visit = date && time ? new Date(`${date}T${time}`) : null
+  const valid = visit && Number.isFinite(visit.getTime()) && visit > now
+  const when = valid ? new Intl.DateTimeFormat(copy('en-PK', 'ur-PK'), {
+    weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+    hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+  }).format(visit) : ''
   return (
     <Modal
       title={copy('Suggest a visit time', 'وزٹ کا وقت تجویز کریں')}
-      onClose={onClose}
+      onClose={() => { if (!sending) onClose() }}
     >
       <form
         className="msg-dialog-body"
-        onSubmit={(event) => {
+        onSubmit={async (event) => {
           event.preventDefault()
-          onSubmit({
-            type: 'schedule',
-            when: `${new Date(`${date}T${time}`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${new Date(`${date}T${time}`).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })}`,
-            note: note.trim(),
-          })
+          if (sending || disabled || !valid || visit.getTime() <= Date.now()) return
+          setSending(true)
+          setError('')
+          try {
+            const message = note.trim()
+            await onSubmit({ type: 'schedule', when, note: message,
+              text: `Suggested visit: ${when}${message ? '\n' + message : ''}` })
+          } catch {
+            setError(copy('Could not send the suggestion. Try again.', 'تجویز نہیں بھیجی جا سکی۔ دوبارہ کوشش کریں۔'))
+          } finally { setSending(false) }
         }}
       >
         <p className="msg-muted">
           {copy(
-            'Share a convenient time in the conversation. Your booking stays unchanged.',
-            'گفتگو میں مناسب وقت تجویز کریں۔ بکنگ تبدیل نہیں ہو گی۔'
+            'Pick a time for the visit. The other person can reply in chat.',
+            'وزٹ کا وقت چنیں۔ دوسرا شخص چیٹ میں جواب دے سکتا ہے۔'
           )}
         </p>
         <div className="msg-form-grid">
@@ -223,6 +237,7 @@ export function ScheduleDialog({ onClose, onSubmit }) {
             label={copy('Date', 'تاریخ')}
             type="date"
             required
+            disabled={sending}
             min={today}
             value={date}
             onChange={(e) => setDate(e.target.value)}
@@ -231,6 +246,7 @@ export function ScheduleDialog({ onClose, onSubmit }) {
             label={copy('Time', 'وقت')}
             type="time"
             required
+            disabled={sending}
             value={time}
             onChange={(e) => setTime(e.target.value)}
           />
@@ -240,14 +256,21 @@ export function ScheduleDialog({ onClose, onSubmit }) {
           <textarea
             rows="3"
             maxLength="500"
+            disabled={sending}
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
         </label>
-        <button className="gw-button gw-primary" type="submit">
-          {copy('Share visit time', 'وزٹ کا وقت بھیجیں')}
-          <Icon name="send" size={17} />
-        </button>
+        {when && <p className="msg-visit-preview" role="status"><Icon name="calendar" size={18} />{when}</p>}
+        {visit && !valid && <p role="status">{copy('Choose a future date and time.', 'آنے والی تاریخ اور وقت چنیں۔')}</p>}
+        {error && <p role="alert">{error}</p>}
+        <div className="gw-api-actions">
+          <button type="button" className="gw-button gw-secondary" disabled={sending} onClick={onClose}>{copy('Cancel', 'منسوخ کریں')}</button>
+          <button className="gw-button gw-primary" type="submit" disabled={disabled || sending || !valid}>
+            {sending ? copy('Sending…', 'بھیجا جا رہا ہے…') : copy('Share visit time', 'وزٹ کا وقت بھیجیں')}
+            <Icon name="send" size={17} />
+          </button>
+        </div>
       </form>
     </Modal>
   )

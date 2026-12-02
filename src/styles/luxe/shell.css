@@ -72,7 +72,8 @@ html[lang='en'] :is(h1,h2,h3,.font-display) { font-family: var(--gw-display); }
 .gw-sidebar-profile small { font-size: 11px; }
 .gw-sidebar .gw-avatar { background: var(--gw-lilac); color: var(--gw-accent); }
 .gw-more-nav { display: grid; gap: 4px; padding: 12px; }
-.gw-job-bell { position: relative; }
+.gw-home-notifications { display: flex; justify-content: flex-end; margin-block-end: 12px; }
+.gw-job-bell { position: relative; min-width: 44px; min-height: 44px; }
 .gw-trip-map { height: 230px; border-radius: 12px; isolation: isolate; }
 .gw-trip-banner { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 6px 12px; background: var(--gw-surface); color: var(--gw-text); border-bottom: 1px solid var(--gw-border); font-size: 13px; }
 .gw-job-bell b { position: absolute; inset: -4px -5px auto auto; padding: 1px 4px; min-width: 16px; border-radius: 8px; background: var(--gw-accent); color: var(--gw-on-primary); font-size: 10px; }

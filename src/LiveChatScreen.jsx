@@ -8,7 +8,7 @@ import ThreadPanel from './components/chat/ThreadPanel.jsx'
 import Icon from './ChatIcon.jsx'
 import { ChatAvatar } from './ChatCall.jsx'
 import ChatComposer from './ChatComposer.jsx'
-import { LocationDialog } from './ChatDialogs.jsx'
+import { LocationDialog, ScheduleDialog } from './ChatDialogs.jsx'
 import Message from './ChatMessages.jsx'
 import { chatBootstrap, friendlyChatError, GharworkChat } from './muvlkChat.js'
 import './chat.css'
@@ -168,7 +168,7 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
     const anchor = document.createElement('a'); anchor.href = download.url; anchor.download = download.name; anchor.click()
     setTimeout(() => download.revoke(), 1000)
   })
-  const sendLocation = async payload => {
+  const sendDialogMessage = async payload => {
     const current = connection.current
     if (!current || !current.conversation.canSend) throw new Error('chat_unavailable')
     await current.send(payload)
@@ -178,7 +178,7 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
     e.preventDefault()
     const current = connection.current
     if (busy || !dialogText.trim() || !state.canSend || !(state.peerEnrolled || state.connected) || !current) return
-    const prefix = dialog === 'schedule' ? 'Suggested visit time' : 'Fare discussion (booking price unchanged)'
+    const prefix = 'Fare discussion (booking price unchanged)'
     setBusy(true)
     try {
       await current.send({ text: `${prefix}: ${dialogText.trim()}` })
@@ -265,8 +265,9 @@ export default function LiveChatScreen({ user, device, bookingId, onNavigate }) 
         </> : <EmptyState icon="chat" title={bookingId ? copy('This conversation is unavailable', 'یہ گفتگو دستیاب نہیں') : copy('No conversations yet', 'ابھی کوئی گفتگو نہیں')} description={user.role_key === 'WORKER' ? copy('Message a customer from one of their jobs to start a conversation.', 'گفتگو شروع کرنے کے لیے کسٹمر کے کسی کام سے پیغام بھیجیں۔') : copy('Open a professional\'s profile and tap chat to start a conversation.', 'گفتگو شروع کرنے کے لیے کسی ماہر کا پروفائل کھول کر چیٹ پر ٹیپ کریں۔')} action={onNavigate && (user.role_key === 'WORKER' ? copy('Browse customer jobs', 'کسٹمر کے کام دیکھیں') : copy('Find a professional', 'ماہر تلاش کریں'))} onAction={() => onNavigate?.(user.role_key === 'WORKER' ? 'jobs' : 'home')} />}
       </div>
     </>}
-    {dialog === 'location' && <LocationDialog onClose={() => setDialog(null)} onSubmit={sendLocation} disabled={!state.canSend || !(state.peerEnrolled || state.connected)} />}
-    {(dialog === 'schedule' || dialog === 'fare') && <Modal title={dialog === 'schedule' ? 'Suggest a time' : 'Discuss fare'} onClose={() => setDialog(null)}>
+    {dialog === 'location' && <LocationDialog onClose={() => setDialog(null)} onSubmit={sendDialogMessage} disabled={!state.canSend || !(state.peerEnrolled || state.connected)} />}
+    {dialog === 'schedule' && <ScheduleDialog onClose={() => setDialog(null)} onSubmit={sendDialogMessage} disabled={!state.canSend || !(state.peerEnrolled || state.connected)} />}
+    {dialog === 'fare' && <Modal title="Discuss fare" onClose={() => setDialog(null)}>
       <form onSubmit={submitDetail}><label>{copy('Message', 'پیغام')}<textarea required maxLength={3000} value={dialogText} onChange={e => setDialogText(e.target.value)} /></label>
         <p>{copy('This message does not change the booking.', 'یہ پیغام بکنگ تبدیل نہیں کرتا۔')}</p><button className="gw-button gw-primary" disabled={busy || !dialogText.trim() || !state.canSend || !(state.peerEnrolled || state.connected)}>{busy ? copy('Sending...', 'بھیجا جا رہا ہے') : copy('Send suggestion', 'تجویز بھیجیں')}</button></form>
     </Modal>}

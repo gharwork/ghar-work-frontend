@@ -326,7 +326,7 @@ try {
       await page.getByLabel('Time *', { exact: true }).fill('15:30')
       await button(page, 'Share visit time').click()
       await shown(
-        page.getByRole('log').getByText('SUGGESTED VISIT', { exact: true })
+        page.getByRole('log').getByText('Suggested visit', { exact: true })
       )
       assert.ok(requests.every((request) => request.method === 'GET'))
     }
