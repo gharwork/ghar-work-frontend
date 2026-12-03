@@ -679,6 +679,13 @@
   background: var(--gw-lilac);
   color: var(--gw-accent);
 }
+.msg-message-meta .msg-message-retry {
+  align-items: center;
+  min-height: 32px;
+  padding-inline: 8px;
+  font-size: 12px;
+  opacity: 1;
+}
 .msg-bubble blockquote {
   border-left: 2px solid var(--gw-accent);
   background: color-mix(in srgb, var(--gw-accent) 6%, transparent);

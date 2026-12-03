@@ -74,7 +74,7 @@ export const friendlyChatError = error => {
   if (/storage_capacity|session_capacity/.test(code)) return 'This conversation has reached its storage limit. Contact support before sending more messages.'
   if (/storage_http_429|chat_http_429|challenge_limit|outbox_capacity|queue_full/.test(code) || error?.status === 429) return 'Messages are syncing too quickly. Wait a moment and retry.'
   if (/storage_closed|connection_cancelled/.test(code)) return 'This conversation was closed. Open it again to send your message.'
-  if (/storage_network|storage_http_5\d\d|storage_failed|storage_cancelled/.test(code)) return 'Encrypted messages could not sync. Please retry shortly.'
+  if (/storage_network|storage_http_5\d\d|storage_failed|storage_cancelled/.test(code)) return 'Messages could not update. Please retry shortly.'
   if (/chat_session_missing|offline_send_denied|history_device|history_session|history_authorization_expired|grant_expired|not_authorized/.test(code)) return 'Your chat session needs to reconnect. Retry to reopen it.'
   if (/authorization_timeout/.test(code)) return 'Chat took too long to open. Retry to reconnect.'
   if (/signaling_|control_lost/.test(code)) return 'The live chat connection dropped. Retry to reconnect.'

@@ -190,6 +190,46 @@ export function OfferDialog({ worker, offer, onClose, onSubmit }) {
   )
 }
 
+export function FareDialog({ onClose, onSubmit, disabled = false }) {
+  const copy = useCopy()
+  const [amount, setAmount] = useState('')
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
+  const valid = /^\d{1,7}$/.test(amount) && Number(amount) > 0 && Number(amount) <= 1000000
+  return <Modal title={copy('Discuss fare', 'قیمت پر بات کریں')} onClose={() => { if (!sending) onClose() }}>
+    <form className="msg-dialog-body" onSubmit={async event => {
+      event.preventDefault()
+      if (!valid || sending || disabled) return
+      setSending(true)
+      setError('')
+      try {
+        const price = chatMoney(Number(amount))
+        const details = note.trim()
+        await onSubmit({ text: `${copy('Suggested fare', 'تجویز کردہ قیمت')} · ${price}${details ? '\n' + details : ''}` })
+      } catch {
+        setError(copy('Could not send the suggestion. Try again.', 'تجویز نہیں بھیجی جا سکی۔ دوبارہ کوشش کریں۔'))
+      } finally { setSending(false) }
+    }}>
+      <p className="msg-muted">{copy('Suggest a price for the work in this chat.', 'اس گفتگو میں کام کی قیمت تجویز کریں۔')}</p>
+      <Field label={copy('Amount (PKR)', 'رقم (روپے)')} type="number" inputMode="numeric"
+        required min="1" max="1000000" step="1" placeholder="1200" disabled={sending} value={amount}
+        onChange={event => setAmount(event.target.value)} />
+      <Field label={copy('Note (optional)', 'نوٹ (اختیاری)')} multiline rows={3} maxLength={500}
+        placeholder={copy('What does this price include?', 'اس قیمت میں کیا شامل ہے؟')}
+        disabled={sending} value={note} onChange={event => setNote(event.target.value)} />
+      {error && <p role="alert">{error}</p>}
+      <div className="msg-dialog-actions">
+        <button type="button" className="gw-button gw-secondary" onClick={onClose} disabled={sending}>{copy('Cancel', 'منسوخ کریں')}</button>
+        <button type="submit" className="gw-button gw-primary" disabled={!valid || sending || disabled}>
+          <Icon name="send" size={17} />
+          {copy('Send suggestion', 'تجویز بھیجیں')}
+        </button>
+      </div>
+    </form>
+  </Modal>
+}
+
 export function ScheduleDialog({ onClose, onSubmit, disabled = false }) {
   const copy = useCopy()
   const [date, setDate] = useState('')

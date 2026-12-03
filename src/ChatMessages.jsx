@@ -33,6 +33,7 @@ export default function Message({
   message,
   person,
   onReply,
+  onRetry,
   onImage,
   onOffer,
   onCounter,
@@ -40,6 +41,12 @@ export default function Message({
 }) {
   const copy = useCopy()
   const own = message.from === 'me'
+  const { delivery, persistence } = message
+  const status = delivery === 'read' ? copy('Read', 'پڑھ لیا')
+    : delivery === 'delivered' ? copy('Delivered', 'پہنچ گیا')
+    : persistence === 'synced' || delivery === 'sent' ? copy('Sent', 'بھیج دیا')
+    : persistence === 'failed' ? copy('Not sent', 'نہیں بھیجا گیا')
+    : copy('Sending', 'بھیجا جا رہا ہے')
   if (message.type === 'system')
     return (
       <div className="msg-system-message">
@@ -221,7 +228,9 @@ export default function Message({
         )}
         <div className="msg-message-meta" data-delivery={message.delivery} data-persistence={message.persistence}>
           <span>{message.time}</span>
-          {own && (message.liveMode ? <span>{({ queued: 'Sending', sent: 'Sent', delivered: 'Delivered', read: 'Read', stored: 'Awaiting recipient', failed: 'Delivery unconfirmed' })[message.delivery] || 'History'} · {({ synced: 'Saved', pending: 'Saving', local: 'On this device', failed: 'Not saved yet' })[message.persistence] || 'Saving'}</span> : <Icon name="check" size={12} />)}
+          {own && (message.liveMode ? <span>{status}</span> : <Icon name="check" size={12} />)}
+          {own && onRetry && persistence === 'failed' && !['sent', 'delivered', 'read'].includes(delivery) &&
+            <button type="button" className="msg-message-retry" onClick={onRetry}>{copy('Retry', 'دوبارہ کوشش')}</button>}
           <button
             onClick={onReply}
             aria-label={`${copy('Reply to message', 'پیغام کا جواب دیں')}: ${messagePreview(message, copy).slice(0, 40)}`}
