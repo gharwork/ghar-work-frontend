@@ -1,3 +1,4 @@
+import { celebrate } from './components/fx/confetti.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import SplashScreen from './SplashScreen.jsx'
 import OnboardingScreen, { SIGNUP_ROLES } from './OnboardingScreen.jsx'
@@ -292,6 +293,7 @@ export default function App() {
           leaving={busy}
           onSaved={(saved) => {
             setProfile(saved)
+            celebrate()
             enterApp(true)
           }}
         />

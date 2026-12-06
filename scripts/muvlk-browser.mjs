@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { randomBytes, createHash } from 'node:crypto'
@@ -8,7 +9,7 @@ import { hostedConfig, hostedControl } from './muvlk-hosted-config.mjs'
 
 const root = process.cwd()
 const source = resolve(process.env.MUVLK_SOURCE || '../MuvlkSecrets/muvlk-call-ui')
-const backend = resolve(process.env.GHARWORK_BACKEND_ROOT || '../ghar-work-backend')
+const backend = resolve(process.env.GHARWORK_BACKEND_ROOT || (existsSync('ghar-work-backend') ? 'ghar-work-backend' : '../ghar-work-backend'))
 const python = resolve(process.env.CHAT_TEST_PYTHON || 'artifacts/muvlk/venv/Scripts/python.exe')
 const { chromium } = await import(pathToFileURL(resolve(process.env.QA_PLAYWRIGHT_MODULE || source + '/node_modules/playwright/index.mjs')))
 const output = resolve('artifacts/muvlk/run-' + Date.now())

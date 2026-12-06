@@ -1,0 +1,191 @@
+.fx-service-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 18px;
+}
+
+.fx-service-card {
+  position: relative;
+  display: block;
+  min-width: 0;
+  aspect-ratio: 5 / 4;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  color: #fff;
+  text-align: start;
+  cursor: pointer;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--gw-accent) 62%, #000), var(--gw-accent));
+  box-shadow: 0 14px 30px -22px var(--gw-accent);
+  transition:
+    transform 0.35s var(--gw-ease),
+    box-shadow 0.35s ease;
+}
+
+.fx-service-card:hover,
+.fx-service-card:focus-visible {
+  transform: translateY(-7px);
+  box-shadow: 0 30px 44px -24px var(--gw-accent);
+}
+
+.fx-service-card:focus-visible {
+  outline: 3px solid var(--gw-accent);
+  outline-offset: 3px;
+}
+
+.fx-service-media {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: 22%;
+  background:
+    radial-gradient(circle at 78% 18%, #ffffff38, transparent 46%),
+    radial-gradient(circle at 12% 88%, #00000030, transparent 52%);
+}
+
+.fx-service-media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s var(--gw-ease);
+}
+
+.fx-service-media svg {
+  opacity: 0.92;
+  filter: drop-shadow(0 10px 18px #00000040);
+  animation: fx-service-float 4.5s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -0.6s);
+}
+
+.fx-service-card:hover img {
+  transform: scale(1.09);
+}
+
+.fx-service-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to top, #000000cc, #00000026 52%, transparent 72%);
+}
+
+.fx-service-card::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -60%;
+  z-index: 2;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, #ffffff40, transparent);
+  transform: skewX(-18deg);
+  transition: inset-inline-start 0.75s var(--gw-ease);
+  pointer-events: none;
+}
+
+.fx-service-card:hover::after {
+  inset-inline-start: 130%;
+}
+
+.fx-service-badge,
+.fx-service-go {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: 14px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #ffffff2e;
+  backdrop-filter: blur(8px);
+}
+
+.fx-service-badge {
+  inset-inline-start: 14px;
+}
+
+.fx-service-go {
+  inset-inline-end: 14px;
+  transition:
+    transform 0.35s var(--gw-ease),
+    background 0.25s ease,
+    color 0.25s ease;
+}
+
+.fx-service-card:hover .fx-service-go {
+  background: #fff;
+  color: var(--gw-accent);
+  transform: rotate(45deg) scale(1.08);
+}
+
+.fx-service-text {
+  position: absolute;
+  z-index: 3;
+  inset-inline: 18px;
+  inset-block-end: 16px;
+  display: grid;
+  gap: 4px;
+}
+
+.fx-service-text strong {
+  font-size: clamp(17px, 1.5vw, 21px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.fx-service-text small {
+  font-size: 12.5px;
+  color: #ffffffd1;
+}
+
+@keyframes fx-service-float {
+  50% {
+    transform: translateY(-7px) rotate(-4deg);
+  }
+}
+
+@media (max-width: 560px) {
+  .fx-service-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .fx-service-card {
+    aspect-ratio: 1;
+    border-radius: 18px;
+  }
+
+  .fx-service-media svg {
+    width: 48px;
+    height: 48px;
+  }
+
+  .fx-service-text {
+    inset-inline: 13px;
+    inset-block-end: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-service-card,
+  .fx-service-card::after,
+  .fx-service-media img,
+  .fx-service-go {
+    transition: none;
+  }
+
+  .fx-service-media svg {
+    animation: none;
+  }
+
+  .fx-service-card:hover,
+  .fx-service-card:hover img {
+    transform: none;
+  }
+}

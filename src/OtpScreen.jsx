@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import AuthLayout from './AuthLayout.jsx'
-import { ErrorNotice, Field, PendingButton } from './ApiUi.jsx'
+import { ErrorNotice, PendingButton } from './ApiUi.jsx'
+import CodeBoxes from './components/fx/CodeBoxes.jsx'
+import CountdownRing from './components/fx/CountdownRing.jsx'
 import { useCopy } from './Ui.jsx'
 
 export function OtpForm({
@@ -59,13 +61,13 @@ export function OtpForm({
         {copy('Enter the code sent to', 'اس نمبر پر بھیجا گیا کوڈ درج کریں')}{' '}
         <bdi>{phoneNumber}</bdi>.
       </p>
-      <Field
+      <CodeBoxes
         label={copy('Six-digit code', 'چھ ہندسوں کا کوڈ')}
         name="code"
         inputMode="numeric"
         autoComplete="one-time-code"
         pattern="[0-9]{6}"
-        maxLength={6}
+        autoFocus
         required
         value={code}
         onChange={(event) =>
@@ -73,9 +75,10 @@ export function OtpForm({
         }
         disabled={!!busy}
         error={error?.fields?.code}
+        invalid={!!error}
         className="gw-otp-input"
       />
-      <p className="gw-api-muted">
+      <CountdownRing remaining={remaining}>
         {remaining
           ? copy(
               `Code expires in ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`,
@@ -85,11 +88,11 @@ export function OtpForm({
               'Code expired. Request a new code.',
               'کوڈ ختم ہو گیا ہے۔ نیا کوڈ منگوائیں۔'
             )}
-      </p>
+      </CountdownRing>
       <ErrorNotice error={error} />
       <PendingButton
         type="submit"
-        className="gw-button gw-primary"
+        className="gw-button gw-primary fx-shimmer"
         busy={busy === 'verify'}
         disabled={!!busy || code.length !== 6 || !remaining}
       >
@@ -97,7 +100,7 @@ export function OtpForm({
       </PendingButton>
       <PendingButton
         type="button"
-        className="gw-button gw-secondary"
+        className="gw-button gw-secondary fx-ready"
         busy={busy === 'resend'}
         disabled={!!busy || wait > 0}
         onClick={() => run('resend')}

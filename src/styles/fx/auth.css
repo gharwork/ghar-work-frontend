@@ -1,0 +1,128 @@
+.fx-host {
+  position: relative;
+  isolation: isolate;
+}
+
+.fx-host > .fx-particles {
+  z-index: -1;
+}
+
+.gw-welcome-visual .fx-particles {
+  color: #fff;
+}
+
+.gw-welcome-visual .fx-slides img {
+  object-position: center 60%;
+}
+
+.gw-welcome-visual .fx-slide-dots {
+  margin-top: 26px;
+}
+
+.gw-welcome-visual h1[dir='rtl'] {
+  text-align: left;
+}
+
+.gw-welcome-visual h1 em.fx-aurora {
+  --fx-aurora-a: color-mix(in srgb, var(--site-dark) 55%, white);
+  --fx-aurora-b: #ffc4ee;
+  --fx-aurora-c: #bfeaff;
+}
+
+.gw-signin.fx-beam::before {
+  inset: -1.5px;
+}
+
+.gw-signin-methods {
+  position: relative;
+}
+
+.fx-lock {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  cursor: not-allowed;
+}
+
+.gw-role.selected {
+  box-shadow:
+    0 0 0 1px var(--gw-accent) inset,
+    0 14px 30px -18px var(--gw-accent);
+}
+
+.gw-role.selected .gw-role-radio {
+  animation: fx-pop 0.45s var(--gw-ease);
+}
+
+.gw-role.selected .gw-role-icon {
+  animation: fx-pop 0.5s var(--gw-ease);
+}
+
+.gw-auth-progress i {
+  animation: fx-progress 0.7s var(--gw-ease) both;
+}
+
+@keyframes fx-progress {
+  from {
+    width: var(--fx-from, 0%);
+  }
+}
+
+.gw-auth-layout .gw-field input,
+.gw-auth-layout .gw-field textarea,
+.gw-auth-layout .gw-field select {
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.25s ease,
+    background 0.2s ease;
+}
+
+.gw-auth-layout .gw-field input:focus,
+.gw-auth-layout .gw-field textarea:focus,
+.gw-auth-layout .gw-field select:focus {
+  border-color: var(--gw-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--gw-accent) 16%, transparent);
+  outline: 0;
+}
+
+.gw-auth-layout .gw-field:has(.gw-input-error) input,
+.fx-code[data-error] .fx-code-row {
+  animation: fx-shake 0.45s ease;
+}
+
+.gw-auth-layout .gw-form-error,
+.gw-auth-layout .gw-input-error {
+  animation: lx-rise 0.35s var(--gw-ease) both;
+}
+
+.fx-ready:not(:disabled) {
+  animation: fx-pop 0.4s var(--gw-ease);
+}
+
+.gw-splash-brand::before,
+.gw-splash-brand::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  z-index: -1;
+  border: 1px solid var(--gw-accent);
+  border-radius: 50%;
+  animation: fx-ripple 2.6s ease-out infinite;
+}
+
+.gw-splash-brand::after {
+  animation-delay: 1.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gw-role.selected .gw-role-radio,
+  .gw-role.selected .gw-role-icon,
+  .gw-auth-progress i,
+  .gw-auth-layout .gw-field:has(.gw-input-error) input,
+  .fx-code[data-error] .fx-code-row,
+  .fx-ready,
+  .gw-splash-brand::before,
+  .gw-splash-brand::after {
+    animation: none !important;
+  }
+}

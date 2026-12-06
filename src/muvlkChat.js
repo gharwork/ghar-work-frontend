@@ -38,6 +38,7 @@ export class GharworkChat {
       if (!previouslyAllowed && this.client) this.reconnect().then(() => this.synchronize()).catch(e => this.error(e))
     }
   }
+  saving = new Map()
   publish() { this.emit({ messages: [...this.messages.values()].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id)) }) }
   merge(message, extra = {}) {
     if (this.closed) return
@@ -255,6 +256,8 @@ export class GharworkChat {
         ...(older && this.cursor ? { cursor: this.cursor } : {}) })
       for (const value of page.messages) {
         const old = this.messages.get(value.id)
+        // The local copy of a message still being saved is already shown as its pending bubble.
+        if (!old && value.copy === 'sender' && this.saving.get(value.text)) continue
         this.messages.set(value.id, { ...decodeMessage(value.text), id: value.id,
           from: value.copy === 'sender' ? 'me' : 'them', createdAt: value.createdAt,
           ...old, persistence: value.persistence })
@@ -308,6 +311,15 @@ export class GharworkChat {
   }
   async sendStored(payload, id, createdAt) {
     const text = encodeMessage(payload)
+    this.saving.set(text, (this.saving.get(text) || 0) + 1)
+    try { await this.saveStored(payload, id, createdAt, text) }
+    finally {
+      const left = this.saving.get(text) - 1
+      if (left > 0) this.saving.set(text, left)
+      else this.saving.delete(text)
+    }
+  }
+  async saveStored(payload, id, createdAt, text) {
     const save = () => {
       if (this.closed) throw new Error('storage_closed')
       if (!this.conversation.canSend) throw new Error('chat_booking_not_active')

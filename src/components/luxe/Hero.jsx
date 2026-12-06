@@ -1,5 +1,6 @@
 import Cover from './Cover.jsx'
 import { CountUp, Words } from './motion.jsx'
+import Particles from '@/components/fx/Particles.jsx'
 import { cn } from '@/lib/utils'
 
 export function Eyebrow({ children, className }) {
@@ -33,13 +34,14 @@ export function SectionHeading({ eyebrow, title, description, children }) {
 
 export default function Hero({ eyebrow, title, description, image, imageAlt = '', icon, children, aside }) {
   return (
-    <section className="lx-rise relative isolate overflow-hidden rounded-[22px] bg-night text-night-text shadow-lift">
+    <section className="lx-rise fx-rays relative isolate overflow-hidden rounded-[22px] bg-night text-night-text shadow-lift">
       <Cover src={image} alt={imageAlt} icon={icon} eager className="lx-kenburns absolute inset-0 -z-10 !bg-night" />
       <div
         className="absolute inset-0 -z-10 bg-gradient-to-r from-night via-night/88 to-night/25 rtl:bg-gradient-to-l"
         aria-hidden="true"
       />
       <span className="lx-orb -end-16 -top-24 -z-10 size-72" aria-hidden="true" />
+      <Particles quantity={55} className="-z-10 !text-night-accent" />
       <span className="lx-orb -bottom-28 start-1/3 -z-10 size-56 [animation-delay:-6s]" aria-hidden="true" />
       <div className="grid gap-8 p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:p-12">
         <div className="grid max-w-xl gap-4">

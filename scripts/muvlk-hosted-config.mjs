@@ -1,9 +1,10 @@
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 export async function hostedConfig() {
   const values = { ...process.env }
-  const envFile = process.env.MUVLK_ENV_FILE || (!values.MUVLK_API_KEY && resolve(process.env.GHARWORK_BACKEND_ROOT || '../ghar-work-backend', '.env'))
+  const envFile = process.env.MUVLK_ENV_FILE || (!values.MUVLK_API_KEY && resolve(process.env.GHARWORK_BACKEND_ROOT || (existsSync('ghar-work-backend') ? 'ghar-work-backend' : '../ghar-work-backend'), '.env'))
   if (envFile) {
     const content = await readFile(resolve(envFile), 'utf8')
     for (const line of content.split(/\r?\n/)) {

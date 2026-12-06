@@ -1,0 +1,64 @@
+@keyframes fx-bubble {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+.gw-api-sidebar-nav {
+  position: relative;
+}
+
+.fx-nav-pill {
+  position: absolute;
+  inset: 0 0 auto;
+  border-radius: 8px;
+  background: var(--gw-lilac);
+  pointer-events: none;
+  transition:
+    transform 0.45s var(--gw-ease),
+    height 0.3s var(--gw-ease),
+    opacity 0.2s ease;
+}
+
+.fx-nav-pill::before {
+  content: '';
+  position: absolute;
+  inset-block: 22%;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--gw-accent);
+}
+
+.gw-api-sidebar-nav .gw-nav-item {
+  position: relative;
+}
+
+.gw-api-sidebar-nav .gw-nav-item.active {
+  background: transparent;
+}
+
+.gw-nav-item b {
+  animation: lx-pulse-ring 2s ease-out infinite;
+}
+
+.gw-mobile-nav button.active svg {
+  animation: fx-pop 0.45s var(--gw-ease);
+}
+
+.msg-message:last-child {
+  animation: fx-bubble 0.3s var(--gw-ease) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gw-nav-item b,
+  .gw-mobile-nav button.active svg,
+  .msg-message:last-child {
+    animation: none !important;
+  }
+
+  .fx-nav-pill {
+    transition: none;
+  }
+}

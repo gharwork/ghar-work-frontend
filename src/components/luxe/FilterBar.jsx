@@ -13,7 +13,7 @@ export function FilterBar({ children, isFiltered, onReset, summary }) {
   return (
     <section
       aria-label={copy('Filters', 'فلٹرز')}
-      className="lx-rise flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-2.5 shadow-card"
+      className="lx-rise fx-sticky flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-2.5 shadow-card"
     >
       {children}
       <div className="ms-auto flex items-center gap-2 ps-2">

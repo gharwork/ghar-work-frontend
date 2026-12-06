@@ -1,0 +1,145 @@
+@keyframes fx-step {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+}
+
+.fx-aside-slides {
+  position: relative;
+  width: 100%;
+  height: 240px;
+  overflow: hidden;
+  border-radius: 15px;
+}
+
+.fx-aside-slides .fx-slide-dots {
+  position: absolute;
+  inset: auto 14px 12px;
+  z-index: 1;
+}
+
+.gw-auth-layout .gw-primary {
+  position: relative;
+  overflow: hidden;
+}
+
+.gw-auth-layout .gw-primary:not(:disabled)::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, #ffffff52, transparent);
+  pointer-events: none;
+  animation: fx-shimmer 3.6s var(--gw-ease) infinite;
+}
+
+.gw-worker-steps {
+  position: relative;
+  overflow: hidden;
+}
+
+.gw-worker-steps::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  width: 25%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--gw-accent), color-mix(in srgb, var(--gw-accent) 55%, #ff8ad8));
+  transition: width 0.6s var(--gw-ease);
+}
+
+.gw-worker-steps:has(button:nth-child(2)[aria-current])::after {
+  width: 50%;
+}
+
+.gw-worker-steps:has(button:nth-child(3)[aria-current])::after {
+  width: 75%;
+}
+
+.gw-worker-steps:has(button:nth-child(4)[aria-current])::after {
+  width: 100%;
+}
+
+.gw-worker-steps button {
+  transition:
+    background 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.gw-worker-steps button > span {
+  transition:
+    background 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.gw-worker-steps button > span:has(svg) {
+  border-color: var(--gw-accent);
+  background: var(--gw-accent);
+  color: var(--gw-on-primary);
+  animation: fx-pop 0.45s var(--gw-ease);
+}
+
+.gw-worker-steps [aria-current='step'] > span {
+  animation: fx-pop 0.45s var(--gw-ease);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--gw-accent) 18%, transparent);
+}
+
+.gw-worker-form > :not(.gw-worker-step-heading, .gw-worker-form-actions) {
+  animation: fx-step 0.45s var(--gw-ease) backwards;
+}
+
+.gw-worker-step-heading h2 {
+  animation: lx-rise 0.4s var(--gw-ease) backwards;
+}
+
+.gw-worker-category-grid label {
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    transform 0.2s var(--gw-ease),
+    box-shadow 0.25s ease;
+}
+
+.gw-worker-category-grid label.selected {
+  animation: fx-pop 0.35s var(--gw-ease);
+  box-shadow: 0 12px 26px -18px var(--gw-accent);
+}
+
+.gw-worker-review-avatar {
+  animation: fx-pop 0.5s var(--gw-ease);
+}
+
+.gw-auth-layout .leaflet-container {
+  animation: lx-fade 0.7s ease backwards;
+}
+
+@media (max-width: 640px) {
+  .gw-worker-onboarding .gw-worker-form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    padding-block: 12px;
+    background: var(--gw-bg);
+    box-shadow: 0 -14px 18px -16px #00000033;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gw-auth-layout .gw-primary::before,
+  .gw-worker-steps button > span,
+  .gw-worker-form > *,
+  .gw-worker-step-heading h2,
+  .gw-worker-category-grid label.selected,
+  .gw-worker-review-avatar,
+  .gw-auth-layout .leaflet-container {
+    animation: none !important;
+  }
+
+  .gw-worker-steps::after {
+    transition: none;
+  }
+}
