@@ -1,7 +1,9 @@
 import BrandMark from './BrandMark.jsx'
 import { useLang } from './i18n.jsx'
-import { Photo, useCopy } from './Ui.jsx'
+import { useCopy } from './Ui.jsx'
+import { SlideDots, SlideStack, useSlides } from './components/fx/PhotoSlider.jsx'
 import Icon from './Icons.jsx'
+import Particles from './components/fx/Particles.jsx'
 
 export default function AuthLayout({
   children,
@@ -13,11 +15,24 @@ export default function AuthLayout({
   const { lang, toggle } = useLang()
   const copy = useCopy()
   const worker = screen === 'worker-profile'
+  const slides = worker
+    ? [
+        { src: '/home-repair.webp', caption: copy('Repairs', 'مرمت') },
+        { src: '/category-electrician.webp', caption: copy('Electrical work', 'بجلی کا کام') },
+        { src: '/category-painter.webp', caption: copy('Painting', 'پینٹنگ') },
+      ]
+    : [
+        { src: '/home-interior.webp', caption: copy('A home that feels right', 'ایک پُرسکون گھر') },
+        { src: '/home-cleaning.webp', caption: copy('Cleaning', 'صفائی') },
+        { src: '/home-plumbing.webp', caption: copy('Plumbing', 'پلمبنگ') },
+      ]
+  const slider = useSlides(slides.length, 5000)
   return (
     <div
       className={`auth gw-auth-layout${worker ? ' gw-worker-onboarding' : ''}`}
     >
-      <aside className="gw-auth-aside">
+      <aside className="gw-auth-aside fx-host">
+        <Particles quantity={45} />
         <div className="gw-brand">
           <BrandMark />
           <span>
@@ -53,7 +68,10 @@ export default function AuthLayout({
                   'ان چھوٹے کاموں کے لیے ایک جگہ جو گھر کو بہتر بناتے ہیں۔ اپنی ورک اسپیس تیار کریں۔'
                 )}
           </p>
-          <Photo src="/home-interior.webp" eager />
+          <div className="fx-aside-slides">
+            <SlideStack slides={slides} index={slider.index} />
+            <SlideDots slides={slides} slider={slider} label={copy('Photos', 'تصاویر')} />
+          </div>
           <div className="gw-auth-value">
             <span className="gw-mini-icon">
               <Icon name="bookmark" size={20} />
@@ -88,7 +106,8 @@ export default function AuthLayout({
           {copy('A little help. A better home.', 'تھوڑی مدد، بہتر گھر۔')}
         </span>
       </aside>
-      <section className="auth-panel gw-auth-panel">
+      <section className="auth-panel gw-auth-panel fx-host">
+        <Particles quantity={60} />
         <div className="auth-inner" key={screen}>
           <div className="ps-head">
             {onBack ? (
@@ -119,7 +138,12 @@ export default function AuthLayout({
                 aria-valuemin={0}
                 aria-valuemax={steps}
               >
-                <i style={{ width: `${(step / steps) * 100}%` }} />
+                <i
+                  style={{
+                    width: `${(step / steps) * 100}%`,
+                    '--fx-from': `${((step - 1) / steps) * 100}%`,
+                  }}
+                />
               </div>
             </div>
           )}

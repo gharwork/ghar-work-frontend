@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import BrandMark from './BrandMark.jsx'
 import GoogleOverlay from './GoogleOverlay.jsx'
 import { ErrorNotice } from './ApiUi.jsx'
@@ -15,8 +16,17 @@ export default function SignInPanel({
   error,
 }) {
   const copy = useCopy()
+  const picker = useRef(null)
+  const askForRole = () => {
+    picker.current?.querySelector('input')?.focus()
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    picker.current?.animate(
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.025)' }, { transform: 'scale(1)' }],
+      { duration: 420, iterations: 2, easing: 'ease-in-out' }
+    )
+  }
   return (
-    <section className="gw-signin" aria-labelledby="gw-signin-title">
+    <section className="gw-signin fx-beam" aria-labelledby="gw-signin-title">
       <header className="gw-signin-head">
         <BrandMark className="gw-signin-mark" />
         <span className="gw-eyebrow">
@@ -33,7 +43,7 @@ export default function SignInPanel({
         </p>
       </header>
       <div className="gw-signin-body">
-        <SignupRolePicker role={role} onRole={onRole} busy={busy} />
+        <SignupRolePicker role={role} onRole={onRole} busy={busy} pickerRef={picker} />
         <div className="gw-signin-methods" aria-busy={busy}>
           {busy ? (
             <div className="gw-signin-loading" role="status">
@@ -49,13 +59,14 @@ export default function SignInPanel({
           )}
           <ErrorNotice error={error} />
           <span className="gw-signin-or">{copy('or', 'یا')}</span>
-          <button className="gw-signin-phone" onClick={onPhone} disabled={busy || !role}>
+          <button className="gw-signin-phone fx-shimmer" onClick={onPhone} disabled={busy || !role}>
             <span>
               <Icon name="phone" size={16} />
             </span>
             {copy('Continue with phone', 'فون سے جاری رکھیں')}
             <Icon name="arrow" size={16} />
           </button>
+          {!role && !busy && <div className="fx-lock" aria-hidden="true" onClick={askForRole} />}
         </div>
         <p className="gw-signin-trust">
           <Icon name="shield" size={13} />

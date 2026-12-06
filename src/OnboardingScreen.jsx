@@ -5,6 +5,7 @@ import WelcomeVisual from './WelcomeVisual.jsx'
 import SignInPanel from './SignInPanel.jsx'
 import { Modal, useCopy } from './Ui.jsx'
 import Icon from './Icons.jsx'
+import Particles from './components/fx/Particles.jsx'
 
 export { SIGNUP_ROLES } from './SignupRolePicker.jsx'
 
@@ -16,7 +17,8 @@ export default function OnboardingScreen(props) {
   return (
     <div className="gw-welcome">
       <WelcomeVisual />
-      <main className="gw-welcome-panel">
+      <main className="gw-welcome-panel fx-host">
+        <Particles />
         <header className="gw-welcome-bar">
           <button className="gw-welcome-language" onClick={toggle}>
             <Icon name="globe" size={16} />

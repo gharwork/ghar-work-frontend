@@ -1,0 +1,111 @@
+@keyframes fx-slide-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes fx-caption {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.fx-slides {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.fx-slides img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.12);
+  transition:
+    opacity 1.4s ease,
+    transform 8s linear;
+}
+
+.fx-slides img.active {
+  opacity: 1;
+  transform: scale(1.02);
+}
+
+.fx-slide-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fx-slide-dots button {
+  width: 22px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: width 0.4s var(--gw-ease);
+}
+
+.fx-slide-dots button.active {
+  width: 44px;
+}
+
+.fx-slide-dots button::before,
+.fx-slide-dots i {
+  content: '';
+  display: block;
+  height: 3px;
+  border-radius: 3px;
+}
+
+.fx-slide-dots button::before {
+  background: #ffffff47;
+}
+
+.fx-slide-dots i {
+  margin-top: -3px;
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+[dir='rtl'] .fx-slide-dots i {
+  transform-origin: right;
+}
+
+.fx-slide-dots button.active i {
+  animation: fx-slide-fill var(--fx-slide-time, 6s) linear both;
+}
+
+.fx-slide-dots span {
+  margin-inline-start: 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #ffffffd9;
+  animation: fx-caption 0.5s var(--gw-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-slide-dots button.active i,
+  .fx-slide-dots span {
+    animation: none !important;
+  }
+
+  .fx-slide-dots button.active i {
+    transform: none;
+  }
+
+  .fx-slides img {
+    transition: opacity 0.3s ease;
+    transform: none;
+  }
+}

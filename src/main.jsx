@@ -25,6 +25,16 @@ import './styles/luxe/shell.css'
 import './styles/luxe/controls.css'
 import './styles/luxe/motion.css'
 import './styles/luxe/effects.css'
+import './styles/fx/kit.css'
+import './styles/fx/slides.css'
+import './styles/fx/auth.css'
+import './styles/fx/code.css'
+import './styles/fx/surface.css'
+import './styles/fx/home.css'
+import './styles/fx/flow.css'
+import './styles/fx/shell.css'
+import './styles/fx/services.css'
+import './styles/fx/picker.css'
 
 const AdminPortal = lazy(() => import('./AdminPortal.jsx'))
 

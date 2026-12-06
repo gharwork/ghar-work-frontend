@@ -13,8 +13,14 @@ import {
 import { Eyebrow } from '@/components/luxe/Hero.jsx'
 import { CardGridSkeleton, EmptyPanel, ErrorPanel } from '@/components/luxe/States.jsx'
 import { useListing } from '@/components/luxe/useListing.js'
+import { isMissingRoute, listCategories } from '@/api.js'
 import { listDirectoryCategories, searchWorkers } from '@/marketApi.js'
 import WorkerCard from './WorkerCard.jsx'
+
+const orCatalogue = (signal) => (error) => {
+  if (!isMissingRoute(error)) throw error
+  return listCategories(signal)
+}
 
 const DEFAULTS = { city: '', radius_km: '', min_price: '', max_price: '', sort: 'recommended' }
 
@@ -22,12 +28,13 @@ export default function CategoryPage({ categoryId, profile, canPost, onNavigate 
   const copy = useCopy()
   const hasLocation = profile?.latitude != null && profile?.longitude != null
   const origin = hasLocation ? { latitude: profile.latitude, longitude: profile.longitude } : {}
-  const categories = useRemote((signal) => listDirectoryCategories(signal), [])
+  const categories = useRemote((signal) => listDirectoryCategories(signal).catch(orCatalogue(signal)), [])
   const category = categories.data?.find((item) => String(item.id) === String(categoryId))
   const list = useListing(searchWorkers, { ...DEFAULTS, sort: hasLocation ? 'nearest' : DEFAULTS.sort }, { category: categoryId, ...origin })
   const invalidRange =
     list.draft.min_price && list.draft.max_price && Number(list.draft.min_price) > Number(list.draft.max_price)
   const total = list.pagination?.count ?? 0
+  const unavailable = isMissingRoute(list.error)
   const sorts = [
     ['recommended', copy('Sort: recommended', 'ترتیب: تجویز کردہ')],
     ...(hasLocation ? [['nearest', copy('Nearest first', 'قریب ترین پہلے')]] : []),
@@ -97,17 +104,22 @@ export default function CategoryPage({ categoryId, profile, canPost, onNavigate 
           error={{ message: copy('Minimum price cannot be more than maximum price.', 'کم از کم قیمت زیادہ سے زیادہ سے زیادہ نہیں ہو سکتی۔') }}
         />
       ) : (
-        <ErrorPanel error={list.error} onRetry={list.retry} />
+        <ErrorPanel error={unavailable ? null : list.error} onRetry={list.retry} />
       )}
       {list.loading && <CardGridSkeleton />}
-      {!list.loading && !list.error && !list.rows.length && (
+      {!list.loading && (!list.error || unavailable) && !list.rows.length && (
         <EmptyPanel
           icon="search"
-          title={copy('No professionals match yet', 'ابھی کوئی ماہر نہیں ملا')}
-          description={copy(
-            'Try a wider area or price range.',
-            'علاقہ یا قیمت کی حد بڑھائیں۔'
-          )}
+          title={
+            list.isFiltered
+              ? copy('No professionals match yet', 'ابھی کوئی ماہر نہیں ملا')
+              : copy('No professionals here yet', 'اس سروس میں ابھی کوئی ماہر نہیں')
+          }
+          description={
+            list.isFiltered
+              ? copy('Try a wider area or price range.', 'علاقہ یا قیمت کی حد بڑھائیں۔')
+              : copy('Professionals will appear here as soon as they join.', 'جیسے ہی ماہرین شامل ہوں گے یہاں دکھائی دیں گے۔')
+          }
           action={canPost && copy('Post a job', 'کام پوسٹ کریں')}
           onAction={() => onNavigate(`jobs/new/${categoryId}`)}
         />

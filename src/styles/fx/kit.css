@@ -1,0 +1,151 @@
+@property --fx-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes fx-beam {
+  to {
+    --fx-angle: 360deg;
+  }
+}
+
+@keyframes fx-shimmer {
+  0%,
+  55% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(320%) skewX(-20deg);
+  }
+}
+
+@keyframes fx-aurora {
+  to {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes fx-shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes fx-ripple {
+  from {
+    transform: scale(0.7);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes fx-pop {
+  0% {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.fx-particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  color: var(--gw-accent);
+}
+
+.fx-beam:not([class*='sticky']) {
+  position: relative;
+}
+
+.fx-beam::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: 2;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--fx-angle),
+    transparent 0 68%,
+    var(--gw-accent) 84%,
+    color-mix(in srgb, var(--gw-accent) 35%, white) 92%,
+    transparent 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: fx-beam 7s linear infinite;
+}
+
+.fx-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.fx-shimmer:not(:disabled)::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, #ffffff52, transparent);
+  pointer-events: none;
+  animation: fx-shimmer 3.6s var(--gw-ease) infinite;
+}
+
+.fx-aurora,
+.fx-aurora .lx-word {
+  background-image: linear-gradient(
+    100deg,
+    var(--fx-aurora-a, var(--gw-accent)),
+    var(--fx-aurora-b, #ff8ad8),
+    var(--fx-aurora-c, #7ad7ff),
+    var(--fx-aurora-a, var(--gw-accent))
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+}
+
+.fx-aurora:not(:has(.lx-word)) {
+  animation: fx-aurora 7s linear infinite;
+}
+
+.fx-aurora:has(.lx-word) {
+  background-image: none;
+}
+
+.fx-aurora .lx-word {
+  animation:
+    lx-word 0.7s var(--gw-ease) both,
+    fx-aurora 7s linear infinite;
+  animation-delay: calc(120ms + var(--w, 0) * 70ms), 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-beam::before,
+  .fx-shimmer::before,
+  .fx-aurora,
+  .fx-aurora .lx-word {
+    animation: none !important;
+  }
+}

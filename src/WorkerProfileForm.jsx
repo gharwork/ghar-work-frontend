@@ -4,6 +4,7 @@ import { ErrorNotice, Field, PendingButton, useRemote } from './ApiUi.jsx'
 import { Modal, useCopy } from './Ui.jsx'
 import Icon from './Icons.jsx'
 import LocationField from './LocationField.jsx'
+import ServicePicker from './components/worker/ServicePicker.jsx'
 import { requestNavigation } from './navigation.js'
 import {
   formatCnic,
@@ -33,7 +34,6 @@ export default function WorkerProfileForm({
     mode === 'services' ? 'services' : 'identity'
   )
   const [visited, setVisited] = useState(0)
-  const [query, setQuery] = useState('')
   const [errors, setErrors] = useState({})
   const [failure, setFailure] = useState(null)
   const [saving, setBusy] = useState(false)
@@ -176,12 +176,6 @@ export default function WorkerProfileForm({
   const selectedNames = values.category_ids
     .map((id) => known.get(id)?.service_name || `#${id}`)
     .join(', ')
-  const filtered =
-    categories.data?.filter((category) =>
-      `${category.service_name} ${category.service_key}`
-        .toLowerCase()
-        .includes(query.toLowerCase().trim())
-    ) || []
   const unavailable = categories.data
     ? values.category_ids.filter(
         (id) => !categories.data.some((category) => category.id === id)
@@ -291,51 +285,16 @@ export default function WorkerProfileForm({
               />
               {!categories.loading && !categories.error && (
                 <>
-                  <Field
-                    label={copy('Search services', 'سروس تلاش کریں')}
-                    type="search"
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
+                  <ServicePicker
+                    categories={categories.data || []}
+                    selected={values.category_ids}
+                    onChange={(ids) => change('category_ids', ids)}
                   />
-                  <div className="gw-worker-category-grid">
-                    {filtered.map((category) => (
-                      <label
-                        key={category.id}
-                        className={
-                          values.category_ids.includes(category.id)
-                            ? 'selected'
-                            : ''
-                        }
-                      >
-                        <input
-                          type="checkbox"
-                          name="category_ids"
-                          value={category.id}
-                          checked={values.category_ids.includes(category.id)}
-                          onChange={(event) =>
-                            change(
-                              'category_ids',
-                              event.target.checked
-                                ? [...values.category_ids, category.id]
-                                : values.category_ids.filter(
-                                    (id) => id !== category.id
-                                  )
-                            )
-                          }
-                        />
-                        <span>{category.service_name}</span>
-                      </label>
-                    ))}
-                  </div>
-                  {!filtered.length && (
+                  {!categories.data?.length && (
                     <p>
                       {copy(
-                        query
-                          ? 'No matching services. Try another search.'
-                          : 'No services are available yet. Try again later.',
-                        query
-                          ? 'کوئی سروس نہیں ملی۔ دوسری تلاش کریں۔'
-                          : 'ابھی سروسز دستیاب نہیں۔ بعد میں کوشش کریں۔'
+                        'No services are available yet. Try again later.',
+                        'ابھی سروسز دستیاب نہیں۔ بعد میں کوشش کریں۔'
                       )}
                     </p>
                   )}

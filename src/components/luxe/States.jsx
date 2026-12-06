@@ -34,7 +34,7 @@ export function CardGridSkeleton({ count = 6, className }) {
 export function EmptyPanel({ icon = 'search', title, description, action, onAction }) {
   return (
     <div className="lx-fade grid justify-items-center gap-3 rounded-2xl border border-dashed bg-card px-6 py-14 text-center">
-      <span className="grid size-16 place-items-center rounded-full bg-accent text-primary" aria-hidden="true">
+      <span className="fx-ripple grid size-16 place-items-center rounded-full bg-accent text-primary" aria-hidden="true">
         <Icon name={icon} size={28} />
       </span>
       <h2 className="font-display text-xl font-bold tracking-tight text-foreground">{title}</h2>

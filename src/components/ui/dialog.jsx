@@ -19,6 +19,7 @@ function DialogContent({ className, children, side = 'center', closeLabel = 'Clo
         className={cn(
           'ui-scope fixed z-[71] bg-card text-card-foreground shadow-card outline-none',
           panelClass[side],
+          side === 'center' && 'fx-dialog',
           className
         )}
         {...props}

@@ -34,9 +34,9 @@ export default function HomeDirectory({ signedIn, worker = false, onNavigate }) 
       <ErrorNotice error={feed.error} onRetry={feed.retry} />
       {!result && feed.loading && <p role="status">{copy('Loading services…', 'سروسز لوڈ ہو رہی ہیں…')}</p>}
       {result && !categories.length && <p>{copy('Services will appear here as they are added.', 'نئی سروسز یہاں دکھائی دیں گی۔')}</p>}
-      <div className="gw-category-strip" aria-label={copy('Service categories', 'سروس کی اقسام')}>
+      <div className="fx-service-grid" role="group" aria-label={copy('Service categories', 'سروس کی اقسام')}>
         {categories.map((item, index) => <CategoryCard key={item.id} category={item} index={index}
-          onOpen={result.catalogueOnly ? undefined : () => worker ? select(item.id) : onNavigate('browse/' + item.id)} />)}
+          onOpen={() => worker && !result.catalogueOnly ? select(item.id) : onNavigate('browse/' + item.id)} />)}
       </div>
     </section>
     {result && !result.catalogueOnly && <><section className="gw-home-section" aria-busy={feed.loading}>

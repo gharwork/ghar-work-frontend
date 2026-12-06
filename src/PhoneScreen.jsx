@@ -58,7 +58,7 @@ export default function PhoneScreen({ onBack, onContinue }) {
         />
         <ErrorNotice error={error} />
         <PendingButton
-          className="gw-button gw-primary"
+          className="gw-button gw-primary fx-shimmer"
           busy={busy}
           type="submit"
         >

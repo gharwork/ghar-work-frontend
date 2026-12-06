@@ -27,7 +27,7 @@ export default function ContactCard({ worker, canContact, busy, onChat }) {
   }
 
   return (
-    <aside className="lx-rise grid gap-4 rounded-[22px] border bg-card p-6 shadow-card lg:sticky lg:top-28">
+    <aside className="lx-rise fx-beam grid gap-4 rounded-[22px] border bg-card p-6 shadow-card lg:sticky lg:top-28">
       <h2 className="font-display text-xl font-bold tracking-tight">
         {copy(`Contact ${worker.first_name}`, `${worker.first_name} سے رابطہ`)}
       </h2>
@@ -37,12 +37,12 @@ export default function ContactCard({ worker, canContact, busy, onChat }) {
         </p>
       ) : (
         <>
-          <Button size="lg" className="lx-sheen w-full" busy={busy} onClick={onChat}>
+          <Button size="lg" className="fx-shimmer w-full" busy={busy} onClick={onChat}>
             <MessageCircle aria-hidden="true" />
-            {copy('Chat on GharWork', 'گھر ورک پر چیٹ کریں')}
+            {copy('Chat', 'چیٹ کریں')}
           </Button>
           {phone ? (
-            <Button size="lg" variant="outline" className="w-full" asChild>
+            <Button size="lg" variant="outline" className="fx-flip w-full" asChild>
               <a href={`tel:${phone}`} dir="ltr">
                 <Phone aria-hidden="true" />
                 {phone}

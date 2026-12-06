@@ -1,0 +1,188 @@
+@keyframes fx-rays {
+  from {
+    opacity: 0.35;
+    transform: rotate(-5deg) scale(1);
+  }
+  to {
+    opacity: 0.8;
+    transform: rotate(5deg) scale(1.08);
+  }
+}
+
+@keyframes fx-reveal {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(14px);
+  }
+}
+
+@keyframes fx-page {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(10px);
+  }
+}
+
+@keyframes fx-spring {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+
+@keyframes fx-toast {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+    scale: 0.96;
+  }
+}
+
+@keyframes fx-flip {
+  from {
+    opacity: 0;
+    transform: perspective(600px) rotateX(-80deg);
+  }
+}
+
+.lx-spot.lx-lift {
+  transform-style: preserve-3d;
+}
+
+.lx-spot.lx-lift:hover {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
+}
+
+.fx-rays::before {
+  content: '';
+  position: absolute;
+  inset: -45% -15% auto;
+  z-index: -1;
+  height: 190%;
+  background: conic-gradient(
+    from 195deg at 72% 0%,
+    transparent 0deg,
+    color-mix(in srgb, var(--gw-night-accent) 34%, transparent) 9deg,
+    transparent 18deg 27deg,
+    color-mix(in srgb, var(--gw-night-accent) 22%, transparent) 34deg,
+    transparent 44deg 52deg,
+    color-mix(in srgb, var(--gw-night-accent) 28%, transparent) 60deg,
+    transparent 72deg
+  );
+  filter: blur(22px);
+  transform-origin: 72% 0%;
+  pointer-events: none;
+  animation: fx-rays 9s ease-in-out infinite alternate;
+}
+
+.fx-ripple {
+  position: relative;
+  isolation: isolate;
+}
+
+.fx-ripple::before,
+.fx-ripple::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid var(--gw-accent);
+  border-radius: 50%;
+  animation: fx-ripple 2.8s ease-out infinite;
+}
+
+.fx-ripple::after {
+  animation-delay: 1.4s;
+}
+
+.fx-flip {
+  transform-origin: top;
+  animation: fx-flip 0.55s var(--gw-ease) backwards;
+}
+
+.fx-sticky {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+  backdrop-filter: blur(14px);
+  background: color-mix(in srgb, var(--gw-surface) 86%, transparent) !important;
+}
+
+:is(.gw-home-job-list, .gw-best-workers, .gw-job-grid, .msg-conversation-list, .gw-profile-details, .fx-list) > * {
+  animation: lx-rise 0.5s var(--gw-ease) backwards;
+}
+
+:is(.gw-home-job-list, .gw-best-workers, .gw-job-grid, .msg-conversation-list, .gw-profile-details, .fx-list) > :nth-child(2) {
+  animation-delay: 60ms;
+}
+
+:is(.gw-home-job-list, .gw-best-workers, .gw-job-grid, .msg-conversation-list, .gw-profile-details, .fx-list) > :nth-child(3) {
+  animation-delay: 120ms;
+}
+
+:is(.gw-home-job-list, .gw-best-workers, .gw-job-grid, .msg-conversation-list, .gw-profile-details, .fx-list) > :nth-child(4) {
+  animation-delay: 180ms;
+}
+
+:is(.gw-home-job-list, .gw-best-workers, .gw-job-grid, .msg-conversation-list, .gw-profile-details, .fx-list) > :nth-child(5) {
+  animation-delay: 240ms;
+}
+
+:is(.gw-home-job-list, .gw-best-workers, .gw-job-grid, .msg-conversation-list, .gw-profile-details, .fx-list) > :nth-child(n + 6) {
+  animation-delay: 300ms;
+}
+
+.gw-connected-shell:not(.gw-messages-shell) .gw-page-enter {
+  animation: fx-page 0.5s var(--gw-ease) backwards;
+}
+
+.fx-dialog,
+.gw-modal {
+  animation: fx-spring 0.42s cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
+}
+
+.gw-toast {
+  animation: fx-toast 0.45s cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
+}
+
+.fx-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+@supports (animation-timeline: view()) {
+  .gw-home-section,
+  .gw-connected-shell:not(.gw-messages-shell) .gw-page-enter :is(.gw-panel, .gw-padded-panel),
+  .fx-reveal {
+    animation: fx-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 22%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-rays::before,
+  .fx-ripple::before,
+  .fx-ripple::after,
+  .fx-flip,
+  .fx-dialog,
+  .gw-modal,
+  .gw-toast,
+  .gw-home-section,
+  .gw-connected-shell .gw-page-enter,
+  .gw-connected-shell .gw-page-enter :is(.gw-panel, .gw-padded-panel),
+  .fx-reveal,
+  :is(.gw-home-job-list, .gw-best-workers, .gw-job-grid, .msg-conversation-list, .gw-profile-details, .fx-list) > * {
+    animation: none !important;
+  }
+
+  .lx-spot.lx-lift:hover {
+    transform: none;
+  }
+}

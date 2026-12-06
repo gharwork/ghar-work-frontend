@@ -1,14 +1,16 @@
 import BrandMark from './BrandMark.jsx'
 import { useCopy } from './Ui.jsx'
+import Particles from './components/fx/Particles.jsx'
 
 export default function SplashScreen({ leaving = false }) {
   const copy = useCopy()
   return (
     <div
-      className={`gw-splash${leaving ? ' leaving' : ''}`}
+      className={`gw-splash fx-host${leaving ? ' leaving' : ''}`}
       role="status"
       aria-label={copy('Loading GharWork', 'گھر ورک لوڈ ہو رہا ہے')}
     >
+      <Particles quantity={50} />
       <div className="gw-splash-brand">
         <span className="gw-splash-orbit" />
         <BrandMark />

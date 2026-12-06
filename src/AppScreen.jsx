@@ -1,3 +1,4 @@
+import NavPill from './components/fx/NavPill.jsx'
 import { BadgeCheck, BriefcaseBusiness, CalendarCheck, Ellipsis, House, MessagesSquare, Settings, UserRound, Wrench } from 'lucide-react'
 import BrandMark from './BrandMark.jsx'
 
@@ -255,6 +256,7 @@ export default function AppScreen({
           className="gw-api-sidebar-nav"
           aria-label={copy('Main navigation', 'مرکزی نیویگیشن')}
         >
+          <NavPill active={selectedTab} />
           {items.map(navButton)}
         </nav>
         <button

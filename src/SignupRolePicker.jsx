@@ -1,9 +1,10 @@
 import { useCopy } from './Ui.jsx'
 import Icon from './Icons.jsx'
+import { spotlight } from './components/luxe/motion.jsx'
 
 export const SIGNUP_ROLES = ['CUSTOMER', 'WORKER']
 
-export default function SignupRolePicker({ role = '', onRole, busy }) {
+export default function SignupRolePicker({ role = '', onRole, busy, pickerRef }) {
   const copy = useCopy()
   const options = [
     {
@@ -45,6 +46,7 @@ export default function SignupRolePicker({ role = '', onRole, busy }) {
   }
   return (
     <fieldset
+      ref={pickerRef}
       className="gw-roles"
       disabled={busy}
       aria-describedby="gw-roles-hint"
@@ -56,7 +58,8 @@ export default function SignupRolePicker({ role = '', onRole, busy }) {
         {options.map((option) => (
           <label
             key={option.key}
-            className={`gw-role${role === option.key ? ' selected' : ''}`}
+            onPointerMove={spotlight}
+            className={`gw-role lx-spot${role === option.key ? ' selected' : ''}`}
           >
             <input
               type="radio"
