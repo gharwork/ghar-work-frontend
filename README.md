@@ -1,6 +1,7 @@
 # GharWork frontend
 
 Open `/admin#settings` to publish light and dark accent colors. Signed-out and signed-in pages refresh the palette every 15 seconds while visible. The logo palette can be restored from the same  screen.
+
  
 ## Customer/provider chat - November 18, 2026
 
