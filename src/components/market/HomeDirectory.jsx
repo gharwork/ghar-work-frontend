@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowRight, Award, BriefcaseBusiness } from 'lucide-react'
 import { useRemote, ErrorNotice } from '@/ApiUi.jsx'
 import { isMissingRoute, listCategories, request } from '@/api.js'
+import { listDirectoryCategories } from '@/marketApi.js'
 import { useCopy } from '@/Ui.jsx'
 import Pagination from '@/components/admin/shared/Pagination.jsx'
 import { SectionHeading } from '@/components/luxe/Hero.jsx'
@@ -18,7 +19,11 @@ export default function HomeDirectory({ signedIn, worker = false, onNavigate }) 
       return await request('/directory/home/?page_size=5&page=' + page + '&category=' + category, { auth: signedIn, signal })
     } catch (error) {
       if (!isMissingRoute(error)) throw error
-      return { catalogueOnly: true, categories: await listCategories(signal) }
+      const categories = await listDirectoryCategories(signal).catch(error => {
+        if (!isMissingRoute(error)) throw error
+        return listCategories(signal)
+      })
+      return { catalogueOnly: true, categories }
     }
   }, [page, category, signedIn])
   const [previous, setPrevious] = useState(null)

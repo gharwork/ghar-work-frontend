@@ -6,7 +6,8 @@ import SplashScreen from './SplashScreen.jsx'
 import { LangProvider } from './i18n.jsx'
 import { ThemeProvider } from './theme.jsx'
 import { ErrorBoundary, UiProvider } from './Ui.jsx'
-import { isAdminRoute } from './routes.js'
+import InstallAppPrompt from './InstallAppPrompt.jsx'
+import { isAdminRoute, workspaceLocation, workspaceRoute } from './routes.js'
 import './theme.css'
 import './styles.css'
 import './dark.css'
@@ -37,6 +38,10 @@ import './styles/fx/services.css'
 import './styles/fx/picker.css'
 
 const AdminPortal = lazy(() => import('./AdminPortal.jsx'))
+const { pathname, thread } = workspaceLocation(workspaceRoute(location))
+if (thread) {
+  history.replaceState({ ...history.state, gwDirectThread: thread }, '', pathname + location.search)
+}
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -50,7 +55,10 @@ ReactDOM.createRoot(document.getElementById('root')).render(
                 <AdminPortal />
               </Suspense>
             ) : (
-              <App />
+              <>
+                <App />
+                <InstallAppPrompt />
+              </>
             )}
           </UiProvider>
         </ErrorBoundary>

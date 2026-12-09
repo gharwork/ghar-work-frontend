@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { locateDevice, locationErrors, profileAddressErrors } from '../src/location.js'
-import { adminRoute, isAdminRoute, workspaceRoute } from '../src/routes.js'
+import { adminRoute, isAdminRoute, workspaceLocation, workspaceRoute } from '../src/routes.js'
 import { workerPayload, workerValues, validateWorker } from '../src/workerProfile.js'
 
 const original = await readFile(new URL('../src/api.js', import.meta.url), 'utf8')
@@ -22,6 +22,20 @@ test('Clean workspace and admin routes accept existing hash links', () => {
   assert.equal(isAdminRoute(url('/administrator')), false)
   assert.equal(adminRoute(url('/admin/settings')), 'settings')
   assert.equal(adminRoute(url('/admin#settings')), 'settings')
+})
+
+test('Direct chat history keeps each selection behind the same public URL', () => {
+  const messages = new URL('https://fixture.invalid/messages')
+  const first = workspaceLocation('messages/t3')
+  const second = workspaceLocation('messages/t4')
+
+  assert.equal(first.pathname, '/messages')
+  assert.equal(second.pathname, first.pathname)
+  assert.equal(workspaceRoute(messages, { gwDirectThread: first.thread }), 'messages/t3')
+  assert.equal(workspaceRoute(messages, { gwDirectThread: second.thread }), 'messages/t4')
+  assert.equal(workspaceRoute(messages, { gwDirectThread: '../../home' }), 'messages')
+  assert.equal(workspaceRoute(new URL('t3', `${messages}/`)), 'messages/t3')
+  assert.deepEqual(workspaceLocation('messages/3'), { pathname: '/messages/3', thread: null })
 })
 
 test('Job and profile forms accept a typed address or a complete map pin', () => {

@@ -1,0 +1,68 @@
+.gw-install-prompt {
+  position: fixed;
+  z-index: 40;
+  inset-inline-end: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: min(24rem, calc(100% - 32px));
+  padding: 8px;
+  border: 1px solid var(--gw-border);
+  border-radius: 16px;
+  background: var(--gw-surface);
+  color: var(--gw-text);
+  box-shadow: var(--gw-shadow);
+}
+
+.gw-install-prompt img {
+  border-radius: 8px;
+}
+
+.gw-install-prompt strong,
+.gw-install-steps {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.gw-install-steps {
+  grid-column: 1 / -1;
+  padding: 0 4px 4px;
+}
+
+.gw-install-steps:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  clip-path: inset(50%);
+}
+
+.gw-install-prompt button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.gw-install-prompt button:focus-visible {
+  outline: 2px solid var(--gw-text);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gw-install-prompt button {
+    transition: none;
+    scale: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .gw-install-prompt {
+    top: max(12px, env(safe-area-inset-top));
+    bottom: auto;
+    inset-inline-end: 12px;
+    max-width: calc(100% - 24px);
+  }
+}

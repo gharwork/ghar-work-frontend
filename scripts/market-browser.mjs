@@ -20,10 +20,10 @@ try {
   browser = await launchBrowser()
   const home = await openAs(browser, customer, '/home', errors)
 
-  await check('Customer home lists categories with live professional counts', async () => {
+  await check('Customer home lists categories with live service counts', async () => {
     await home.getByRole('heading', { name: /Welcome\s+back,\s+Ayesha\./ }).waitFor()
-    await button(home, /Plumbing/).filter({ hasText: '3 professionals' }).waitFor()
-    await button(home, /Painter/).filter({ hasText: 'No professionals yet' }).waitFor()
+    await button(home, /Plumbing/).filter({ hasText: '3 services' }).waitFor()
+    await button(home, /Painter/).filter({ hasText: 'No services yet' }).waitFor()
     await shot(home, 'customer-home')
     assert.equal(await home.getByRole('navigation', { name: 'Main navigation' }).getByRole('button').count(), 6)
     await button(home, /Plumbing/).click()
@@ -61,9 +61,17 @@ try {
     await home.getByRole('link', { name: worker.phone }).waitFor()
     await shot(home, 'worker-profile')
     await cards(home).filter({ hasText: 'Plumbing' }).getByRole('button', { name: 'Ask about this service' }).click()
-    await home.waitForURL(/messages\/t\d+$/)
+    await home.waitForURL('**/messages')
     await home.getByRole('button', { name: /Bilal Worker/ }).first().waitFor()
     await home.getByText('About this service').waitFor()
+    const directKey = await home.evaluate(() => history.state.gwDirectThread)
+    assert.match(directKey, /^t[1-9]\d*$/)
+    await home.goto(new URL(`/messages/${directKey}`, home.url()).href, { waitUntil: 'domcontentloaded' })
+    await home.waitForURL('**/messages')
+    await home.getByText('About this service').waitFor()
+    await home.reload({ waitUntil: 'domcontentloaded' })
+    await home.getByText('About this service').waitFor()
+    assert.equal(new URL(home.url()).pathname, '/messages')
   })
 
   await check('A worker who hides the phone can only be reached in chat', async () => {
@@ -130,7 +138,7 @@ try {
     await heading(studio, 'Fix kitchen sink leak')
     assert.equal((await studio.content()).includes(customer.phone), false)
     await button(studio, 'Message customer').click()
-    await studio.waitForURL(/messages\/t\d+$/)
+    await studio.waitForURL('**/messages')
     await studio.getByText('About this job').waitFor()
     await studio.getByRole('button', { name: /Ayesha Customer/ }).first().waitFor()
     await shot(studio, 'worker-thread')

@@ -281,7 +281,8 @@ try {
     const question = 'Can you repair the ceiling fan today?'
     const quote = 'Yes. I can come at 4 pm for Rs 2200.'
     const draft = 'Please bring a ladder.'
-    let directPath, hirePath
+    const directPath = '/messages'
+    let hirePath
     await check('The first encrypted message opens the recipient inbox entry even when live signaling is unavailable', async () => {
       let blockSignaling = true
       await buyer.routeWebSocket('**/v1', socket => {
@@ -290,11 +291,10 @@ try {
       })
       await buyer.goto(base + '/worker/' + accounts.other.profile)
       await button(buyer, 'Ask about this service').click()
-      await buyer.waitForURL(/messages\/t\d+$/)
+      await buyer.waitForURL(base + directPath)
       await buyer.goto(base + '/worker/' + accounts.electrician.profile)
       await button(buyer, 'Ask about this service').click()
-      await buyer.waitForURL(/messages\/t\d+$/)
-      directPath = new URL(buyer.url()).pathname
+      await buyer.waitForURL(base + directPath)
       await professional.goto(base + '/messages')
       await professional.getByLabel('Search conversations').waitFor()
       const incoming = professional.locator('.msg-conversation').filter({ hasText: 'Ayesha Customer' })
@@ -372,10 +372,18 @@ try {
       assert.equal(new URL(await address.getByRole('link').getAttribute('href')).searchParams.get('query'), 'Liberty Market, Lahore')
       await buyer.goto(base + '/worker/' + accounts.other.profile)
       await button(buyer, 'Ask about this service').click()
-      await buyer.waitForURL(/messages\/t\d+$/)
+      await buyer.waitForURL(base + directPath)
+      const otherThread = await buyer.evaluate(() => history.state.gwDirectThread)
       await buyer.locator('.msg-conversation').first().filter({ hasText: 'Bilal Worker' }).waitFor()
       await buyer.locator('.msg-conversation').first().click()
-      await buyer.waitForURL(base + directPath)
+      const selected = buyer.locator('.msg-conversation[aria-current="true"]').filter({ hasText: 'Bilal Worker' })
+      await selected.waitFor()
+      await buyer.goBack()
+      assert.equal(new URL(buyer.url()).pathname, directPath)
+      assert.equal(await buyer.evaluate(() => history.state.gwDirectThread), otherThread)
+      await buyer.goForward()
+      await selected.waitFor()
+      assert.equal(new URL(buyer.url()).pathname, directPath)
     })
     await check('Customer hires at the agreed price, worker accepts, and both reopen the conversation from the new booking', async () => {
       await button(buyer, 'Hire this professional').click()

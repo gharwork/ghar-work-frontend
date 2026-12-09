@@ -16,7 +16,7 @@ export default function CategoryCard({ category, index = 0, onOpen }) {
     <button type="button" onClick={onOpen} className="fx-service-card lx-rise" style={{ '--i': Math.min(index, 7) }}>
       <span className="fx-service-media" aria-hidden="true">
         {showImage ? (
-          <img src={image} alt="" loading="lazy" decoding="async" onError={() => setFailed(image)} />
+          <img src={image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(image)} />
         ) : (
           <ServiceIcon category={category} size={64} strokeWidth={1.4} />
         )}
@@ -31,8 +31,8 @@ export default function CategoryCard({ category, index = 0, onOpen }) {
         {count != null && (
           <small>
             {count
-              ? copy(`${count} professional${count === 1 ? '' : 's'}`, `${count} ماہرین`)
-              : copy('No professionals yet', 'ابھی کوئی ماہر دستیاب نہیں')}
+              ? copy(`${count} service${count === 1 ? '' : 's'}`, `${count} سروسز`)
+              : copy('No services yet', 'ابھی کوئی سروس دستیاب نہیں')}
           </small>
         )}
       </span>

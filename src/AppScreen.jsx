@@ -10,7 +10,7 @@ import { useTheme } from './theme.jsx'
 import { Modal, PageSkeleton, useCopy } from './Ui.jsx'
 import Icon from './Icons.jsx'
 import { requestNavigation } from './navigation.js'
-import { workspaceRoute } from './routes.js'
+import { workspaceLocation, workspaceRoute } from './routes.js'
 import { useChatWorkspace } from './chatModel.js'
 import { useChatDevice } from './useChatDevice.js'
 import {
@@ -63,7 +63,7 @@ export default function AppScreen({
 
   const { colors } = useTheme()
   const [tab, setTab] = useState(() =>
-    normalizeTab(workspaceRoute(location), user?.role_key)
+    normalizeTab(workspaceRoute(location, history.state), user?.role_key)
   )
   const [online, setOnline] = useState(navigator.onLine)
   const content = useRef(null)
@@ -137,13 +137,14 @@ export default function AppScreen({
   const commitTab = useCallback(
     (next, replace = false, position = historyPosition.current) => {
       const target = normalizeTab(next, user?.role_key)
+      const { pathname, thread } = workspaceLocation(target)
       const url = new URL(location.href)
-      url.pathname = '/' + target
+      url.pathname = pathname
       url.hash = ''
-      const push = !replace && location.pathname !== url.pathname
+      const push = !replace && (location.pathname !== pathname || (history.state?.gwDirectThread ?? null) !== thread)
       const nextPosition = push ? historyPosition.current + 1 : position
       history[push ? 'pushState' : 'replaceState'](
-        { ...history.state, gwPosition: nextPosition },
+        { ...history.state, gwPosition: nextPosition, gwDirectThread: thread },
         '',
         url
       )
@@ -160,7 +161,7 @@ export default function AppScreen({
   }
   useEffect(() => {
     const onHistory = () => {
-      const next = normalizeTab(workspaceRoute(location), user?.role_key)
+      const next = normalizeTab(workspaceRoute(location, history.state), user?.role_key)
       const position = Number.isInteger(history.state?.gwPosition)
         ? history.state.gwPosition
         : historyPosition.current + 1
@@ -196,7 +197,7 @@ export default function AppScreen({
       }
     }
     const connection = () => setOnline(navigator.onLine)
-    commitTab(workspaceRoute(location), true)
+    commitTab(workspaceRoute(location, history.state), true)
     window.addEventListener('popstate', onHistory)
     window.addEventListener('online', connection)
     window.addEventListener('offline', connection)

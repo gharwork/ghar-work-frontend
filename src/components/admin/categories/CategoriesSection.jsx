@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { listCategories, updateCategory } from '@/adminApi.js'
 import { useCopy } from '@/Ui.jsx'
+import { useTheme } from '@/theme.jsx'
 import { Button } from '@/components/ui/button'
 import ConfirmDialog from '../shared/ConfirmDialog.jsx'
 import DataTable from '../shared/DataTable.jsx'
@@ -16,6 +17,7 @@ const DEFAULTS = { search: '', is_active: '' }
 
 export default function CategoriesSection({ onChanged }) {
   const copy = useCopy()
+  const { refreshColors } = useTheme()
   const list = useAdminList(listCategories, DEFAULTS)
   const action = useAdminAction()
   const [form, setForm] = useState(null)
@@ -42,7 +44,12 @@ export default function CategoriesSection({ onChanged }) {
     {
       key: 'name',
       header: copy('Category', 'زمرہ'),
-      cell: (item) => <PersonCell name={item.service_name} meta={item.service_key} />,
+      cell: (item) => (
+        <div className="flex items-center gap-3">
+          {item.image_url && <img className="size-10 rounded-md object-cover" src={item.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />}
+          <PersonCell name={item.service_name} meta={item.service_key} />
+        </div>
+      ),
     },
     {
       key: 'workers',
@@ -66,7 +73,7 @@ export default function CategoriesSection({ onChanged }) {
       cell: (item) => (
         <div className="flex flex-wrap justify-end gap-2">
           <Button size="sm" variant="outline" onClick={() => setForm({ category: item })}>
-            {copy('Rename', 'نام بدلیں')}
+            {copy('Edit', 'تبدیل کریں')}
           </Button>
           <Button
             size="sm"
@@ -115,6 +122,7 @@ export default function CategoriesSection({ onChanged }) {
           onSaved={() => {
             setForm(null)
             refresh()
+            refreshColors()
           }}
         />
       )}

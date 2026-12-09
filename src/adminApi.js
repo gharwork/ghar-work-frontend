@@ -61,7 +61,8 @@ export const cancelJob = (id, reason) =>
   mutate(recordPath('/admin/job-listings/', id, 'cancel/'), { reason })
 
 export const listCategories = (params, signal) => list('/admin/categories/', params, signal)
-export const createCategory = (service_name) => mutate('/admin/categories/', { service_name })
+export const createCategory = (service_name, image_url) =>
+  mutate('/admin/categories/', { service_name, image_url })
 export const updateCategory = (id, changes) =>
   mutate(recordPath('/admin/categories/', id), changes, 'PATCH')
 
